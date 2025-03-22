@@ -38,8 +38,7 @@ class Disco2(BData):
     """Disco2 main class."""
 
     def journal_dispatcher(self, cmdr: str, journal: Dict[str, Any]) -> None:
-        """
-        Dispatch journal events.
+        """Dispatch journal events.
 
         | Parameter | Type | Description |
         | :-------- | :--: | :---------- |
