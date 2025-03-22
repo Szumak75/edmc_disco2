@@ -34,8 +34,11 @@ class _Keys(object, metaclass=ReadOnlyClass):
     """Disco2 keys class."""
 
 
-class Disco2(BData):
+class Disco2(BLogProcessor, BLogClient):
     """Disco2 main class."""
+
+    def __init__(self) -> None:
+        """Initialize Disco2 object."""
 
     def journal_dispatcher(self, cmdr: str, journal: Dict[str, Any]) -> None:
         """Dispatch journal events.
