@@ -1,0 +1,63 @@
+{
+    "python.terminal.launchArgs": [],
+    "autoDocstring.docstringFormat": "pep257",
+    "python.autoComplete.extraPaths": [
+        "~/Projects/EDMC/EDMarketConnector",
+    ],
+    "python.analysis.extraPaths": [
+        "~/Projects/EDMC/EDMarketConnector",
+    ],
+    "python.analysis.typeCheckingMode": "standard",
+    "cSpell.words": [
+        "absolutemagnitude",
+        "AFMU",
+        "atmosferetype",
+        "axialtilt",
+        "bodycount",
+        "bodyid",
+        "Callsign",
+        "Codexes",
+        "Datalink",
+        "Dropship",
+        "earthlike",
+        "edmctool",
+        "FLEETCARRIER",
+        "gameversion",
+        "Healt",
+        "Landable",
+        "LOADOUT",
+        "Localised",
+        "massem",
+        "Motherlode",
+        "MULTICREW",
+        "nonbodycount",
+        "orbitalinclination",
+        "orbitalperiod",
+        "parentid",
+        "Periapsis",
+        "POWERPLAY",
+        "prefs",
+        "REBUY",
+        "rotationperiod",
+        "scoopable",
+        "semimajoraxis",
+        "stellarmass",
+        "SUPERCRUISE",
+        "surfacegravity",
+        "surfacepressure",
+        "surfacetemperature",
+        "systemaddress",
+        "tearoff",
+        "Telepresence",
+        "terraforming",
+        "terraformstate"
+    ],
+    "sqltools.connections": [
+        {
+            "previewLimit": 50,
+            "driver": "SQLite",
+            "database": "${workspaceFolder:edmc_disco}/data/disco.db",
+            "name": "Disco_Data"
+        }
+    ]
+}
