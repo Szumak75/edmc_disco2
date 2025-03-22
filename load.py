@@ -134,7 +134,6 @@ def journal_entry(
     | `entry`   | `Dict[str, Any]` | The journal event                                          |
     | `state`   | `Dict[str, Any]` | More info about the commander, their ship, and their cargo |
     """
-
     disco.journal_dispatcher(cmdr, entry)
     return None
 
