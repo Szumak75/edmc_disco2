@@ -7,7 +7,7 @@ Created: 22.03.2025, 13:30:44
 Purpose: EDMC plugin entry point.
 """
 
-# #[Modules]####################################################################
+# #[Modules]###################################################################
 import tkinter as tk
 from tkinter import ttk
 from typing import Dict, Optional, Union, Tuple, Any
@@ -23,12 +23,16 @@ from disco2.jsktoolbox.edmctool.ed_keys import EDKeys
 from disco2 import __version__
 from disco2 import __author__
 
+from disco2.engines import Disco2
+
 # #[Plugin global variables]###################################################
 my_setting: Optional[tk.IntVar] = None
 status: Optional[tk.Label]
 
+disco = Disco2()
 
-# #[Functions]##################################################################
+
+# #[Functions]#################################################################
 def plugin_prefs(
     parent: nb.Notebook, cmdr: str, is_beta: bool
 ) -> Optional[Union[tk.Frame, nb.Frame]]:
@@ -130,8 +134,8 @@ def journal_entry(
     | `entry`   | `Dict[str, Any]` | The journal event                                          |
     | `state`   | `Dict[str, Any]` | More info about the commander, their ship, and their cargo |
     """
-    if entry.get("event") == "FSDJump":
-        print(f"Jumped to {entry.get('StarSystem')}")
+
+    disco.journal_dispatcher(cmdr, entry)
     return None
 
 
