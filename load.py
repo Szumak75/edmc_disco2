@@ -36,8 +36,7 @@ disco = Disco2()
 def plugin_prefs(
     parent: nb.Notebook, cmdr: str, is_beta: bool
 ) -> Optional[Union[tk.Frame, nb.Frame]]:
-    """
-    Return a TK Frame for adding to the EDMarketConnector settings dialog.
+    """Return a TK Frame for adding to the EDMarketConnector settings dialog.
 
     | Parameter |     Type      | Description                                      |
     | :-------- | :-----------: | :----------------------------------------------- |
@@ -58,8 +57,7 @@ def plugin_prefs(
 
 
 def prefs_changed(cmdr: str, is_beta: bool) -> None:
-    """
-    Save settings.
+    """Save settings.
 
     | Parameter |  Type  | Description                             |
     | :-------- | :----: | :-------------------------------------- |
@@ -70,8 +68,7 @@ def prefs_changed(cmdr: str, is_beta: bool) -> None:
 
 
 def plugin_start3(plugin_dir: str) -> str:
-    """
-    Load this plugin into EDMarketConnector
+    """Load this plugin into EDMarketConnector
 
     | Parameter    | Type  | Description                                             |
     | :----------- | :---: | :------------------------------------------------------ |
@@ -122,8 +119,7 @@ def journal_entry(
     entry: Dict[str, Any],
     state: Dict[str, Any],
 ) -> Optional[str]:
-    """
-    Get new entry in the game's journal.
+    """Get new entry in the game's journal.
 
     | Parameter |  Type            | Description                                                |
     | :-------- | :--------------: | :--------------------------------------------------------: |
