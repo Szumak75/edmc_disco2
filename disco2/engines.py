@@ -10,6 +10,7 @@ Purpose: Disco2 engines.
 # #[Modules]###################################################################
 
 from typing import Dict, Any, Tuple, Optional
+from queue import Queue
 
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.edmctool.base import BLogClient, BLogProcessor
@@ -33,12 +34,41 @@ from disco2.jsktoolbox.basetool.data import BData
 class _Keys(object, metaclass=ReadOnlyClass):
     """Disco2 keys class."""
 
+    EJD: str = "__ed_journal_dispatcher__"
+    EJD_QUEUE: str = "__ed_journal_dispatcher_queue__"
+
+
+class EdJournalDispatcher(ThBaseObject, BLogClient):
+    """ED Journal dispatcher class."""
+
+    def __init__(self) -> None:
+        """Initialize EDJournalDispatcher object."""
+
+        # Initialize journal dispatcher queue
+        self._set_data(
+            key=_Keys.EJD_QUEUE,
+            value=Queue(),
+            set_default_type=Queue,
+        )
+
+    @property
+    def queue(self) -> Queue:
+        """Get journal dispatcher queue."""
+        return self._get_data(key=_Keys.EJD_QUEUE)  # type: ignore
+
 
 class Disco2(BLogProcessor, BLogClient):
     """Disco2 main class."""
 
     def __init__(self) -> None:
         """Initialize Disco2 object."""
+
+        # Initialize journal dispatcher
+        self._set_data(
+            key=_Keys.EJD,
+            value=EdJournalDispatcher(),
+            set_default_type=EdJournalDispatcher,
+        )
 
     def journal_dispatcher(self, cmdr: str, journal: Dict[str, Any]) -> None:
         """Dispatch journal events.
