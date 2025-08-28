@@ -13,10 +13,12 @@ import sys
 import getopt
 import tempfile
 import subprocess
+import warnings
 
 from inspect import currentframe
 from pathlib import Path
 from typing import Optional, Union, List, Tuple, Dict, Any
+
 
 from .attribtool import ReadOnlyClass
 from .raisetool import Raise
@@ -64,7 +66,7 @@ class CommandLineParser(BData):
         self._set_data(key=_Keys.CONFIGURED_ARGS, value={}, set_default_type=Dict)
         self._set_data(key=_Keys.ARGS, value={}, set_default_type=Dict)
 
-    def configure_argument(
+    def configure_option(
         self,
         short_arg: Optional[str],
         long_arg: str,
@@ -127,7 +129,23 @@ class CommandLineParser(BData):
 
         self.__config_args[_Keys.EXAMPLE_OPTS].append(tmp)
 
-    def parse_arguments(self) -> bool:
+    def configure_argument(
+        self,
+        short_arg: Optional[str],
+        long_arg: str,
+        desc_arg: Optional[Union[str, List, Tuple]] = None,
+        has_value: bool = False,
+        example_value: Optional[str] = None,
+    ) -> None:
+        """[Deprecated]: Application command line argument configuration method and its description."""
+        warnings.warn(
+            "The 'configure_argument' method is deprecated, use 'configure_option' instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        self.configure_option(short_arg, long_arg, desc_arg, has_value, example_value)
+
+    def parse(self) -> bool:
         """Command line arguments parser."""
         # replace ':' if exists in short option string
         short_mod = str(self.__config_args[_Keys.SHORT_OPTS]).replace(":", "")
@@ -153,6 +171,19 @@ class CommandLineParser(BData):
                 if opt in ("-" + short_arg, "--" + long_arg):
                     self.args[long_arg] = value
         return True
+
+    def parse_arguments(self) -> bool:
+        """[Deprecated]: Command line arguments parser."""
+        warnings.warn(
+            "The 'parse_arguments' method is deprecated, use 'parse' instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self.parse()
+
+    def has_option(self, long_arg: str) -> bool:
+        """Check if the option exists."""
+        return long_arg in self.args
 
     def get_option(self, long_arg: str) -> Optional[str]:
         """Get value of the option or None if it doesn't exist."""
