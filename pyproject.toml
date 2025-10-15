@@ -12,7 +12,49 @@ python = "^3.11"
 
 [tool.poetry.group.dev.dependencies]
 black = "^24.8.0"
+pytest = "^8.4.2"
+pycodestyle = "^2.14.0"
+mypy = "^1.18.2"
+isort = "^7.0.0"
+pytest-cov = "^7.0.0"
 
 [build-system]
 requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
+
+[tool.pytest.ini_options]
+testpaths = [
+    "tests",
+]
+norecursedirs = [
+    "disco2/jsktoolbox",
+    "disco2/pony",
+]
+pythonpath = [".", "../EDMarketConnector"]
+
+[tool.black]
+exclude = '''
+/(
+    \.git
+  | \.hg
+  | \.mypy_cache
+  | \.tox
+  | \.venv
+  | _build
+  | buck-out
+  | build
+  | dist
+  | disco2/jsktoolbox
+  | disco2/pony
+)/
+'''
+
+[tool.isort]
+skip = ["disco2/jsktoolbox", "disco2/pony"]
+
+[tool.mypy]
+exclude = [
+    'disco2/jsktoolbox',
+    'disco2/pony',
+]
+mypy_path = "../EDMarketConnector"

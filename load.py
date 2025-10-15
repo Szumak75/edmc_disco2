@@ -38,11 +38,13 @@ def plugin_prefs(
 ) -> Optional[Union[tk.Frame, nb.Frame]]:
     """Return a TK Frame for adding to the EDMarketConnector settings dialog.
 
-    | Parameter |     Type      | Description                                      |
-    | :-------- | :-----------: | :----------------------------------------------- |
-    | `parent`  | `nb.Notebook` | Root Notebook object the preferences window uses |
-    | `cmdr`    |     `str`     | The current commander                            |
-    | `is_beta` |    `bool`     | If the game is currently a beta version          |
+    ### Arguments:
+    * parent: nb.Notebook - Root Notebook object the preferences window uses.
+    * cmdr: str - The current commander.
+    * is_beta: bool - If the game is currently a beta version.
+
+    ### Returns:
+    * Optional[Union[tk.Frame, nb.Frame]] - A TK Frame for the settings dialog.
     """
     global my_setting
     my_setting = tk.IntVar(
@@ -59,21 +61,21 @@ def plugin_prefs(
 def prefs_changed(cmdr: str, is_beta: bool) -> None:
     """Save settings.
 
-    | Parameter |  Type  | Description                             |
-    | :-------- | :----: | :-------------------------------------- |
-    | `cmdr`    | `str`  | The current commander                   |
-    | `is_beta` | `bool` | If the game is currently a beta version |
+    ### Arguments:
+    * cmdr: str - The current commander.
+    * is_beta: bool - If the game is currently a beta version.
     """
     # config.set("MyPluginSetting", my_setting.get())  # Store new value in config
 
 
 def plugin_start3(plugin_dir: str) -> str:
-    """Load this plugin into EDMarketConnector
+    """Load this plugin into EDMarketConnector.
 
-    | Parameter    | Type  | Description                                             |
-    | :----------- | :---: | :------------------------------------------------------ |
-    | `plugin_dir` | `str` | The directory that your plugin is located in.           |
-    | `RETURN`     | `str` | The name you want to be used for your plugin internally |
+    ### Arguments:
+    * plugin_dir: str - The directory that your plugin is located in.
+
+    ### Returns:
+    * str - The name you want to be used for your plugin internally.
     """
     print(f"I am loaded! My plugin folder is {plugin_dir}")
     return "Test"
@@ -87,10 +89,11 @@ def plugin_stop() -> None:
 def plugin_app(parent: tk.Frame) -> ttk.Button:
     """Create a pair of TK widgets for the EDMarketConnector main window.
 
-    | Parameter |                      Type                       | Description                                                 |
-    | :-------- | :---------------------------------------------: | :---------------------------------------------------------- |
-    | `parent`  |                   `tk.Frame`                    | The root EDMarketConnector window                           |
-    | `RETURN`  | `Union[tk.Widget, Tuple[tk.Widget, tk.Widget]]` | A widget to add to the main window. See below for more info |
+    ### Arguments:
+    * parent: tk.Frame - The root EDMarketConnector window.
+
+    ### Returns:
+    * ttk.Button - A widget to add to the main window.
     """
     btn = ttk.Button(parent, text="Disco2")
     CreateToolTip(btn, "Disco2 plugin")
@@ -121,14 +124,16 @@ def journal_entry(
 ) -> Optional[str]:
     """Get new entry in the game's journal.
 
-    | Parameter |  Type            | Description                                                |
-    | :-------- | :--------------: | :--------------------------------------------------------: |
-    | `cmdr`    | `str`            | The current commander                                      |
-    | `is_beta` | `bool`           | If the game is currently a beta version                    |
-    | `system`  | `Optional[str]`  | Current system, if known                                   |
-    | `station` | `Optional[str]`  | Current station, if any                                    |
-    | `entry`   | `Dict[str, Any]` | The journal event                                          |
-    | `state`   | `Dict[str, Any]` | More info about the commander, their ship, and their cargo |
+    ### Arguments:
+    * cmdr: str - The current commander.
+    * is_beta: bool - If the game is currently a beta version.
+    * system: Optional[str] - Current system, if known.
+    * station: Optional[str] - Current station, if any.
+    * entry: Dict[str, Any] - The journal event.
+    * state: Dict[str, Any] - More info about the commander, their ship, and their cargo.
+
+    ### Returns:
+    * Optional[str] - Always returns None.
     """
     disco.journal_dispatcher(cmdr, entry)
     return None

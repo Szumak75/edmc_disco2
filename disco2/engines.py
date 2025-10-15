@@ -53,8 +53,27 @@ class EdJournalDispatcher(ThBaseObject, BLogClient):
 
     @property
     def queue(self) -> Queue:
-        """Get journal dispatcher queue."""
+        """Get journal dispatcher queue.
+
+        ### Returns:
+        * Queue - The journal event queue.
+        """
         return self._get_data(key=_Keys.EJD_QUEUE)  # type: ignore
+
+    def _process_entry(self, cmdr: str, journal: Dict[str, Any]) -> None:
+        """Process single journal entry.
+
+        ### Arguments:
+        * cmdr: str - The current commander.
+        * journal: Dict[str, Any] - The journal event.
+        """
+        pass
+
+    def run(self) -> None:
+        """Run loop."""
+        while not self.stopped:
+            cmdr, journal = self.queue.get()
+            self._process_entry(cmdr, journal)
 
 
 class Disco2(BLogProcessor, BLogClient):
@@ -73,12 +92,12 @@ class Disco2(BLogProcessor, BLogClient):
     def journal_dispatcher(self, cmdr: str, journal: Dict[str, Any]) -> None:
         """Dispatch journal events.
 
-        | Parameter | Type | Description |
-        | :-------- | :--: | :---------- |
-        | `cmdr`    | str  | Commander   |
-        | `journal` | dict | Journal     |
+        ### Arguments:
+        * cmdr: str - The current commander.
+        * journal: Dict[str, Any] - The journal event.
         """
-        return None
+        dispatcher: EdJournalDispatcher = self._get_data(_Keys.EJD)
+        dispatcher.queue.put((cmdr, journal))
 
 
 # #[EOF]#######################################################################
