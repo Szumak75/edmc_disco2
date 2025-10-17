@@ -11,35 +11,37 @@ Purpose: Disco2 engines.
 
 from inspect import currentframe
 from os import path
+import time
 from typing import Dict, Any, Tuple, Optional, cast
 from queue import Queue
 
-from disco2.jsktoolbox.attribtool import ReadOnlyClass
-from disco2.jsktoolbox.edmctool.base import BLogClient, BLogProcessor
-from disco2.jsktoolbox.edmctool.logs import LogLevels, LogClient, LogProcessor, Log
-from disco2.jsktoolbox.edmctool.ed_keys import EDKeys
-from disco2.jsktoolbox.edmctool.edsm_keys import EdsmKeys
-from disco2.jsktoolbox.tktool.base import TkBase
-from disco2.jsktoolbox.tktool.widgets import CreateToolTip
-from disco2.jsktoolbox.tktool.widgets import (
+from .jsktoolbox.attribtool import ReadOnlyClass
+from .jsktoolbox.edmctool.base import BLogClient, BLogProcessor
+from .jsktoolbox.edmctool.logs import LogLevels, LogClient, LogProcessor, Log
+from .jsktoolbox.edmctool.ed_keys import EDKeys
+from .jsktoolbox.edmctool.edsm_keys import EdsmKeys
+from .jsktoolbox.tktool.base import TkBase
+from .jsktoolbox.tktool.widgets import CreateToolTip
+from .jsktoolbox.tktool.widgets import (
     VerticalScrolledTkFrame,
     VerticalScrolledTtkFrame,
 )
-from disco2.jsktoolbox.tktool.widgets import StatusBarTkFrame, StatusBarTtkFrame
-from disco2.jsktoolbox.raisetool import Raise
-from disco2.jsktoolbox.basetool.threads import ThBaseObject
-from disco2.jsktoolbox.basetool.data import BData
+from .jsktoolbox.tktool.widgets import StatusBarTkFrame, StatusBarTtkFrame
+from .jsktoolbox.raisetool import Raise
+from .jsktoolbox.basetool.threads import ThBaseObject
+from .jsktoolbox.basetool.data import BData
 
-from disco2.jsktoolbox.edmctool.logs2 import (
+from .jsktoolbox.edmctool.logs2 import (
     LoggingServer,
     LoggingComponentMixin,
     LoggerEngineConfig,
 )
 
-from disco2.jsktoolbox.systemtool import PathChecker, Path
+from .jsktoolbox.systemtool import PathChecker, Path
 
 # import version and author info
-from disco2 import __version_string__, __author__, __author_email__, __plugin_name__
+from . import __version_string__, __author__, __author_email__, __plugin_name__
+
 
 # #[Classes]###################################################################
 
@@ -53,6 +55,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
     PLUGIN_DIR: str = "__plugin_directory__"
     LOGGER_ENGINE_CONFIG: str = "__logger_engine_config__"
     DEBUG: str = "__debug_mode__"
+    BACKGROUND_WORKERS: str = "__background_workers__"
 
 
 class App(BData):
@@ -105,6 +108,72 @@ class App(BData):
             value=log_srv,
             set_default_type=LoggingServer,
         )
+
+    def start(self) -> None:
+        """Start application services."""
+        # if self._get_data(key=_Keys.BACKGROUND_WORKERS):
+        #     raise Raise.error(
+        #         "Application services already started",
+        #         RuntimeError,
+        #         self._c_name,
+        #         currentframe(),
+        #     )
+
+        # Start logging server
+        server = self.logging_server
+        server.start()
+        time.sleep(0.2)  # Allow logging server to start
+
+        # # Start background worker
+        # worker = LogsBackgroundWorker(
+        #     server=self.logging_server,
+        #     worker_id=1,
+        #     interval=0.5,
+        #     debug=self.debug,
+        # )
+        # worker.start()
+
+        # self._set_data(
+        #     key=_Keys.BACKGROUND_WORKERS,
+        #     value=worker,
+        #     set_default_type=LogsBackgroundWorker,
+        # )
+
+    def stop(self) -> None:
+        """Stop application services."""
+        # # Stop background worker
+        # worker: Optional[LogsBackgroundWorker] = self._get_data(
+        #     key=_Keys.BACKGROUND_WORKERS
+        # )
+        # if worker:
+        #     worker.stop()
+        #     self._delete_data(key=_Keys.BACKGROUND_WORKERS)
+
+        # Stop logging server
+        server: LoggingServer = self.logging_server
+        server.stop()
+        self._set_data(
+            key=_Keys.LOG_SRV,
+            value=None,
+            set_default_type=Optional[LoggingServer],
+        )
+
+    @property
+    def logging_server(self) -> LoggingServer:
+        """Get logging server.
+
+        ### Returns:
+        * LoggingServer - The logging server.
+        """
+        log_srv = self._get_data(key=_Keys.LOG_SRV)
+        if not log_srv or not isinstance(log_srv, LoggingServer):
+            raise Raise.error(
+                "Logging server not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return log_srv
 
     @property
     def logger_engine_config(self) -> LoggerEngineConfig:
@@ -224,12 +293,15 @@ class App(BData):
         )
 
 
-class EdJournalDispatcher(ThBaseObject, BLogClient):
+class EdJournalDispatcher(ThBaseObject,LoggingComponentMixin):
     """ED Journal dispatcher class."""
 
-    def __init__(self) -> None:
+    def __init__(self, server: LoggingServer) -> None:
         """Initialize EDJournalDispatcher object."""
 
+        # Attach logger
+        self.attach_logger(server=server, name=self._c_name)
+        
         # Initialize journal dispatcher queue
         self._set_data(
             key=_Keys.EJD_QUEUE,
@@ -258,20 +330,23 @@ class EdJournalDispatcher(ThBaseObject, BLogClient):
     def run(self) -> None:
         """Run loop."""
         while not self.stopped:
-            cmdr, journal = self.queue.get()
+            cmdr, journal = self.queue.get(timeout=0.2)
             self._process_entry(cmdr, journal)
 
 
-class Disco2(BLogProcessor, BLogClient):
+class Disco2(LoggingComponentMixin):
     """Disco2 main class."""
 
-    def __init__(self) -> None:
+    def __init__(self, server: LoggingServer) -> None:
         """Initialize Disco2 object."""
+
+        # Attach logger
+        self.attach_logger(server=server, name=self._c_name)
 
         # Initialize journal dispatcher
         self._set_data(
             key=_Keys.EJD,
-            value=EdJournalDispatcher(),
+            value=EdJournalDispatcher(server),
             set_default_type=EdJournalDispatcher,
         )
 

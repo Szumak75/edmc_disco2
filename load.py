@@ -8,11 +8,14 @@ Purpose: EDMC plugin entry point.
 """
 
 # #[Modules]###################################################################
+import dis
+from inspect import currentframe
 import tkinter as tk
 from tkinter import ttk
 from typing import Dict, Optional, Union, Tuple, Any
 
 from config import config
+from disco2.jsktoolbox.raisetool import Raise
 import myNotebook as nb
 
 from disco2.jsktoolbox.tktool.widgets import CreateToolTip
@@ -93,13 +96,20 @@ def plugin_start3(plugin_dir: str) -> str:
     )
 
     app.commit()  # Commit app initialization
+    app.start()  # Start application services
+    disco = Disco2(server=app.logging_server)
+    disco.logger.message_info = "Disco2 plugin started"
 
     return "Test"
 
 
 def plugin_stop() -> None:
     """Stop plugin if EDMC is closing."""
-    pass
+    global disco, app
+    if disco:
+        disco.logger.message_info = "Stopping Disco2 plugin"
+    if app:
+        app.stop()
 
 
 def plugin_app(parent: tk.Frame) -> ttk.Button:
@@ -111,9 +121,29 @@ def plugin_app(parent: tk.Frame) -> ttk.Button:
     ### Returns:
     * ttk.Button - A widget to add to the main window.
     """
-    btn = ttk.Button(parent, text="Disco2")
-    CreateToolTip(btn, "Disco2 plugin")
+    # TODO: Firing Disco2 functionality on button click
+    global disco, app
+    if not disco:
+        raise Raise.error(
+            "Disco2 plugin is not initialized",
+            RuntimeError,
+            currentframe=currentframe(),
+        )
+    btn = ttk.Button(parent, text=app.plugin_name, command=btn_clicked)
+    CreateToolTip(btn, f"{app.plugin_name} plugin")
     return btn
+
+
+def btn_clicked() -> None:
+    """Handle button click event."""
+    global disco
+    if not disco:
+        raise Raise.error(
+            "Disco2 plugin is not initialized",
+            RuntimeError,
+            currentframe=currentframe(),
+        )
+    disco.logger.message_info = "Disco2 button clicked"
 
 
 # def plugin_app(parent: tk.Frame) -> Tuple[tk.Label, tk.Label]:
@@ -151,6 +181,13 @@ def journal_entry(
     ### Returns:
     * Optional[str] - Always returns None.
     """
+    global disco
+    if not disco:
+        raise Raise.error(
+            "Disco2 plugin is not initialized",
+            RuntimeError,
+            currentframe=currentframe(),
+        )
     disco.journal_dispatcher(cmdr, entry)
     return None
 

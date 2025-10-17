@@ -11,18 +11,21 @@ Purpose:
 import threading
 import time
 from typing import Optional
+
+from .jsktoolbox.basetool.threads import ThBaseObject
 from .jsktoolbox.edmctool.logs2 import LoggingComponentMixin, LoggingServer
 
 
 # #[Classes]###################################################################
-class LogsBackgroundWorker(LoggingComponentMixin):
-    """Logs background worker class."""
+class LogsBackgroundWorker(ThBaseObject, LoggingComponentMixin):
+    """Logs background worker class.
+
+    This is example implementation of a background worker that processes log messages
+    in a separate thread. It demonstrates how to integrate logging capabilities into
+    a threaded worker using the LoggingComponentMixin.
+    """
 
     _worker_id: int = 0
-    _interval: float = 0.0
-    _stop_event: Optional[threading.Event] = None
-    _thread: Optional[threading.Thread] = None
-    _debug: bool = False
 
     def __init__(
         self,
@@ -43,7 +46,7 @@ class LogsBackgroundWorker(LoggingComponentMixin):
         None - Constructor.
         """
         self._worker_id = worker_id
-        self._interval = interval
+        self.sleep_period = interval
         self._stop_event = threading.Event()
         self._thread = None
         self._debug = debug
@@ -84,7 +87,7 @@ class LogsBackgroundWorker(LoggingComponentMixin):
                 self.logger.message_warning = (
                     f"Worker {self._worker_id} approaching load limit"
                 )
-            time.sleep(self._interval)
+            time.sleep(self.sleep_period)
 
 
 # #[EOF]#######################################################################
