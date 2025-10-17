@@ -111,43 +111,14 @@ class App(BData):
 
     def start(self) -> None:
         """Start application services."""
-        # if self._get_data(key=_Keys.BACKGROUND_WORKERS):
-        #     raise Raise.error(
-        #         "Application services already started",
-        #         RuntimeError,
-        #         self._c_name,
-        #         currentframe(),
-        #     )
 
         # Start logging server
-        server = self.logging_server
+        server: LoggingServer = self.logging_server
         server.start()
         time.sleep(0.2)  # Allow logging server to start
 
-        # # Start background worker
-        # worker = LogsBackgroundWorker(
-        #     server=self.logging_server,
-        #     worker_id=1,
-        #     interval=0.5,
-        #     debug=self.debug,
-        # )
-        # worker.start()
-
-        # self._set_data(
-        #     key=_Keys.BACKGROUND_WORKERS,
-        #     value=worker,
-        #     set_default_type=LogsBackgroundWorker,
-        # )
-
     def stop(self) -> None:
         """Stop application services."""
-        # # Stop background worker
-        # worker: Optional[LogsBackgroundWorker] = self._get_data(
-        #     key=_Keys.BACKGROUND_WORKERS
-        # )
-        # if worker:
-        #     worker.stop()
-        #     self._delete_data(key=_Keys.BACKGROUND_WORKERS)
 
         # Stop logging server
         server: LoggingServer = self.logging_server
@@ -182,7 +153,9 @@ class App(BData):
         ### Returns:
         * LoggerEngineConfig - The logger engine config.
         """
-        lec = self._get_data(key=_Keys.LOGGER_ENGINE_CONFIG)
+        lec: Optional[LoggerEngineConfig] = self._get_data(
+            key=_Keys.LOGGER_ENGINE_CONFIG
+        )
         if not lec or not isinstance(lec, LoggerEngineConfig):
             raise Raise.error(
                 "Logger engine config not properly initialized",
@@ -199,7 +172,7 @@ class App(BData):
         ### Returns:
         * bool - The debug mode.
         """
-        debug = self._get_data(key=_Keys.DEBUG)
+        debug: Optional[bool] = self._get_data(key=_Keys.DEBUG)
         if debug is None:
             debug = False
         return cast(bool, debug)
@@ -293,7 +266,7 @@ class App(BData):
         )
 
 
-class EdJournalDispatcher(ThBaseObject,LoggingComponentMixin):
+class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
     """ED Journal dispatcher class."""
 
     def __init__(self, server: LoggingServer) -> None:
@@ -301,7 +274,7 @@ class EdJournalDispatcher(ThBaseObject,LoggingComponentMixin):
 
         # Attach logger
         self.attach_logger(server=server, name=self._c_name)
-        
+
         # Initialize journal dispatcher queue
         self._set_data(
             key=_Keys.EJD_QUEUE,
