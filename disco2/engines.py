@@ -9,6 +9,7 @@ Purpose: Disco2 engines.
 
 # #[Modules]###################################################################
 
+from inspect import currentframe
 from typing import Dict, Any, Tuple, Optional
 from queue import Queue
 
@@ -96,8 +97,27 @@ class Disco2(BLogProcessor, BLogClient):
         * cmdr: str - The current commander.
         * journal: Dict[str, Any] - The journal event.
         """
-        dispatcher: EdJournalDispatcher = self._get_data(_Keys.EJD)
+        dispatcher: EdJournalDispatcher = self.__journal_dispatcher
         dispatcher.queue.put((cmdr, journal))
+
+    # #[Private properties]####################################################
+
+    @property
+    def __journal_dispatcher(self) -> EdJournalDispatcher:
+        """Get journal dispatcher.
+
+        ### Returns:
+        * EdJournalDispatcher - The journal dispatcher.
+        """
+        dispatcher = self._get_data(_Keys.EJD)
+        if not isinstance(dispatcher, EdJournalDispatcher):
+            raise Raise.error(
+                "Journal dispatcher not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return dispatcher
 
 
 # #[EOF]#######################################################################

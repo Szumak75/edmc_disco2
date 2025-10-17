@@ -23,7 +23,7 @@ from disco2.jsktoolbox.edmctool.ed_keys import EDKeys
 from disco2 import __version__
 from disco2 import __author__
 
-from disco2.engines import Disco2
+from disco2 import Disco2
 
 # #[Plugin global variables]###################################################
 my_setting: Optional[tk.IntVar] = None
