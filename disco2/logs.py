@@ -1,0 +1,90 @@
+# -*- coding: utf-8 -*-
+"""
+logs.py
+Author : Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: 17.10.2025, 23:51:02
+
+Purpose:
+"""
+
+# #[Modules]###################################################################
+import threading
+import time
+from typing import Optional
+from .jsktoolbox.edmctool.logs2 import LoggingComponentMixin, LoggingServer
+
+
+# #[Classes]###################################################################
+class LogsBackgroundWorker(LoggingComponentMixin):
+    """Logs background worker class."""
+
+    _worker_id: int = 0
+    _interval: float = 0.0
+    _stop_event: Optional[threading.Event] = None
+    _thread: Optional[threading.Thread] = None
+    _debug: bool = False
+
+    def __init__(
+        self,
+        server: LoggingServer,
+        worker_id: int,
+        interval: float = 0.5,
+        debug: bool = False,
+    ) -> None:
+        """Initialise the background worker and bind logging.
+
+        ### Arguments:
+        * server: LoggingServer - Active logging server.
+        * worker_id: int - Unique identifier for this worker.
+        * interval: float - Sleep duration between iterations in seconds.
+        * debug: bool - Enable debug mode.
+
+        ### Returns:
+        None - Constructor.
+        """
+        self._worker_id = worker_id
+        self._interval = interval
+        self._stop_event = threading.Event()
+        self._thread = None
+        self._debug = debug
+        self.attach_logger(server, name=f"Worker-{worker_id}")
+
+    def start(self) -> None:
+        """Start the worker loop in a dedicated thread."""
+        if self._thread and self._thread.is_alive():
+            return
+
+        self.logger.message_info = f"Starting background worker {self._worker_id}"
+        self._thread = threading.Thread(
+            target=self._run_loop, name=f"WorkerThread-{self._worker_id}", daemon=False
+        )
+        self._thread.start()
+
+    def stop(self) -> None:
+        """Signal the worker loop to stop and wait for completion."""
+        if self._stop_event:
+            self._stop_event.set()
+        if self._thread:
+            self._thread.join(timeout=5.0)
+            self.logger.message_info = f"Worker {self._worker_id} stopped"
+
+    def _run_loop(self) -> None:
+        """Execute the worker loop until the stop event is triggered."""
+        iteration = 0
+        while self._stop_event and not self._stop_event.is_set():
+            iteration += 1
+            self.logger.message_debug = (
+                f"Worker {self._worker_id} iteration {iteration}"
+            )
+            if iteration % 7 == 0:
+                self.logger.message_notice = (
+                    f"Worker {self._worker_id} produced checkpoint {iteration}"
+                )
+            if iteration % 11 == 0:
+                self.logger.message_warning = (
+                    f"Worker {self._worker_id} approaching load limit"
+                )
+            time.sleep(self._interval)
+
+
+# #[EOF]#######################################################################
