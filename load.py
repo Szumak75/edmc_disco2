@@ -27,6 +27,7 @@ my_setting: Optional[tk.IntVar] = None
 status: Optional[tk.Label]
 
 app = App()
+app.debug = True
 disco = None
 
 
@@ -75,8 +76,24 @@ def plugin_start3(plugin_dir: str) -> str:
     ### Returns:
     * str - The name you want to be used for your plugin internally.
     """
-    print(f"I am loaded! My plugin folder is {plugin_dir}")
-    app.plugin_dir = plugin_dir
+    global disco, app
+    app.plugin_dir = str(plugin_dir)  # PosixPath(plugin_dir)
+    # Initialize application config
+    app.logger_engine_config.Console.levels = config.get_str(
+        key="loglevel", default="INFO"
+    )
+    app.logger_engine_config.File.levels = config.get_str(
+        key="loglevel", default="INFO"
+    )
+    app.logger_engine_config.File.backup_count = config.get_int(
+        key=f"{app.plugin_name}.logbackupcount", default=7
+    )
+    app.logger_engine_config.File.max_file_size = config.get_int(
+        key=f"{app.plugin_name}.logmaxfilesize", default=128 * 1024 * 1  # 128 KB
+    )
+
+    app.commit()  # Commit app initialization
+
     return "Test"
 
 

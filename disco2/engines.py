@@ -10,7 +10,8 @@ Purpose: Disco2 engines.
 # #[Modules]###################################################################
 
 from inspect import currentframe
-from typing import Dict, Any, Tuple, Optional
+from os import path
+from typing import Dict, Any, Tuple, Optional, cast
 from queue import Queue
 
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
@@ -29,7 +30,13 @@ from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.basetool.threads import ThBaseObject
 from disco2.jsktoolbox.basetool.data import BData
 
-from disco2.jsktoolbox.edmctool.logs2 import LoggingServer, LoggingComponentMixin
+from disco2.jsktoolbox.edmctool.logs2 import (
+    LoggingServer,
+    LoggingComponentMixin,
+    LoggerEngineConfig,
+)
+
+from disco2.jsktoolbox.systemtool import PathChecker, Path
 
 # import version and author info
 from disco2 import __version_string__, __author__, __author_email__, __plugin_name__
@@ -44,6 +51,8 @@ class _Keys(object, metaclass=ReadOnlyClass):
     EJD_QUEUE: str = "__ed_journal_dispatcher_queue__"
     LOG_SRV: str = "__logging_server__"
     PLUGIN_DIR: str = "__plugin_directory__"
+    LOGGER_ENGINE_CONFIG: str = "__logger_engine_config__"
+    DEBUG: str = "__debug_mode__"
 
 
 class App(BData):
@@ -61,9 +70,35 @@ class App(BData):
             key=_Keys.LOG_SRV, value=None, set_default_type=Optional[LoggingServer]
         )
 
+        self._set_data(
+            key=_Keys.LOGGER_ENGINE_CONFIG,
+            value=LoggerEngineConfig(),
+            set_default_type=LoggerEngineConfig,
+        )
+
+    def commit(self) -> None:
+        """Commit App initialization."""
+        self.__logging_srv_initialization()
+
     def __logging_srv_initialization(self) -> None:
         """Initialize logging server."""
-        log_srv = None  # LoggingServer()
+        # logs path
+        path_checker = PathChecker(self.plugin_dir + "/logs/")
+        if not path_checker.exists:
+            if not path_checker.create():
+                raise Raise.error(
+                    f"Cannot create logs directory: '{path_checker.path}'",
+                    IOError,
+                    self._c_name,
+                    currentframe(),
+                )
+
+        log_srv = LoggingServer(
+            self.plugin_name,
+            Path(path_checker.path),
+            self.logger_engine_config,
+            self.debug,
+        )
 
         self._set_data(
             key=_Keys.LOG_SRV,
@@ -72,21 +107,101 @@ class App(BData):
         )
 
     @property
-    def plugin_dir(self) -> Optional[str]:
-        """Get plugin directory.
+    def logger_engine_config(self) -> LoggerEngineConfig:
+        """Get logger engine config.
 
         ### Returns:
-        * Optional[str] - The plugin directory.
+        * LoggerEngineConfig - The logger engine config.
         """
-        plugin_dir: Optional[str] = self._get_data(key=_Keys.PLUGIN_DIR)
-        if plugin_dir is None:
+        lec = self._get_data(key=_Keys.LOGGER_ENGINE_CONFIG)
+        if not lec or not isinstance(lec, LoggerEngineConfig):
             raise Raise.error(
-                "Plugin directory not set",
+                "Logger engine config not properly initialized",
                 RuntimeError,
                 self._c_name,
                 currentframe(),
             )
-        return plugin_dir
+        return lec
+
+    @property
+    def debug(self) -> bool:
+        """Get debug mode.
+
+        ### Returns:
+        * bool - The debug mode.
+        """
+        debug = self._get_data(key=_Keys.DEBUG)
+        if debug is None:
+            debug = False
+        return cast(bool, debug)
+
+    @debug.setter
+    def debug(self, value: bool) -> None:
+        """Set debug mode.
+
+        ### Arguments:
+        * value: bool - The debug mode.
+        """
+        if value is None or not isinstance(value, bool):
+            raise Raise.error(
+                f"Invalid debug mode: '{value}: type {type(value)}'",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+
+        self._set_data(
+            key=_Keys.DEBUG,
+            value=value,
+        )
+
+    @property
+    def plugin_name(self) -> str:
+        """Get plugin name.
+
+        ### Returns:
+        * str - The plugin name.
+        """
+        return __plugin_name__
+
+    @property
+    def plugin_version(self) -> str:
+        """Get plugin version.
+
+        ### Returns:
+        * str - The plugin version.
+        """
+        return __version_string__
+
+    @property
+    def plugin_author(self) -> str:
+        """Get plugin author.
+
+        ### Returns:
+        * str - The plugin author.
+        """
+        return __author__
+
+    @property
+    def plugin_author_email(self) -> str:
+        """Get plugin author email.
+
+        ### Returns:
+        * str - The plugin author email.
+        """
+        return __author_email__
+
+    @property
+    def plugin_dir(self) -> str:
+        """Get plugin directory.
+
+        ### Returns:
+        * str - The plugin directory.
+        """
+        plugin_dir = self._get_data(key=_Keys.PLUGIN_DIR)
+        if plugin_dir is None:
+            plugin_dir = ""
+        return cast(str, plugin_dir)
 
     @plugin_dir.setter
     def plugin_dir(self, value: str) -> None:
@@ -97,7 +212,7 @@ class App(BData):
         """
         if value is None or not isinstance(value, str) or value == "":
             raise Raise.error(
-                "Invalid plugin directory",
+                f"Invalid plugin directory: '{value}: type {type(value)}'",
                 ValueError,
                 self._c_name,
                 currentframe(),
