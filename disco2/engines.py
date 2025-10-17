@@ -95,7 +95,7 @@ class App(BData):
 
         log_srv = LoggingServer(
             self.plugin_name,
-            Path(path_checker.path),
+            Path(f"{path_checker.path}/{self.plugin_name}.log"),
             self.logger_engine_config,
             self.debug,
         )
