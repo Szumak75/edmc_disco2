@@ -10,4 +10,5 @@ Purpose:
 from disco2.jsktoolbox.edmctool.logs2 import LoggingServer, LoggingComponentMixin
 
 # #[Classes]###################################################################
+
 # #[EOF]#######################################################################

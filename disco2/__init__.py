@@ -6,25 +6,30 @@ Created: 22.03.2025, 14:52:06
 Purpose:
 """
 
+__author__: str = "Jacek 'Szumak' Kotlarski"
+__author_email__: str = "szumak@virthost.pl"
+__plugin_name__: str = "Disco2"
+__version_info__: tuple[int, int, int] = (0, 1, 0)
+__version_string__: str = ".".join(map(str, __version_info__))
+
 from importlib import import_module
 from typing import TYPE_CHECKING, Any, Dict, Tuple
 
-__author__: str = "Jacek 'Szumak' Kotlarski"
-__version_info__: tuple[int, int, int] = (0, 1, 0)
-__version__: str = ".".join(map(str, __version_info__))
-__plugin_name__: str = "Disco2"
 
 if TYPE_CHECKING:
+    from .engines import App
     from .engines import Disco2
     from .engines import EdJournalDispatcher
 
 __all__: list[str] = [
+    "App",
     "Disco2",
     "EdJournalDispatcher",
 ]
 
 
 _EXPORT_MAP: Dict[str, Tuple[str, str]] = {
+    "App": ("engines", "App"),
     "Disco2": ("engines", "Disco2"),
     "EdJournalDispatcher": ("engines", "EdJournalDispatcher"),
 }

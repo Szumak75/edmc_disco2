@@ -17,9 +17,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Iterable, List, Optional, cast, Union
 from venv import logger
 
-from jsktoolbox.attribtool import ReadOnlyClass
-from jsktoolbox.basetool.data import BData
-from jsktoolbox.logstool import (
+from ..attribtool import ReadOnlyClass
+from ..basetool.data import BData
+from ..logstool import (
     LoggerClient,
     LoggerEngine,
     LoggerEngineFile,
@@ -28,12 +28,12 @@ from jsktoolbox.logstool import (
     LogsLevelKeys,
     ThLoggerProcessor,
 )
-from jsktoolbox.basetool.logs import BLoggerQueue
-from jsktoolbox.raisetool import Raise
+from ..basetool import BLoggerQueue
+from ..raisetool import Raise
 
 
 if TYPE_CHECKING:
-    from jsktoolbox.logstool import LoggerQueue
+    from ..logstool import LoggerQueue
 
 
 class _Keys(object, metaclass=ReadOnlyClass):
@@ -312,8 +312,8 @@ class LoggingServer(ThLoggerProcessor):
             name=app, formatter=formatter, buffered=False
         )
 
-        lvl_con=False
-        lvl_file=False
+        lvl_con = False
+        lvl_file = False
         for level in (
             LogsLevelKeys.DEBUG,
             LogsLevelKeys.INFO,
@@ -323,9 +323,9 @@ class LoggingServer(ThLoggerProcessor):
             LogsLevelKeys.CRITICAL,
         ):
             if level == config.console.levels:
-                lvl_con=True
+                lvl_con = True
             if level == config.file.levels:
-                lvl_file=True
+                lvl_file = True
             if lvl_con:
                 engine.add_engine(level, console_engine)
             if lvl_file:

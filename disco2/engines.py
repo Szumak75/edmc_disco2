@@ -29,6 +29,11 @@ from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.basetool.threads import ThBaseObject
 from disco2.jsktoolbox.basetool.data import BData
 
+from disco2.jsktoolbox.edmctool.logs2 import LoggingServer, LoggingComponentMixin
+
+# import version and author info
+from disco2 import __version_string__, __author__, __author_email__, __plugin_name__
+
 # #[Classes]###################################################################
 
 
@@ -37,6 +42,71 @@ class _Keys(object, metaclass=ReadOnlyClass):
 
     EJD: str = "__ed_journal_dispatcher__"
     EJD_QUEUE: str = "__ed_journal_dispatcher_queue__"
+    LOG_SRV: str = "__logging_server__"
+    PLUGIN_DIR: str = "__plugin_directory__"
+
+
+class App(BData):
+    """Disco2 application class."""
+
+    def __init__(self) -> None:
+        """Initialize App object."""
+        self._set_data(
+            key=_Keys.PLUGIN_DIR,
+            value=None,
+            set_default_type=Optional[str],
+        )
+
+        self._set_data(
+            key=_Keys.LOG_SRV, value=None, set_default_type=Optional[LoggingServer]
+        )
+
+    def __logging_srv_initialization(self) -> None:
+        """Initialize logging server."""
+        log_srv = None  # LoggingServer()
+
+        self._set_data(
+            key=_Keys.LOG_SRV,
+            value=log_srv,
+            set_default_type=LoggingServer,
+        )
+
+    @property
+    def plugin_dir(self) -> Optional[str]:
+        """Get plugin directory.
+
+        ### Returns:
+        * Optional[str] - The plugin directory.
+        """
+        plugin_dir: Optional[str] = self._get_data(key=_Keys.PLUGIN_DIR)
+        if plugin_dir is None:
+            raise Raise.error(
+                "Plugin directory not set",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return plugin_dir
+
+    @plugin_dir.setter
+    def plugin_dir(self, value: str) -> None:
+        """Set plugin directory.
+
+        ### Arguments:
+        * value: str - The plugin directory.
+        """
+        if value is None or not isinstance(value, str) or value == "":
+            raise Raise.error(
+                "Invalid plugin directory",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+
+        self._set_data(
+            key=_Keys.PLUGIN_DIR,
+            value=value,
+        )
 
 
 class EdJournalDispatcher(ThBaseObject, BLogClient):

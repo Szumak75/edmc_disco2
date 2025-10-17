@@ -19,17 +19,15 @@ from disco2.jsktoolbox.tktool.widgets import CreateToolTip
 from disco2.jsktoolbox.edmctool.logs import LogLevels
 from disco2.jsktoolbox.edmctool.ed_keys import EDKeys
 
-# import version and author info
-from disco2 import __version__
-from disco2 import __author__
 
-from disco2 import Disco2
+from disco2 import App, Disco2
 
 # #[Plugin global variables]###################################################
 my_setting: Optional[tk.IntVar] = None
 status: Optional[tk.Label]
 
-disco = Disco2()
+app = App()
+disco = None
 
 
 # #[Functions]#################################################################
@@ -78,6 +76,7 @@ def plugin_start3(plugin_dir: str) -> str:
     * str - The name you want to be used for your plugin internally.
     """
     print(f"I am loaded! My plugin folder is {plugin_dir}")
+    app.plugin_dir = plugin_dir
     return "Test"
 
 
