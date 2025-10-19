@@ -1,888 +1,538 @@
-# Konfiguracja AI Agents - Uniwersalny szablon projektu
+# Konfiguracja AI dla projektu EDMC-Disco2
 
-## Informacje o projekcie
+**⚠️ CRITICAL - External Libraries:**
 
-- **Nazwa projektu**: `edmc_disco2`
-- **Główny język**: `Python`
-- **Wersja języka**: `3.11+`
-- **System zarządzania**: `Poetry`
-- **Repozytorium**: `git`
-- **Metodologia**: `TDD (Test-Driven Development)` - **WYMAGANE**
+The following directories contain **local copies** of external libraries and **MUST NOT** be modified:
+- **`disco2/jsktoolbox/`** - JskToolBox utility library (synchronized from external repository)
+- **`disco2/pony/`** - Pony ORM library (synchronized from external repository)
+
+**These directories are READ ONLY:**
+- ❌ **DO NOT MODIFY** - Changes will be overwritten from repository during sync
+- ❌ **DO NOT SUGGEST MODIFICATIONS** to files in these directories
+- ✅ **DOCUMENT API REQUESTS** in [TODO.md](TODO.md) under "External Library Requests" section
+
+**If API modifications or extensions are needed:**
+1. Never suggest direct changes to `disco2/jsktoolbox/` or `disco2/pony/`
+2. Instead, document the requirement in [TODO.md](TODO.md) using provided template
+3. Explain the needed change and use case
+4. Suggest workarounds using existing API if possible
 
 ---
+
+<!--
+SZABLON KONFIGURACJI DLA PROJEKTÓW PYTHON
+==========================================
+Instrukcja użycia:
+1. Skopiuj ten plik do głównego katalogu swojego projektu jako AGENTS.md
+2. Zamień wszystkie zmienne w nawiasach klamrowych {VARIABLE} na właściwe wartości
+3. Dostosuj sekcje do specyfiki swojego projektu
+4. Usuń tę sekcję komentarza
+
+ZMIENNE KONFIGURACYJNE:
+- EDMC-Disco2           - Nazwa projektu (np. "MyAwesomeProject")
+- disco2           - Nazwa pakietu Python (np. "myproject")
+- Jacek 'Szumak' Kotlarski            - Imię i nazwisko autora (np. "Jan Kowalski")
+- szumak@virthost.pl           - Email autora (np. "jan@example.com")
+- 3.11+         - Minimalna wersja Python (np. "3.10+", "3.11+")
+- tests               - Katalog z testami (domyślnie "tests")
+- docs               - Katalog z dokumentacją (domyślnie "docs")
+- examples           - Katalog z przykładami (opcjonalny)
+-->
 
 ## Konfiguracja plików
 
-### Automatyczna detekcja typu projektu
+Uwzględnij tylko pliki źródłowe Python i testy.
 
-Uwzględnij pliki na podstawie wykrytej struktury projektu:
+**files.include**
 
-**files.include** - Pliki źródłowe i testy:
-
-<!-- Dla projektów Python -->
-
-- `**/*.py` (gdy istnieje `pyproject.toml` lub `setup.py`)
 - `disco2/**/*.py`
-- `disco2/jsktoolbox/**/*.py`
-- `disco2/pony/**/*.py`
 - `tests/**/*.py`
-- `test_*.py`
 
-<!-- Dla projektów Shell -->
+Wyklucz katalogi wirtualnego środowiska, pamięć podręczną i inne pliki pomocnicze.
 
-- `**/*.sh` (skrypty bash)
-- `**/*.bash`
-- `**/*.zsh`
-- `**/*.csh`
-- `bin/*` (skrypty bez rozszerzenia z shebang)
-
-<!-- Dokumentacja (wszystkie projekty) -->
-
-- `README.md`
-- `docs/**/*.md`
-- `*.md` (pliki markdown w głównym katalogu)
-
-<!-- Konfiguracja (wszystkie projekty) -->
-
-- `pyproject.toml`
-- `.shellcheckrc`
-
-**files.exclude** - Wykluczenia uniwersalne:
-
-<!-- Środowiska wirtualne i cache Python -->
+**files.exclude**
 
 - `.venv/**`
 - `venv/**`
-- `env/**`
 - `.pytest_cache/**`
 - `__pycache__/**`
-- `*.pyc`
-- `*.pyo`
 - `dist/**`
 - `build/**`
 - `*.egg-info/**`
-- `data/**`
-- `data_examples/**`
-- `logs/**`
-
-<!-- Git i systemy kontroli wersji -->
-
 - `.git/**`
-- `.svn/**`
-- `.gitignore`
-
-<!-- IDE i edytory -->
-
-- `.vscode/**`
-- `.idea/**`
-- `*.swp`
-- `*~`
-
-<!-- Logi i pliki tymczasowe -->
-
-- `*.log`
-- `*.tmp`
-- `tmp/**`
-- `temp/**`
-
-<!-- Node modules (jeśli używasz narzędzi JS) -->
-
-- `node_modules/**`
-
-<!-- Przykłady i dane testowe (opcjonalnie) -->
-
-- `examples/**` (odkomentuj jeśli chcesz wykluczyć)
-- `sample_data/**`
-
----
+- `examples/**` # Usuń jeśli chcesz uwzględnić przykłady
 
 ## Instrukcje dotyczące zachowania
 
+Sekcje poniżej opisują preferowane ustawienia dla agentów AI (Gemini, Copilot, Claude, itp.).
+
 ### Język i zarządzanie projektem
 
-<!-- Python z Poetry -->
-
-**Dla projektów Python z Poetry:**
-
-- **Język**: Python 3.11+ (lub wersja określona w `pyproject.toml`)
-- **Zarządzanie projektem**: Projekt używa Poetry
-- **Uruchamianie narzędzi**: `poetry run <polecenie>` (np. `poetry run pytest`)
-- **Instalacja zależności**: `poetry install`
-- **Aktualizacja**: `poetry update`
-
-<!-- Python bez Poetry -->
-
-**Dla projektów Python bez Poetry:**
-
-- **Język**: Python 3.x
-- **Środowisko wirtualne**: Aktywuj `.venv/bin/activate` lub `venv/bin/activate`
-- **Instalacja zależności**: `pip install -r requirements.txt`
-- **Uruchamianie testów**: `pytest` lub `python -m pytest`
-
-<!-- Shell Scripts -->
-
-**Dla projektów Shell:**
-
-- **Język**: Bash/sh (zgodny z POSIX gdy możliwe)
-- **Interpreter**: Zawsze używaj shebang: `#!/usr/bin/env bash` lub `#!/bin/sh`
-- **Bezpieczeństwo**: Używaj `set -euo pipefail` na początku skryptów bash
-- **Walidacja**: `shellcheck` dla wszystkich skryptów
+- `language`: `Python 3.11+`
+- `project_management`: Projekt używa Poetry. Uruchamiaj narzędzia poprzez `poetry run <polecenie>` (np. `poetry run pytest`).
+- `version_control`: Git
 
 ### Styl kodowania
 
-#### Python
+- Formatuj kod przy użyciu `black`; po zmianach wykonaj `poetry run black .`.
+- Pliki Markdown formatuj przy użyciu `prettier`; uruchamiaj `poetry run prettier --write <ścieżka>`.
+- Przestrzegaj PEP 8 i waliduj styl poleceniem `poetry run pycodestyle`.
+- Dodawaj adnotacje typów do nowych funkcji i metod.
+- Preferuj pojedyncze cudzysłowy, chyba że podwójne są wymagane.
 
-**Formatowanie i walidacja:**
+#### Standardy Docstringów
 
-- **Formatter**: `black` - automatyczne formatowanie kodu
-  - Uruchamianie: `poetry run black .` lub `black .`
-  - Konfiguracja: Sprawdź `[tool.black]` w `pyproject.toml`
-- **Linter**: `pycodestyle` lub `flake8` - zgodność z PEP 8
-  - Uruchamianie: `poetry run pycodestyle .` lub `flake8 .`
-- **Type checking**: `mypy` - sprawdzanie typów (opcjonalnie)
-  - Uruchamianie: `poetry run mypy .`
-- **Import sorting**: `isort` - sortowanie importów (opcjonalnie)
-  - Uruchamianie: `poetry run isort .`
+**Wymagania bezwzględne:**
 
-**Konwencje kodowania:**
+- **Język angielski** - wszystkie docstringi w języku angielskim
+- **Format modułu** - `Author:  ` (dwie spacje po dwukropku), `Created: YYYY-MM-DD`, `Purpose: `
+- **Format funkcji/metod** - krótkie streszczenie, opcjonalne sekcje `### Arguments`, `### Returns`, `### Raises`
+- **Konsystencja** - jednolity autor we wszystkich modułach: `Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>`
 
-- Przestrzegaj PEP 8 (Style Guide for Python Code)
-- **WYMAGANE**: Używaj modułu `typing` dla wszystkich deklaracji typów
-- **WYMAGANE**: Zawsze deklaruj typy zmiennych, argumentów funkcji i wartości zwracanych
-- Używaj type hints zgodnie z PEP 484 i PEP 526
-- Dla zmiennych lokalnych: `variable_name: type = value`
-- Dla argumentów funkcji: `def function(arg: type) -> return_type:`
-- Preferuj pojedyncze cudzysłowy `'string'`, chyba że podwójne są wymagane
-- Maksymalna długość linii: 88 znaków (black default) lub 79 (PEP 8)
-- Używaj f-strings do formatowania stringów (Python 3.6+)
+**Sekcja `### Arguments:` - kiedy wymagana:**
 
-**Docstringi:**
+- **ZAWSZE dla metod z parametrami** (oprócz `self`/`cls`)
+- **WYJĄTEK:** comparatory (`__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__`, `__ne__`) - NIE wymagają
+- **ZAWSZE dla setterów** - properties z parametrem value/arg
+- **NIGDY dla getterów** - properties bez parametrów
+- **ZAWSZE dla `__init__`** jeśli ma parametry
+- **ZAWSZE dla pozostałych metod magicznych** z parametrami (`__setitem__`, `__getitem__`, etc.)
 
-- Format: Google style lub NumPy style (określ preferowany)
-- Struktura: Krótka linia streszczenia, następnie sekcje
-- Sekcje: `### Arguments`, `### Returns`, `### Raises`, `### Examples`
-- Język: Angielski (kod i dokumentacja techniczna)
+**Sekcje opcjonalne:**
 
-#### Shell Scripts
+- `### Returns` - **opcjonalna** dla metod `-> None` (setterzy, `__init__`)
+- `### Raises` - **opcjonalna**, tylko gdy metoda faktycznie rzuca wyjątki
 
-**Formatowanie i walidacja:**
-
-- **Formatter**: `shfmt` - formatowanie skryptów shell
-  - Uruchamianie: `shfmt -w -i 2 script.sh`
-  - Styl: 2 spacje wcięcia, POSIX when possible
-- **Linter**: `shellcheck` - analiza statyczna
-  - Uruchamianie: `shellcheck script.sh`
-  - Poziom: Napraw wszystkie błędy i ostrzeżenia
-
-**Konwencje kodowania:**
-
-- Zawsze używaj cudzysłowów wokół zmiennych: `"$variable"`
-- Używaj `[[ ]]` zamiast `[ ]` w bash (gdy nie wymaga POSIX)
-- Definiuj funkcje jako: `function_name() { ... }`
-- Sprawdzaj kody wyjścia: `if command; then ...`
-- Używaj `readonly` dla stałych
-- Komentuj nieoczywiste konstrukcje
-
-**Bezpieczeństwo:**
-
-```bash
-#!/usr/bin/env bash
-set -euo pipefail  # Exit on error, undefined var, pipe fail
-IFS=$'\n\t'        # Bezpieczny Internal Field Separator
-```
-
-#### Markdown
-
-**Formatowanie:**
-
-- **Formatter**: `prettier` - formatowanie dokumentacji
-  - Uruchamianie: `poetry run prettier --write *.md` lub `prettier --write *.md`
-  - Konfiguracja: `.prettierrc` lub `package.json`
-- Maksymalna długość linii: 80-100 znaków
-- Używaj referencyjnych linków dla powtarzających się URL-i
-- Dodawaj puste linie między sekcjami dla czytelności
+**Uwaga:** Pliki `__init__.py` mogą mieć uproszczone docstringi bez pełnej struktury Author/Created/Purpose.
 
 ### Testowanie
 
-## **METODOLOGIA TDD (Test-Driven Development) - WYMAGANA**
-
-**Projekt stosuje obligatoryjnie metodologię TDD:**
-
-### Zasady TDD w projekcie:
-
-1. **RED → GREEN → REFACTOR**
-   - **RED**: Napisz test, który nie przechodzi (definiuje nową funkcjonalność)
-   - **GREEN**: Napisz minimalny kod, aby test przeszedł
-   - **REFACTOR**: Popraw kod zachowując działające testy
-
-2. **Kolejność prac**:
-   - ✅ **NAJPIERW**: Napisz unit testy dla nowej funkcjonalności
-   - ✅ **NASTĘPNIE**: Implementuj kod spełniający testy
-   - ✅ **NA KONIEC**: Refaktoryzacja i optymalizacja
-
-3. **Wyjątki od TDD**:
-   - Prototypy i proof-of-concept (wyraźnie oznaczone jako POC)
-   - Kod UI/szablonów HTML (testowany manualnie lub przez testy integracyjne)
-   - Skrypty one-off i narzędzia pomocnicze
-   - Kod konfiguracyjny bez logiki biznesowej
-
-4. **Pokrycie testami**:
-   - Cel: **minimum 80% pokrycia kodu**
-   - Sprawdzanie: `poetry run pytest --cov=obsgraph_flask --cov-report=html`
-   - Każda funkcja/metoda z logiką biznesową musi mieć testy
-
-5. **Struktura testów**:
-   - Testy w katalogu `tests/`
-   - Struktura mirror do kodu źródłowego
-   - Nazewnictwo: `test_<module_name>.py`
-
-### Przykład workflow TDD:
-
-```python
-# Krok 1: Napisz test (RED)
-# tests/test_date_formatter.py
-from obsgraph_flask.date_formatter import format_date
-
-def test_format_date_returns_correct_format() -> None:
-    result = format_date(2025, 10)
-    assert result == "2025-10"
-
-# Krok 2: Uruchom test - powinien nie przejść
-# $ poetry run pytest tests/test_date_formatter.py
-# FAILED - ModuleNotFoundError
-
-# Krok 3: Napisz minimalny kod (GREEN)
-# obsgraph_flask/date_formatter.py
-def format_date(year: int, month: int) -> str:
-    return f"{year:04d}-{month:02d}"
-
-# Krok 4: Test przechodzi - możesz refaktoryzować
-```
-
----
-
-#### Python
-
-**Framework i organizacja:**
-
-- **Framework**: `pytest` (zalecane) lub `unittest`
-- **Lokalizacja testów**: `tests/` w głównym katalogu lub obok kodu jako `test_*.py`
-- **Nazewnictwo**: `test_*.py` lub `*_test.py`
-- **Uruchamianie**: `poetry run pytest` lub `pytest`
-- **Pokrycie kodu**: `pytest --cov=.` (wymaga `pytest-cov`)
-
-**Konwencje testowe:**
-
-- Klasy testowe dziedziczą po `unittest.TestCase` (unittest)
-- Jeden test = jedna funkcjonalność
-- Używaj fixtures dla konfiguracji testowej
-- Testy jednostkowe (unit) oraz integracyjne (integration) w osobnych katalogach
-- Zapewnij pokrycie testami każdej nowej funkcjonalności (cel: >80%)
-- **ZAWSZE** pełne typowanie testów: argumenty, zwracane wartości, zmienne
-- Nazwy testów opisowe: `test_should_return_formatted_date_when_valid_input()`
-
-#### Shell Scripts
-
-**Framework i organizacja:**
-
-- **Framework**: `bats` (Bash Automated Testing System) lub `shunit2`
-- **Lokalizacja testów**: `tests/` lub `test/`
-- **Nazewnictwo**: `test_*.bats` lub `*_test.sh`
-- **Uruchamianie**: `bats tests/` lub `./run_tests.sh`
-
-**Konwencje testowe:**
-
-- Testuj skrypty w izolowanym środowisku
-- Używaj mock-ów dla zewnętrznych komend
-- Sprawdzaj zarówno sukces jak i obsługę błędów
-- Testuj exit codes
-
-### Obsługa błędów
-
-#### Python
-
-**Strategia obsługi błędów:**
-
-- Używaj specyficznych wyjątków zamiast ogólnego `Exception`
-- Twórz własne klasy wyjątków gdy potrzebne: `class CustomError(Exception)`
-- Do zgłaszania wyjątków używaj mechanizmu `jsktoolbox.raisetool.Raise.error(message, exception_type, class_name, frame)`
-- Dokumentuj wyjątki w docstringach (sekcja `### Raises`)
-- Używaj `try-except-finally` odpowiednio
-- Unikaj "gołych" `except:` - zawsze określ typ wyjątku
-- Loguj błędy przed re-raise lub obsługą
-
-**Przykład dla projektów z własnym mechanizmem:**
-
-```python
-# Jeśli projekt ma własny mechanizm (jak w JskToolBox):
-from jsktoolbox.raisetool import Raise
-raise Raise.error(message, exception_type, class_name, frame)
-```
-
-#### Shell Scripts
-
-**Strategia obsługi błędów:**
-
-- Używaj `set -e` aby zatrzymać skrypt przy błędzie
-- Sprawdzaj kody wyjścia: `if ! command; then handle_error; fi`
-- Używaj `trap` dla cleanup: `trap cleanup EXIT ERR`
-- Wypisuj informacyjne komunikaty błędów na stderr: `echo "Error" >&2`
-- Zwracaj odpowiednie exit codes (0=sukces, 1-255=błąd)
-
-### Kontrola wersji (Git)
-
-**Jeśli projekt używa Git:**
-
-**Konwencje commitów:**
-
-- Format: `type(scope): subject` (Conventional Commits)
-- Typy: `feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`
-- Przykład: `feat(parser): add support for JSON input`
-- Długość subject: max 50 znaków
-- Body (opcjonalnie): szczegółowy opis po pustej linii
-
-**Branche:**
-
-- `main`/`master` - stabilna wersja produkcyjna
-- `develop` - główna gałąź rozwojowa (jeśli używasz git-flow)
-- `feature/*` - nowe funkcjonalności
-- `bugfix/*` - poprawki błędów
-- `hotfix/*` - pilne poprawki do produkcji
-
-**Pull Requests / Merge Requests:**
-
-- Opisuj zmiany szczegółowo
-- Linkuj do issues jeśli dotyczy
-- **WYMAGANE**: Wszystkie testy muszą przechodzić (zielone CI)
-- **WYMAGANE**: Pokrycie kodu nie może spaść poniżej 80%
-- Wykonaj review przed merge
-- Dla nowych funkcjonalności: dołącz testy napisane zgodnie z TDD
-
-**Pre-commit hooks (opcjonalnie):**
-
-Użyj `pre-commit` framework dla automatycznej walidacji:
-
-```yaml
-# .pre-commit-config.yaml
-repos:
-  - repo: https://github.com/psf/black
-    rev: 23.x.x
-    hooks:
-      - id: black
-  - repo: https://github.com/koalaman/shellcheck-precommit
-    rev: vx.x.x
-    hooks:
-      - id: shellcheck
-```
+- Testy znajdują się w katalogu `tests/`.
+- Klasy testowe dziedziczą po `unittest.TestCase`, a zestaw uruchamiaj przez `poetry run pytest`.
+- Zapewnij pokrycie testami każdej nowej funkcjonalności.
+- Uruchamiaj testy przed commitem: `poetry run pytest`
+- Sprawdzaj pokrycie testami: `poetry run pytest --cov=disco2`
 
 ### Dokumentacja
 
-**Struktura dokumentacji:**
+<!-- Dostosuj tę sekcję do swojego projektu -->
 
-- `README.md` - główny plik projektu (co, dlaczego, jak używać)
-- `docs/` - szczegółowa dokumentacja techniczna
-- `CHANGELOG.md` - historia zmian (Keep a Changelog format)
-- `CONTRIBUTING.md` - przewodnik dla kontrybutorów
-- `LICENSE` - licencja projektu
-- `AGENTS.md` - ten plik (konfiguracja AI)
+- Główny plik dokumentacji: `README.md` (w języku angielskim)
+- Dokumentacja użytkownika: `docs/` (opcjonalnie)
+- Dokumentacja API: Generowana automatycznie (np. Sphinx, MkDocs)
+- Przykłady użycia: `examples/` lub `examples/` (opcjonalnie)
 
-**Format dokumentacji kodu:**
+### Wzorce architektury
 
-- API: Generuj ze źródeł (Sphinx dla Python, POD dla Perl)
-- Przykłady użycia w `examples/` lub `samples/`
-- Diagramy w `docs/diagrams/` (PlantUML, Mermaid, lub obrazy)
+#### Użycie JskToolBox (jeśli dotyczy)
+
+Projekt wykorzystuje bibliotekę `disco2.jsktoolbox` jako fundament. Kluczowe wzorce:
+
+##### Klasy bazowe z basetool
+
+Wszystkie klasy z modułu `disco2.jsktoolbox.basetool` to klasy bazowe dla dziedziczenia:
+
+- **Brak własnego konstruktora** - nie wymagają wywołania `super().__init__()`
+- **Dodają właściwości i metody** - rozszerzają API klas pochodnych
+- **ThBaseObject dla wątków** - zawiera deklaracje wymagane dla threading.Thread
+- Zamiast `class Worker(threading.Thread)` używaj: `class Worker(ThBaseObject, Thread)`
+
+##### ReadOnlyClass - Immutable Keys
+
+Zawsze używaj `ReadOnlyClass` dla kluczy słowników w BData:
+
+```python
+from disco2.jsktoolbox.attribtool import ReadOnlyClass
+from disco2.jsktoolbox.basetool import BData
+
+# Wzorzec 1: Klucze wewnątrz klasy (zakres klasy)
+class MyClass(BData):
+    class _Keys(object, metaclass=ReadOnlyClass):
+        DATA: str = "data"
+
+# Wzorzec 2: Klucze na poziomie modułu (współdzielone w module)
+class _Keys(object, metaclass=ReadOnlyClass):
+    CONFIG: str = "config"
+
+# Wzorzec 3: Klucze publiczne (całe projekty)
+class ProjectKeys(object, metaclass=ReadOnlyClass):
+    APP_NAME: str = "app_name"
+```
+
+Zobacz dokumentację JskToolBox dla szczegółów każdego wzorca.
+
+##### BData - Typed Storage
+
+Klasa `BData` zapewnia bezpieczny kontener słownikowy z kontrolą typów.
+
+**Zasady (od 2024):**
+
+1. **Rejestracja typów w setterach**: Używaj `set_default_type` w `_set_data()`
+2. **Gettery bez rejestracji typu**: `_get_data()` nie używa `set_default_type` (przestarzałe)
+3. **Typ raz ustawiony jest niezmienny**: Wymagane `_delete_data()` przed zmianą typu
+4. **None zachowuje typ**: `set_default_type=None` nie zmienia istniejącego typu
+5. **Typy złożone**: Obsługa `Optional[T]`, `Dict[K, V]`, `List[T]`, `Union`, zagnieżdżenia
+
+**Preferowane metody:**
+
+```python
+# ✓ Zalecane - setter rejestruje typ
+self._set_data("key", 42, set_default_type=int)
+
+# ✓ Zalecane - getter bez set_default_type
+value = self._get_data("key", default_value=0)
+
+# ✓ Aktualizacja z zachowaniem typu, typ zmiennej jest sprawdzany, rzuca TypeError przy niezgodności
+self._set_data("key", 100)
+```
+
+**Typy złożone:**
+
+```python
+from typing import Optional, Dict, List
+
+# ✓ Optional - akceptuje wartość lub None
+self._set_data("key", "text", set_default_type=Optional[str])
+
+# ✓ Dict z typami - weryfikuje klucze i wartości
+self._set_data("config", {"a": 1}, set_default_type=Dict[str, int])
+
+# ✓ List z typem - weryfikuje wszystkie elementy
+self._set_data("items", ["a", "b"], set_default_type=List[str])
+```
+
+**Dodatkowe metody:**
+
+- `_copy_data(key)` - deep copy wartości
+- `_delete_data(key)` - usuwa wartość i constraint typu
+- `_clear_data(key)` - usuwa wartość, zachowuje constraint
+
+##### Lazy Imports
+
+Biblioteka wykorzystuje leniwe importy dla lepszej wydajności. Preferowane wzorce:
+
+```python
+# ✓ Zalecane (lazy loading z __init__.py)
+from disco2.jsktoolbox.configtool import Config
+from disco2.jsktoolbox.logstool import LoggerClient
+from disco2.jsktoolbox.netaddresstool import Address, Network
+
+# ✗ Unikaj (działa, ale dłuższa forma)
+from disco2.jsktoolbox.configtool.main import Config
+```
+
+Sprawdź `__init__.py` w każdym module by poznać dostępne leniwe importy.
+
+##### Obsługa błędów
+
+Do zgłaszania wyjątków używaj mechanizmu `raise Raise.error()`:
+
+```python
+from inspect import currentframe
+from disco2.jsktoolbox.raisetool import Raise
+
+# ✓ Poprawnie
+raise Raise.error(
+    "Invalid value",
+    ValueError,
+    class_name=self._c_name,
+    currentframe=currentframe()
+)
+
+# ✗ BŁĄD - wyjątek nie zostanie rzucony
+Raise.error("Invalid value", ValueError)
+```
+
+**WAŻNE:** `Raise.error()` **tworzy** wyjątek, ale go nie rzuca - zawsze używaj słowa kluczowego `raise`.
 
 ### Ogólne zalecenia
 
-**Komunikacja z AI Assistant:**
+- Odpowiadaj w języku polskim (lub języku użytkownika).
+- Komentarze i dokumentację w repozytorium zapisuj po angielsku.
+- Zachowuj zwięzłą, techniczną formę odpowiedzi zgodną z konwencjami projektu.
+- Przy zmianach obejmujących wiele plików przedstaw plan i poproś o akceptację.
+- **ZAWSZE aktualizuj dokumentację** po zmianach w kodzie.
 
-- **Język odpowiedzi**: `Polski`
-- **Język kodu**: Angielski (komentarze, nazwy zmiennych, dokumentacja)
-- **Język dokumentacji projektu**: Angielski (README, docs)
-- **Język konfiguracji**: Polski (AGENTS.md)
+### Checklist aktualizacji dokumentacji
 
-**Podejście do zmian:**
+**KOLEJNOŚĆ AKTUALIZACJI (OBOWIĄZKOWA):**
 
-- Zachowuj zwięzłą, techniczną formę odpowiedzi
-- **TDD FIRST**: Zawsze zacznij od testów dla nowej funkcjonalności
-- Przy zmianach obejmujących wiele plików przedstaw plan i poproś o akceptację
-- Testuj zmiany przed commitem
-- Dokumentuj nieoczywiste decyzje projektowe
-- Refaktoryzuj kod zgodnie z DRY (Don't Repeat Yourself)
-- Preferuj czytelność nad "sprytne" rozwiązania
+1. **NAJPIERW: Sprawdź i zaktualizuj docstringi** w kodzie źródłowym (EN)
+2. **NASTĘPNIE: Regeneruj dokumentację API** - uruchom `make docs` lub generator dokumentacji
+3. **NA KOŃCU: Zaktualizuj dokumentację Markdown** - wszystkie pliki `.md`
 
-**Code Review Checklist:**
+**ZASADA:** Jeśli polecenie nie wskazuje konkretnego modułu lub klasy, przeprowadź aktualizację **dla całego projektu**.
 
-- [ ] **TDD**: Testy zostały napisane PRZED implementacją (dla nowych funkcji)
-- [ ] **Testy**: Wszystkie testy przechodzą (`poetry run pytest`)
-- [ ] **Pokrycie**: Pokrycie kodu ≥ 80% (`poetry run pytest --cov`)
-- [ ] **Typy**: Wszystkie zmienne, argumenty i zwracane wartości mają typy
-- [ ] **Mypy**: Brak błędów typowania (`poetry run mypy`)
-- [ ] Kod jest zgodny z konwencjami projektu
-- [ ] Dokumentacja jest aktualna
-- [ ] Brak ostrzeżeń z linterów (`poetry run black`, `poetry run pycodestyle`)
-- [ ] Zmiany nie psują istniejącej funkcjonalności
-- [ ] Obsługa błędów jest poprawna
-- [ ] Kod jest czytelny i zrozumiały
+**Lista plików dokumentacji:**
 
----
+- [ ] **Docstringi w kodzie** (EN) - **ZAWSZE NAJPIERW**
+- [ ] **Dokumentacja API** (automatyczna) - **PO DOCSTRINGACH**
+- [ ] **README.md** - Główna dokumentacja projektu (EN)
+- [ ] **docs/\*.md** - Dokumentacja użytkownika (jeśli istnieje)
+- [ ] **CHANGELOG.md** - Historia zmian (jeśli istnieje)
 
-## Szablony dokumentacji
+### Wzorce do sprawdzenia w dokumentacji
 
-### Python Docstring Template
+Upewnij się że wszystkie pliki dokumentacji zawierają:
+
+1. **ReadOnlyClass** - Trzy wzorce (inside class, module level, public) - jeśli używasz JskToolBox
+2. **Raise.error()** - Zawsze z `raise` keyword - jeśli używasz JskToolBox
+3. **BClasses properties** - `_c_name` i `_f_name` NIE SĄ deklarowane - jeśli używasz JskToolBox
+4. **Lazy imports** - Preferowane krótkie formy - jeśli używasz JskToolBox
+5. **BData methods** - Nowe zasady (2024) - jeśli używasz JskToolBox:
+   - Typ rejestrowany TYLKO w `_set_data()` przez `set_default_type`
+   - `_get_data()` NIE używa `set_default_type` (przestarzałe)
+   - Typ raz ustawiony jest niezmienny (wymaga `_delete_data()` przed zmianą)
+   - `set_default_type=None` zachowuje istniejący typ
+   - **Typy złożone**: Obsługa `Optional[T]`, `Dict[K, V]`, `List[T]`, `Union`, zagnieżdżenia
+
+## Docstring Template
 
 Docstringi tworzymy w języku angielskim według poniższych wzorców.
 
-#### Module-level Docstring
+### Standardy formatowania
+
+- **Author:** Dwie spacje po dwukropku - `Author:  `
+- **Created:** Format YYYY-MM-DD (ISO 8601)
+- **Konsystencja:** Jednolity autor - `Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>`
+
+### Module-level Docstring
 
 ```python
 """
-Author:  [Author Name] --<[author_email@example.com]>
-Created: [YYYY-MM-DD]
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: YYYY-MM-DD
 
-Purpose: [Short, one-line summary of the module's purpose.]
+Purpose: Short, one-line summary of the module's purpose.
 
 [Optional: More detailed description of the module's functionality,
 its components, and how they fit into the larger project.]
 """
 ```
 
-#### Class-level Docstring
+**Uwaga:** Pliki `__init__.py` mogą mieć uproszczone docstringi bez pełnej struktury.
+
+### Class-level Docstring
 
 ```python
-"""[Short, one-line summary of the class's purpose.]
+"""Short, one-line summary of the class's purpose.
 
 [Optional: More detailed description of the class's responsibilities,
 design choices, and its role (e.g., utility, data structure).]
 """
 ```
 
-#### Function/Method-level Docstring
+### Function/Method-level Docstring
 
-````python
-"""[Short, one-line summary of what the function does.]
+```python
+"""Short, one-line summary of what the function does.
 
 [Optional: More detailed explanation of the function's logic,
 its use cases, or any important algorithms used.]
 
 ### Arguments:
-* arg1: [type] - [Description of the first argument.]
-* arg2: Optional[[type]] - [Description of the second, optional argument. Defaults to [DefaultValue].]
+* arg1: type - Description of the first argument.
+* arg2: Optional[type] - Description of the second, optional argument. Defaults to DefaultValue.
 
 ### Returns:
-[type] - [Description of the returned value.]
+type - Description of the returned value.
+# Dla metod zwracających None (setterzy, __init__):
+# Pomiń całą sekcję Returns lub: "None - <krótki opis działania>"
 
 ### Raises:
-* [ExceptionType]: [Description of the condition that causes this exception to be raised.]
-
-### Examples:
-```python
->>> function_name(arg1, arg2)
-expected_result
-````
-
+* ExceptionType: Description of the condition that causes this exception to be raised.
+# Sekcja opcjonalna - tylko gdy metoda rzuca wyjątki
 """
+```
 
-````
+**Zasady sekcji:**
 
-### Shell Script Documentation Template
+- `### Arguments:` - **WYMAGANA** gdy metoda ma parametry (oprócz `self`/`cls`)
+  - **WYJĄTEK:** Metody magiczne comparatory (`__lt__`, `__le__`, `__gt__`, `__ge__`, `__eq__`, `__ne__`) - sekcja NIE JEST wymagana
+  - **Settery** (`set_*`, `add_*`, `update_*`, itp.) - sekcja **WYMAGANA**
+- `### Returns:` - **WYMAGANA** dla getterów (`get_*`, `is_*`, `has_*`, `@property`)
+- `### Returns:` - **OPCJONALNA** dla metod `-> None`, jeśli dodana: `None - opis`
+- `### Raises:` - **OPCJONALNA**, tylko gdy metoda faktycznie rzuca wyjątki
+- Wszystkie sekcje **bez spacji przed dwukropkiem** - `### Arguments:` nie `### Arguments :`
 
-```bash
-#!/usr/bin/env bash
-#
-# Script: script_name.sh
-# Author: [Author Name] <author@example.com>
-# Created: [YYYY-MM-DD]
-#
-# Purpose:
-#   [Short, one-line summary of what the script does.]
-#
-# Usage:
-#   script_name.sh [options] <arguments>
-#
-# Options:
-#   -h, --help      Display this help message
-#   -v, --verbose   Enable verbose output
-#   -d, --debug     Enable debug mode
-#
-# Examples:
-#   script_name.sh --verbose input.txt
-#   script_name.sh -d file1 file2
-#
-# Dependencies:
-#   - Required commands: grep, awk, sed
-#   - Optional: jq (for JSON processing)
-#
-
-set -euo pipefail
-IFS=$'\n\t'
-
-# Function documentation
-# Usage: function_name <arg1> [arg2]
-# Description: What the function does
-# Arguments:
-#   arg1 - Description of argument 1
-#   arg2 - Optional description of argument 2
-# Returns:
-#   0 on success, 1 on failure
-function_name() {
-    local arg1="$1"
-    local arg2="${2:-default}"
-    # Function implementation
-}
-````
-
-### Markdown Documentation Template
+## Markdown Documentation Template
 
 Szablon dla dokumentacji `.md`, z naciskiem na czytelność, kontekst i przykłady.
 
 ````markdown
-# [Module/Component Name]
+# [Module Name] Module
 
-**Source:** `[path/to/source/file]`
+**Source:** `[path/to/module.py]`
 
 **[High-Level Introduction]:**
-_(A user-friendly paragraph explaining what this module/component helps accomplish. Focus on the "why" and benefits, not just technical function.)_
+_(A user-friendly paragraph explaining what this module helps the user accomplish.)_
 
 ## Getting Started
 
-_(Explanation of installation, imports, and initial setup.)_
+_(Explanation of how to import and perform initial setup, if any.)_
 
-```language
-# Installation (if applicable)
-pip install package_name
-# or
-cpan install Module::Name
-# or
-npm install package-name
-
-# Import/Usage
-from module import Class
-# or
-use Module::Name;
+```python
+from disco2.module import Class1, Class2
 ```
-
-## Prerequisites
-
-- Requirement 1
-- Requirement 2
-- Optional: Requirement 3
 
 ---
 
-## Usage
+## `[ClassName]` Class
 
-### Basic Example
+**[Class Introduction]:**
+_(Description of the class's role and responsibilities.)_
 
-```language
-# Simple usage example
-result = function(argument)
+### `[ClassName].[MethodName]()`
+
+**[Detailed Description]:**
+_(Full paragraph explaining the method's purpose and use cases.)_
+
+**Signature:**
+
+```python
+[Full method signature]
+```
+
+- **Arguments:**
+  - `arg1: type` - [Description]
+- **Returns:**
+  - `type` - [Description]
+- **Raises:**
+  - `ExceptionType`: [Condition]
+
+**Usage Example:**
+
+```python
+# Clear, commented example
+result = ClassName.method_name(argument="value")
 print(result)
 ```
 
-### Advanced Example
+---
+````
 
-```language
-# More complex scenario
-# Step-by-step explanation in comments
+## Git Workflow
+
+### Branch Naming Convention
+
+<!-- Dostosuj do swojej konwencji -->
+
+- `main` / `master` - produkcja
+- `develop` - rozwój
+- `feature/nazwa-funkcji` - nowe funkcjonalności
+- `bugfix/nazwa-bledu` - poprawki błędów
+- `hotfix/nazwa-poprawki` - pilne poprawki produkcyjne
+
+### Commit Messages
+
+Format: `<type>: <subject>`
+
+Types:
+
+- `feat` - nowa funkcjonalność
+- `fix` - poprawka błędu
+- `docs` - zmiany w dokumentacji
+- `style` - formatowanie, brakujące średniki, itp.
+- `refactor` - refaktoryzacja kodu
+- `test` - dodanie/modyfikacja testów
+- `chore` - zmiany w narzędziach, konfiguracji
+
+Przykłady:
+
+- `feat: add user authentication`
+- `fix: correct data validation in form`
+- `docs: update README with installation instructions`
+
+## Narzędzia Development
+
+### Poetry Commands
+
+```bash
+# Instalacja zależności
+poetry install
+
+# Dodanie nowej zależności
+poetry add package-name
+poetry add --group dev package-name  # dev dependency
+
+# Aktualizacja zależności
+poetry update
+
+# Uruchomienie komend w virtualenv
+poetry run python script.py
+poetry run pytest
+poetry run black .
 ```
 
----
+### Formatowanie i Linting
 
-## API Reference
+```bash
+# Formatowanie kodu
+poetry run black .
+poetry run black disco2/ tests/
 
-### `ClassName`
+# Sprawdzanie stylu
+poetry run pycodestyle disco2/
 
-**Description:**
-_(Detailed description of the class/component and its purpose.)_
-
-#### `method_name(arg1, arg2)`
-
-**Description:**
-_(Full paragraph explaining the method's purpose, behavior, and use cases.)_
-
-**Parameters:**
-
-- `arg1` (type): Description of first parameter
-- `arg2` (type, optional): Description of second parameter. Default: `default_value`
-
-**Returns:**
-
-- `return_type`: Description of return value
-
-**Raises/Throws:**
-
-- `ExceptionType`: When this exception occurs
-
-**Example:**
-
-```language
-# Practical example with output
-result = obj.method_name("value1", "value2")
-print(result)
-# Output: expected output
+# Type checking (jeśli używasz mypy)
+poetry run mypy disco2/
 ```
 
----
+### Testowanie
 
-## Configuration
+```bash
+# Uruchomienie wszystkich testów
+poetry run pytest
 
-_(If applicable: configuration options, environment variables, config files)_
+# Uruchomienie z pokryciem
+poetry run pytest --cov=disco2
 
-## Troubleshooting
+# Uruchomienie konkretnego testu
+poetry run pytest tests/test_module.py::TestClass::test_method
 
-### Common Issues
+# Verbose mode
+poetry run pytest -v
+```
 
-**Issue 1:**
+## Projekt-specyficzne zasady
 
-- **Symptom:** Description
-- **Cause:** Explanation
-- **Solution:** How to fix
+<!--
+SEKCJA DO DOSTOSOWANIA
+======================
+Dodaj tutaj specyficzne zasady i wzorce dla swojego projektu:
+- Specyficzna architektura (MVC, Clean Architecture, etc.)
+- Własne klasy bazowe i mixiny
+- Konwencje nazewnictwa specyficzne dla domeny
+- Integracje z zewnętrznymi API
+- Polityki bezpieczeństwa
+- etc.
+-->
 
----
+### Przykład: Własne wzorce
 
-## Contributing
+```python
+# Dodaj swoje własne przykłady i wzorce tutaj
+```
 
-_(Guidelines for contributors if this is an open project)_
+## Kontakt i zasoby
 
-## License
+<!-- Dostosuj do swojego projektu -->
 
-_(License information)_
+- **Repository:** https://github.com/username/EDMC-Disco2
+- **Documentation:** https://username.github.io/EDMC-Disco2
+- **Issue Tracker:** https://github.com/username/EDMC-Disco2/issues
+- **Maintainer:** Jacek 'Szumak' Kotlarski <szumak@virthost.pl>
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md) for version history.
-````
+<!-- Prowadź historię zmian w tym pliku konfiguracyjnym -->
+
+### 2025-10-19
+
+- Initial configuration based on AGENTS-PYTEMPLATE.md
 
 ---
 
-## Narzędzia deweloperskie - Zalecane zestawy
-
-### Python Tools
-
-**Podstawowe (zawsze):**
-
-- `black` - code formatter
-- `pytest` - testing framework
-- `pycodestyle` lub `flake8` - linting
-
-**Rozszerzone (zalecane):**
-
-- `mypy` - type checking
-- `isort` - import sorting
-- `bandit` - security linting
-- `coverage` lub `pytest-cov` - code coverage
-- `sphinx` - documentation generator
-- `pre-commit` - git hooks framework
-
-**Poetry dependencies example:**
-
-```toml
-[tool.poetry.group.dev.dependencies]
-black = "^23.0.0"
-pytest = "^7.0.0"
-pycodestyle = "^2.11.0"
-mypy = "^1.5.0"
-isort = "^5.12.0"
-pytest-cov = "^4.1.0"
-```
-
-### Shell Script Tools
-
-**Podstawowe:**
-
-- `shellcheck` - static analysis
-- `shfmt` - formatter
-
-**Rozszerzone:**
-
-- `bats` - testing framework
-- `bashate` - style checker
-- `checkbashisms` - POSIX compliance
-
-**Installation:**
-
-```bash
-# Ubuntu/Debian
-sudo apt install shellcheck shfmt
-
-# macOS
-brew install shellcheck shfmt bats-core
-
-# Using snap
-snap install shellcheck shfmt
-```
-
-**Installation:**
-
-```bash
-# CPAN
-cpan Perl::Tidy Perl::Critic Test::More Devel::Cover
-
-# cpanminus
-cpanm Perl::Tidy Perl::Critic Test::More Devel::Cover
-```
-
-### Universal Tools
-
-**Wszystkie projekty:**
-
-- `git` - version control
-- `prettier` - markdown/JSON/YAML formatter
-- `editorconfig` - consistent editor settings
-- `pre-commit` - git hooks (multi-language)
-
-**CI/CD Tools:**
-
-- GitHub Actions
-- GitLab CI
-- Jenkins
-- Travis CI
-
----
-
-## Konfiguracja per język - Quick Start
-
-### Python Project Checklist
-
-```bash
-# Initial setup
-poetry init  # or python -m venv .venv
-poetry install  # or pip install -r requirements.txt
-
-# Create basic structure
-mkdir -p src tests docs
-touch README.md CHANGELOG.md .gitignore
-
-# Configure tools
-poetry add --group dev black pytest pycodestyle
-poetry run black --version
-
-# Setup pre-commit (optional)
-poetry add --group dev pre-commit
-pre-commit install
-
-# First commit
-git init
-git add .
-git commit -m "chore: initial project setup"
-```
-
-### Shell Project Checklist
-
-```bash
-# Install tools
-# (system-specific, see Shell Script Tools above)
-
-# Create structure
-mkdir -p bin lib tests docs
-touch README.md .shellcheckrc
-
-# Create .shellcheckrc
-cat > .shellcheckrc << 'EOF'
-# Enable all optional checks
-enable=all
-
-# Disable specific checks if needed
-# disable=SC2034  # Unused variables
-EOF
-
-# Make scripts executable
-chmod +x bin/*.sh
-
-# Test
-shellcheck bin/*.sh
-```
-
----
-
-## Adaptacja szablonu
-
-### Jak dostosować ten szablon do swojego projektu:
-
-1. **Skopiuj plik**: `cp AGENTS-TEMPLATE.md AGENTS.md`
-
-2. **Uzupełnij sekcję "Informacje o projekcie"**:
-   - Wpisz nazwę projektu
-   - Określ główny język
-   - Wybierz system zarządzania
-
-3. **Dostosuj sekcje files.include/exclude**:
-   - Odkomentuj odpowiednie wzorce dla używanego języka
-   - Dodaj specyficzne ścieżki projektu
-   - Usuń nieużywane sekcje
-
-4. **Wybierz preferencje językowe**:
-   - Określ język komunikacji z AI
-   - Zachowaj język dokumentacji
-
-5. **Skonfiguruj narzędzia**:
-   - Zainstaluj zalecane narzędzia dla swojego języka
-   - Utwórz pliki konfiguracyjne (`.shellcheckrc`, `.perltidyrc`, etc.)
-
-6. **Dostosuj konwencje**:
-   - Zmodyfikuj style guide według preferencji zespołu
-   - Dodaj specyficzne reguły projektu
-
-7. **Usuń nieużywane sekcje**:
-   - Jeśli nie używasz danego języka, usuń jego sekcję
-   - Uprość dokument do rzeczywistych potrzeb
-
-### Przykład: Projekt Shell-only
-
-```markdown
-## Informacje o projekcie
-
-- **Nazwa projektu**: `SystemTools`
-- **Główny język**: `Shell`
-- **Wersja języka**: `bash 5+`
-- **System zarządzania**: `Manual`
-- **Repozytorium**: `git`
-
-**files.include**
-
-- `**/*.sh`
-- `bin/*`
-- `*.md`
-
-**files.exclude**
-
-- `.git/**`
-- `*.log`
-- `tmp/**`
-```
-
----
-
-## Wersjonowanie szablonu
-
-- **Wersja**: 1.0.0
-- **Data utworzenia**: 2025-10-15
-- **Autor**: Jacek Kotlarski
-- **Ostatnia aktualizacja**: 2025-10-15
-
-### Historia zmian
-
-- `1.0.0` (2025-10-15): Dostosowanie konfiguracji dla projektu edmc_disco2
-
----
-
-## Dodatkowe zasoby
-
-### Style Guides
-
-- **Python**: [PEP 8](https://peps.python.org/pep-0008/), [Google Python Style Guide](https://google.github.io/styleguide/pyguide.html)
-- **Shell**: [Google Shell Style Guide](https://google.github.io/styleguide/shellguide.html)
-- **Perl**: [Perl Best Practices](http://shop.oreilly.com/product/9780596001735.do)
-
-### Narzędzia i dokumentacja
-
-- **Poetry**: https://python-poetry.org/
-- **ShellCheck**: https://www.shellcheck.net/
-- **Perl::Critic**: https://metacpan.org/pod/Perl::Critic
-- **Pre-commit**: https://pre-commit.com/
-- **Conventional Commits**: https://www.conventionalcommits.org/
-
----
-
-**Uwaga**: Ten szablon jest punktem wyjścia. Dostosuj go do specyficznych potrzeb swojego projektu, zespołu i organizacji.
+**Wersja szablonu:** 1.0.0  
+**Data utworzenia:** 2025-10-19  
+**Bazuje na:** JskToolBox AGENTS.md best practices

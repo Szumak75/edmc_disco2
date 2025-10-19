@@ -103,10 +103,10 @@ class App(BData):
             self.debug,
         )
 
+        # Don't change the type - it's already set as Optional[LoggingServer]
         self._set_data(
             key=_Keys.LOG_SRV,
             value=log_srv,
-            set_default_type=LoggingServer,
         )
 
     def start(self) -> None:
@@ -234,16 +234,13 @@ class App(BData):
         return __author_email__
 
     @property
-    def plugin_dir(self) -> str:
+    def plugin_dir(self) -> Optional[str]:
         """Get plugin directory.
 
         ### Returns:
-        * str - The plugin directory.
+        * Optional[str] - The plugin directory or None.
         """
-        plugin_dir = self._get_data(key=_Keys.PLUGIN_DIR)
-        if plugin_dir is None:
-            plugin_dir = ""
-        return cast(str, plugin_dir)
+        return self._get_data(key=_Keys.PLUGIN_DIR)
 
     @plugin_dir.setter
     def plugin_dir(self, value: str) -> None:
