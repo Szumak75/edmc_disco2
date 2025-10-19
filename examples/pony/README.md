@@ -39,20 +39,36 @@ with db_session:
 
 | File | Description | Status |
 |------|-------------|--------|
-| `sql_based_example.py` | ⭐ **RECOMMENDED** - SQL demonstration | ✅ Works with Python 3.11+ |
-| `pony_orm_example.py` | Full Pony ORM examples | ⚠️ Requires Python 3.10 |
-| `simple_example.py` | Simplified Pony attempt | ⚠️ Reference only |
+| `pony_orm_example.py` | ⭐ **RECOMMENDED** - Complete Pony ORM demo | ✅ Works with Python 3.11+ |
+| `oop_example.py` | 🏗️ **PROFESSIONAL** - OOP architecture pattern | ✅ Works with Python 3.11+ |
+| `sql_based_example.py` | SQL demonstration | ✅ Works with Python 3.11+ |
+| `simple_example.py` | Basic Pony ORM | ✅ Works with Python 3.11+ |
+| `models.py` | Entity definitions for OOP example | Module for oop_example.py |
+| `database_manager.py` | Database manager for OOP example | Module for oop_example.py |
 
 ## Quick Start
 
-### Recommended: SQL-Based Example
+### Recommended: Comprehensive Pony ORM Example
 
 ```bash
-# From project root
-python3 examples/pony/sql_based_example.py
+# From examples/pony directory
+cd examples/pony
+python3 pony_orm_example.py
 ```
 
-Output: Complete demonstration of all database concepts with 7 examples.
+Output: Complete demonstration with 8 examples covering all major Pony ORM features.
+
+### For Production-Style Architecture
+
+```bash
+# From examples/pony directory
+cd examples/pony
+python3 oop_example.py
+```
+
+Output: Object-oriented example with DatabaseManager, separate models, and clean architecture.
+
+See [OOP_EXAMPLE.md](OOP_EXAMPLE.md) for detailed documentation.
 
 ## Database Schema
 
