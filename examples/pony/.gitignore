@@ -1,0 +1,17 @@
+# SQLite database files
+*.sqlite
+*.sqlite3
+*.db
+
+# SQLite journal files
+*.sqlite-journal
+*.sqlite3-journal
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Temporary files
+*.tmp
+*.temp
