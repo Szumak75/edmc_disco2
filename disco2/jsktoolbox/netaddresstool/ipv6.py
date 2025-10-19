@@ -44,7 +44,11 @@ class Address6(IComparators, BClasses, NoDynamicAttributes):
     def __init__(
         self, addr: Union[str, int, Union[List[int], List[str], List[Word16]]]
     ) -> None:
-        """Constructor."""
+        """Constructor.
+
+        ### Arguments:
+        * addr: Union[str, int, Union[List[int], List[str], List[Word16]]] - IPv6 address in various formats (string, integer, or list of 16-bit words).
+        """
         self.words = addr
 
     def __eq__(self, arg: Union[TAddress6, object]) -> bool:
@@ -55,7 +59,7 @@ class Address6(IComparators, BClasses, NoDynamicAttributes):
                 TypeError,
                 self._c_name,
                 currentframe(),
-            )   
+            )
         return int(self) == int(arg)
 
     def __ge__(self, arg: Union[TAddress6, object]) -> bool:
@@ -228,7 +232,11 @@ class Address6(IComparators, BClasses, NoDynamicAttributes):
 
     @property
     def words(self) -> List[Word16]:
-        """Return words list of eight Word16."""
+        """Return words list of eight Word16.
+
+        ### Returns:
+        List[Word16] - List of eight Word16 objects representing each 16-bit segment.
+        """
         tmp: list[str] = Address6.__expand_ipv6(str(self)).split(":")
         return [
             Word16(tmp[0]),
@@ -245,6 +253,11 @@ class Address6(IComparators, BClasses, NoDynamicAttributes):
     def words(
         self, value: Union[str, int, Union[List[int], List[str], List[Word16]]]
     ) -> None:
+        """Set IPv6 address from string, integer or list of Word16.
+
+        ### Arguments:
+        * value: Union[str, int, Union[List[int], List[str], List[Word16]]] - IPv6 address representation.
+        """
         if isinstance(value, List):
             self.__set_words_from_list(value)
         elif isinstance(value, int):
@@ -282,7 +295,11 @@ class Prefix6(IComparators, BClasses, NoDynamicAttributes):
     __prefix_int: int = 0
 
     def __init__(self, prefix: Union[str, int]) -> None:
-        """Constructor."""
+        """Constructor.
+
+        ### Arguments:
+        * prefix: Union[str, int] - IPv6 prefix length (0-128) as string or integer.
+        """
         self.prefix = prefix
 
     def __eq__(self, arg: Union[TPrefix6, object]) -> bool:
@@ -352,7 +369,11 @@ class Prefix6(IComparators, BClasses, NoDynamicAttributes):
         return int(self) != int(arg)
 
     def __str__(self) -> str:
-        """Return prefix as string."""
+        """Return prefix as string.
+
+        ### Returns:
+        str - The prefix value as string.
+        """
         return str(self.__prefix_int)
 
     def __int__(self) -> int:
@@ -384,12 +405,20 @@ class Prefix6(IComparators, BClasses, NoDynamicAttributes):
 
     @property
     def prefix(self) -> str:
-        """Return prefix as string."""
+        """Return prefix as string.
+
+        ### Returns:
+        str - The prefix value as string.
+        """
         return str(self)
 
     @prefix.setter
     def prefix(self, value: Union[str, int]) -> None:
-        """Set prefix from string or integer."""
+        """Set prefix from string or integer.
+
+        ### Arguments:
+        * value: Union[str, int] - Prefix value as integer (0-128) or string representation.
+        """
         if isinstance(value, int) and self.__range_validator(value):
             self.__prefix_int = value
         elif isinstance(value, str):
@@ -433,7 +462,11 @@ class Network6(BClasses, NoDynamicAttributes):
     __prefix: Prefix6 = None  # type: ignore
 
     def __init__(self, addr: Union[str, List]) -> None:
-        """Constructor."""
+        """Constructor.
+
+        ### Arguments:
+        * addr: Union[str, List] - IPv6 network address in CIDR notation (string) or list format.
+        """
         if isinstance(addr, str):
             self.__network_from_str(addr)
         elif isinstance(addr, List):
@@ -488,12 +521,20 @@ class Network6(BClasses, NoDynamicAttributes):
 
     @property
     def address(self) -> Address6:
-        """Return IPv6 address."""
+        """Return IPv6 address.
+
+        ### Returns:
+        Address6 - The IPv6 address object.
+        """
         return self.__address
 
     @property
     def count(self) -> int:
-        """Return number of hosts in subnet."""
+        """Return number of hosts in subnet.
+
+        ### Returns:
+        int - Number of addresses in the subnet.
+        """
         return 2 ** (128 - int(self.prefix))
 
     def hosts(self, limit: Optional[int] = DEFAULT_IPV6_HOST_LIMIT) -> List[Address6]:
@@ -506,7 +547,7 @@ class Network6(BClasses, NoDynamicAttributes):
         [List[Address6]] - Host addresses contained within the subnet.
 
         ### Raises:
-        * ValueError: Raised when the host count exceeds the configured limit.
+        * ValueError: Propagated from `iter_hosts()` when the host count exceeds the configured limit.
         """
         warnings.warn(
             "Network6.hosts() is deprecated; use Network6.iter_hosts() for lazy iteration.",
@@ -547,12 +588,20 @@ class Network6(BClasses, NoDynamicAttributes):
 
     @property
     def max(self) -> Address6:
-        """Return last IPv6 address from subnet."""
+        """Return last IPv6 address from subnet.
+
+        ### Returns:
+        Address6 - The last address in the subnet.
+        """
         return Address6(int(self.network) + self.count - 1)
 
     @property
     def min(self) -> Address6:
-        """Return first IPv6 address from subnet."""
+        """Return first IPv6 address from subnet.
+
+        ### Returns:
+        Address6 - The first address in the subnet.
+        """
         ip = int(self.address)
         mask: int = (1 << 128 - int(self.prefix)) - 1
         net: int = ip & ~mask
@@ -564,12 +613,20 @@ class Network6(BClasses, NoDynamicAttributes):
 
     @property
     def network(self) -> Address6:
-        """Return network address."""
+        """Return network address.
+
+        ### Returns:
+        Address6 - The network address.
+        """
         return self.min
 
     @property
     def prefix(self) -> Prefix6:
-        """Return IPv6 network prefix."""
+        """Return IPv6 network prefix.
+
+        ### Returns:
+        Prefix6 - The network prefix object.
+        """
         return self.__prefix
 
 
@@ -590,7 +647,12 @@ class SubNetwork6(BClasses, NoDynamicAttributes):
     __prefix: Prefix6 = None  # type: ignore
 
     def __init__(self, network: Network6, prefix: Prefix6) -> None:
-        """Constructor."""
+        """Constructor.
+
+        ### Arguments:
+        * network: Network6 - IPv6 network address object.
+        * prefix: Prefix6 - Prefix object defining the subnet size.
+        """
         if isinstance(network, Network6) and isinstance(prefix, Prefix6):
             if int(network.prefix) <= int(prefix):
                 self.__network = network
@@ -625,7 +687,7 @@ class SubNetwork6(BClasses, NoDynamicAttributes):
         [List[Network6]] - Generated IPv6 subnetworks.
 
         ### Raises:
-        * ValueError: Raised when the subnet count exceeds the configured limit.
+        * ValueError: Propagated from `iter_subnets()` when the subnet count exceeds the configured limit.
         """
         warnings.warn(
             "SubNetwork6.subnets() is deprecated; use SubNetwork6.iter_subnets() for lazy iteration.",

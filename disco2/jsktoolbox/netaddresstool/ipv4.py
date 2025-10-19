@@ -43,7 +43,11 @@ class Address(IComparators, BClasses, NoDynamicAttributes):
     def __init__(
         self, addr: Union[str, int, Union[List[str], List[int], List[Octet]]]
     ) -> None:
-        """Constructor."""
+        """Constructor.
+
+        ### Arguments:
+        * addr: Union[str, int, Union[List[str], List[int], List[Octet]]] - IPv4 address in various formats (string, integer, or list of octets).
+        """
         self.octets = addr
 
     def __eq__(self, arg: Union[TAddress, object]) -> bool:
@@ -169,7 +173,11 @@ class Address(IComparators, BClasses, NoDynamicAttributes):
 
     @property
     def octets(self) -> List[Octet]:
-        """Return octets list of four Octets."""
+        """Return octets list of four Octets.
+
+        ### Returns:
+        List[Octet] - List of four Octet objects representing each byte.
+        """
         tmp: list[str] = str(self).split(".")
         return [Octet(tmp[0]), Octet(tmp[1]), Octet(tmp[2]), Octet(tmp[3])]
 
@@ -177,6 +185,11 @@ class Address(IComparators, BClasses, NoDynamicAttributes):
     def octets(
         self, value: Union[str, int, Union[List[str], List[int], List[Octet]]]
     ) -> None:
+        """Set IPv4 address from string, integer or list of octets.
+
+        ### Arguments:
+        * value: Union[str, int, Union[List[str], List[int], List[Octet]]] - IPv4 address representation.
+        """
         if isinstance(value, List):
             self.__set_octets_from_list(value)
         elif isinstance(value, int):
@@ -214,7 +227,11 @@ class Netmask(BClasses, NoDynamicAttributes):
     def __init__(
         self, addr: Union[str, int, Union[List[str], List[int], List[Octet]]]
     ) -> None:
-        """Constructor."""
+        """Constructor.
+
+        ### Arguments:
+        * addr: Union[str, int, Union[List[str], List[int], List[Octet]]] - IPv4 netmask in various formats (string, integer, or list of octets).
+        """
         if isinstance(addr, int):
             self.cidr = addr
         elif isinstance(addr, str):
@@ -300,7 +317,11 @@ class Netmask(BClasses, NoDynamicAttributes):
 
     @property
     def octets(self) -> List[Octet]:
-        """Return octets list of four Octets."""
+        """Return octets list of four Octets.
+
+        ### Returns:
+        List[Octet] - List of four Octet objects representing each byte.
+        """
         tmp: list[str] = str(self).split(".")
         return [Octet(tmp[0]), Octet(tmp[1]), Octet(tmp[2]), Octet(tmp[3])]
 
@@ -308,7 +329,11 @@ class Netmask(BClasses, NoDynamicAttributes):
     def octets(
         self, addr: Union[str, int, Union[List[str], List[int], List[Octet]]]
     ) -> None:
-        """Set netmask from list of 4 values [int||str||Octets]."""
+        """Set netmask from string, integer or list of proper format of netmask octets.
+
+        ### Arguments:
+        * addr: Union[str, int, Union[List[str], List[int], List[Octet]]] - Netmask representation.
+        """
         tmp = int(Address(addr))
         if not Netmask.__octets_validator(tmp):
             raise Raise.error(
@@ -321,11 +346,20 @@ class Netmask(BClasses, NoDynamicAttributes):
 
     @property
     def cidr(self) -> str:
-        """Return CIDR netmask as string type."""
+        """Return CIDR netmask as string type.
+
+        ### Returns:
+        str - CIDR notation string (e.g., '255.255.255.0').
+        """
         return str(self.__cidr)
 
     @cidr.setter
     def cidr(self, value: Union[str, int]) -> None:
+        """Set netmask from CIDR format of string or integer.
+
+        ### Arguments:
+        * value: Union[str, int] - CIDR notation (0-32).
+        """
         if isinstance(value, str) and value.isdigit():
             self.__cidr_validator(int(value))
         elif isinstance(value, int):
@@ -362,7 +396,11 @@ class Network(BClasses, NoDynamicAttributes):
     __mask: Netmask = None  # type: ignore
 
     def __init__(self, addr: Union[str, List]) -> None:
-        """Constructor."""
+        """Constructor.
+
+        ### Arguments:
+        * addr: Union[str, List] - IPv4 network address in CIDR notation (string) or list format.
+        """
         if isinstance(addr, str):
             self.__network_from_str(addr)
         elif isinstance(addr, List):
@@ -417,12 +455,20 @@ class Network(BClasses, NoDynamicAttributes):
 
     @property
     def address(self) -> Address:
-        """Return IPv4 address."""
+        """Return IPv4 address.
+
+        ### Returns:
+        Address - The IPv4 address object.
+        """
         return self.__address
 
     @property
     def broadcast(self) -> Address:
-        """Return broadcast address."""
+        """Return broadcast address.
+
+        ### Returns:
+        Address - The broadcast address for this network.
+        """
         ip = int(self.address)
         mask = int(Address(self.mask.octets))
         broadcast: int = ip | (mask ^ (1 << 32) - 1)
@@ -430,7 +476,11 @@ class Network(BClasses, NoDynamicAttributes):
 
     @property
     def count(self) -> int:
-        """Return count hosts addresses in network range."""
+        """Return count hosts addresses in network range.
+
+        ### Returns:
+        int - Number of host addresses in the network.
+        """
         net = int(self.network)
         broadcast = int(self.broadcast)
         return broadcast - net - 1 if broadcast - net > 2 else 0
@@ -445,7 +495,7 @@ class Network(BClasses, NoDynamicAttributes):
         [List[Address]] - List of host addresses within the network.
 
         ### Raises:
-        * ValueError: Raised when the number of hosts exceeds the configured limit.
+        * ValueError: Propagated from `iter_hosts()` when the number of hosts exceeds the configured limit.
         """
         warnings.warn(
             "Network.hosts() is deprecated; use Network.iter_hosts() for lazy iteration.",
@@ -487,12 +537,20 @@ class Network(BClasses, NoDynamicAttributes):
 
     @property
     def mask(self) -> Netmask:
-        """Return IPv4 network mask."""
+        """Return IPv4 network mask.
+
+        ### Returns:
+        Netmask - The network mask object.
+        """
         return self.__mask
 
     @property
     def max(self) -> Address:
-        """Return last address of host in network range."""
+        """Return last address of host in network range.
+
+        ### Returns:
+        Address - The last usable host address.
+        """
         net = int(self.network)
         broadcast = int(self.broadcast)
         ip = broadcast - 1
@@ -500,7 +558,11 @@ class Network(BClasses, NoDynamicAttributes):
 
     @property
     def min(self) -> Address:
-        """Return first host address in network range."""
+        """Return first host address in network range.
+
+        ### Returns:
+        Address - The first usable host address.
+        """
         net = int(self.network)
         broadcast = int(self.broadcast)
         ip: int = net + 1
@@ -508,7 +570,11 @@ class Network(BClasses, NoDynamicAttributes):
 
     @property
     def network(self) -> Address:
-        """Return network address."""
+        """Return network address.
+
+        ### Returns:
+        Address - The network address.
+        """
         ip = int(self.address)
         mask = int(Address(self.mask.octets))
         net: int = ip & mask
@@ -532,7 +598,12 @@ class SubNetwork(BClasses, NoDynamicAttributes):
     __mask: Netmask = None  # type: ignore
 
     def __init__(self, network: Network, mask: Netmask) -> None:
-        """Constructor."""
+        """Constructor.
+
+        ### Arguments:
+        * network: Network - Network address object.
+        * mask: Netmask - Netmask object defining the subnet size.
+        """
         if isinstance(network, Network) and isinstance(mask, Netmask):
             if int(network.mask) <= int(mask):
                 self.__network = network
@@ -555,14 +626,19 @@ class SubNetwork(BClasses, NoDynamicAttributes):
                 currentframe(),
             )
 
-    def subnets(self, limit: Optional[int] = DEFAULT_IPV4_SUBNET_LIMIT) -> List[Network]:
+    def subnets(
+        self, limit: Optional[int] = DEFAULT_IPV4_SUBNET_LIMIT
+    ) -> List[Network]:
         """Return subnets list. (Deprecated)
+
+        ### Arguments:
+        * limit: Optional[int] - Maximum number of subnets to generate. Defaults to DEFAULT_IPV4_SUBNET_LIMIT.
 
         ### Returns:
         [List[Network]] - List of generated subnetworks.
 
         ### Raises:
-        * ValueError: Raised when the number of subnets exceeds the configured limit.
+        * ValueError: Propagated from `iter_subnets()` when the number of subnets exceeds the configured limit.
         """
         warnings.warn(
             "SubNetwork.subnets() is deprecated; use SubNetwork.iter_subnets() for lazy iteration.",

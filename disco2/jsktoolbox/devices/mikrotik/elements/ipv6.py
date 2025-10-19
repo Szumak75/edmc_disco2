@@ -1,6 +1,6 @@
 # -*- coding: UTF-8 -*-
 """
-Author : Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 22.12.2023, 12:35:53
 
 Purpose: RB: /ipv6/
@@ -61,7 +61,15 @@ class RBIpv6(BRouterOS):
         debug: bool = False,
         verbose: bool = False,
     ) -> None:
-        """Constructor."""
+        """Constructor.
+
+        ### Arguments:
+        * parent: BDev - Parent device object.
+        * connector: IConnector - Network connector interface for RouterOS communication.
+        * qlog: Optional[LoggerQueue] - Logger queue for logging operations. Defaults to None.
+        * debug: bool - Enable debug mode. Defaults to False.
+        * verbose: bool - Enable verbose output. Defaults to False.
+        """
         super().__init__(
             parent,
             connector,

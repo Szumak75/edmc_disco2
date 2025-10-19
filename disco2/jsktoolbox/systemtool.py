@@ -331,17 +331,29 @@ class Env(BData):
 
     @property
     def home(self) -> str:
-        """Return the detected home directory path."""
+        """Return the detected home directory path.
+
+        ### Returns:
+        str - The path to the detected home directory.
+        """
         return self._get_data(key=_Keys.HOME, default_value="")  # type: ignore
 
     @property
     def tmpdir(self) -> str:
-        """Return the detected temporary directory path."""
+        """Return the detected temporary directory path.
+
+        ### Returns:
+        str - The path to the detected temporary directory.
+        """
         return self._get_data(key=_Keys.TMP, default_value="")  # type: ignore
 
     @property
     def username(self) -> str:
-        """Return the effective login name if available."""
+        """Return the effective login name if available.
+
+        ### Returns:
+        str - The effective login name, or empty string if not available.
+        """
         tmp: Optional[str] = os.getenv("USER")
         if tmp:
             return tmp
@@ -376,7 +388,11 @@ class Env(BData):
 
     @property
     def is_64bits(self) -> bool:
-        """Return True when the interpreter runs in 64-bit mode."""
+        """Return True when the interpreter runs in 64-bit mode.
+
+        ### Returns:
+        bool - True if running in 64-bit mode, False otherwise.
+        """
         return sys.maxsize > 2**32
 
 

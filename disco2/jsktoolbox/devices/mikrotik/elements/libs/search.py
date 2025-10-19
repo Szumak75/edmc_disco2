@@ -17,6 +17,8 @@ class RBQuery(BData):
     """RBQuery class helper."""
 
     class Keys(object, metaclass=ReadOnlyClass):
+        """Immutable keys for RBQuery internal storage."""
+
         SEARCH = "_search_query_"
 
     def __init__(self) -> None:
@@ -41,7 +43,11 @@ class RBQuery(BData):
 
     @property
     def query(self) -> Dict:
-        """Returns query dict."""
+        """Returns query dict.
+
+        ### Returns:
+        Dict - Copy of the search query dictionary.
+        """
         return copy(self._get_data(key=RBQuery.Keys.SEARCH))  # type: ignore
 
 

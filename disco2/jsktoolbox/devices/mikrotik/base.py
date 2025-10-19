@@ -41,7 +41,15 @@ class BRouterOS(BDev, BElement):
         debug: bool,
         verbose: bool,
     ) -> None:
-        """Constructor."""
+        """Constructor.
+
+        ### Arguments:
+        * parent: Optional[BDev] - Parent device object. Can be None for root devices.
+        * connector: IConnector - Network connector interface for communication.
+        * logs: LoggerClient - Logger client for logging operations.
+        * debug: bool - Enable debug mode.
+        * verbose: bool - Enable verbose output.
+        """
         self.parent = parent
         self._ch = connector
         self.logs = logs
@@ -134,7 +142,11 @@ class BRouterOS(BDev, BElement):
 
     @property
     def elements(self) -> Dict[str, Any]:
-        """Return elements dict."""
+        """Return elements dict.
+
+        ### Returns:
+        Dict[str, Any] - Dictionary containing element objects indexed by their names.
+        """
         return self._get_data(key=_Keys.ELEMENTS)  # type: ignore
 
     def get(self) -> bool:
@@ -143,7 +155,11 @@ class BRouterOS(BDev, BElement):
 
     @property
     def is_loaded(self) -> bool:
-        """Returns True if loaded."""
+        """Returns True if loaded.
+
+        ### Returns:
+        bool - True if configuration has been loaded, False otherwise.
+        """
         return self._get_data(key=_Keys.LOADED)  # type: ignore
 
     def load(self, root: str) -> bool:
@@ -206,7 +222,16 @@ class Element(BRouterOS):
         debug: bool = False,
         verbose: bool = False,
     ) -> None:
-        """Constructor."""
+        """Constructor.
+
+        ### Arguments:
+        * key: str - Unique identifier key for this element.
+        * parent: BDev - Parent device object.
+        * connector: IConnector - Network connector interface for communication.
+        * qlog: Optional[LoggerQueue] - Logger queue for logging operations. Defaults to None.
+        * debug: bool - Enable debug mode. Defaults to False.
+        * verbose: bool - Enable verbose output. Defaults to False.
+        """
         super().__init__(
             parent,
             connector,
