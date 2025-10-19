@@ -13,6 +13,7 @@ __version_info__: tuple[int, int, int] = (0, 1, 0)
 __version_string__: str = ".".join(map(str, __version_info__))
 
 from importlib import import_module
+from types import ModuleType
 from typing import TYPE_CHECKING, Any, Dict, Tuple
 
 
@@ -50,8 +51,8 @@ def __getattr__(name: str) -> Any:
     if name not in _EXPORT_MAP:
         raise AttributeError(f"module '{__name__}' has no attribute '{name}'")
     module_name, attr_name = _EXPORT_MAP[name]
-    module = import_module(f"{__name__}.{module_name}")
-    value = getattr(module, attr_name)
+    module: ModuleType = import_module(f"{__name__}.{module_name}")
+    value: Any = getattr(module, attr_name)
     globals()[name] = value
     return value
 

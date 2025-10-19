@@ -4,6 +4,11 @@
 **Created:** 2025-10-19  
 **Purpose:** Practical examples for rapid plugin development
 
+**Related Documentation:**
+- [Engines Module](ENGINES.md) - Core application architecture and API reference
+- [Plugin API Reference](PLUGIN_API.md) - EDMC plugin API documentation
+- [Dependencies Documentation](DEPENDENCIES.md) - Complete dependency reference
+
 ---
 
 ## Table of Contents

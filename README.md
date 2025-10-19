@@ -40,6 +40,13 @@ Elite Dangerous Market Connector (EDMC) plugin for tracking discoveries and expl
 
 Complete documentation for developing and extending the plugin:
 
+- **[Engines Module](docs/ENGINES.md)** - Core application architecture
+  - App class - Lifecycle management
+  - Disco2 class - Journal controller
+  - EdJournalDispatcher class - Background processing
+  - Logging infrastructure
+  - Complete usage examples
+
 - **[Dependencies Documentation](docs/DEPENDENCIES.md)** - Comprehensive guide to all dependencies
   - EDMC API modules and their usage
   - Internal disco2 modules
@@ -132,13 +139,13 @@ See [EXAMPLES.md](docs/EXAMPLES.md) for complete templates and patterns.
 ### Core Components
 
 - **`load.py`** - EDMC plugin entry point
-- **`disco2/engines.py`** - Core application logic
-  - `App` - Application lifecycle manager
-  - `Disco2` - Main plugin controller
-  - `EdJournalDispatcher` - Background journal processor
+- **`disco2/engines.py`** - Core application logic ([Documentation](docs/ENGINES.md))
+  - `App` - Application lifecycle manager with logging infrastructure
+  - `Disco2` - Main plugin controller coordinating journal processing
+  - `EdJournalDispatcher` - Background journal event processor
 - **`disco2/jsktoolbox/`** - Utility library (**READ ONLY** - external copy)
   - `basetool` - Base classes (BData, ThBaseObject)
-  - `edmctool` - Elite Dangerous specific tools
+  - `edmctool` - Elite Dangerous specific tools and logging system
   - `tktool` - Tkinter UI utilities
   - `raisetool` - Exception handling
   - `attribtool` - ReadOnlyClass metaclass

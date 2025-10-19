@@ -80,12 +80,12 @@ def plugin_start3(plugin_dir: str) -> str:
     * str - The name you want to be used for your plugin internally.
     """
     global disco, app
-    
+
     # Initialize app if needed
     if app is None:
         app = App()
         app.debug = True
-    
+
     app.plugin_dir = str(plugin_dir)  # PosixPath(plugin_dir)
     # Initialize application config
     app.logger_engine_config.Console.levels = config.get_str(
@@ -114,6 +114,7 @@ def plugin_stop() -> None:
     global disco, app
     if disco:
         disco.logger.message_info = "Stopping Disco2 plugin"
+        disco.stop()
     if app:
         app.stop()
 

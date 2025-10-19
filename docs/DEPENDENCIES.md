@@ -405,11 +405,13 @@ from disco2 import (
 
 **Purpose:** Core application and journal processing logic
 
+**Documentation:** See [ENGINES.md](ENGINES.md) for complete reference
+
 **Key Classes:**
 
 ##### `App` Class
 
-Application lifecycle manager.
+Application lifecycle manager providing logging infrastructure and plugin configuration.
 
 ```python
 from disco2 import App
@@ -419,65 +421,96 @@ app = App()
 # Configuration
 app.plugin_dir = "/path/to/plugin"
 app.debug = True
+
+# Configure logging engines
 app.logger_engine_config.Console.levels = "INFO"
 app.logger_engine_config.File.levels = "DEBUG"
 app.logger_engine_config.File.backup_count = 7
 app.logger_engine_config.File.max_file_size = 128 * 1024
 
-# Initialize
-app.commit()  # Setup logging server
-app.start()   # Start services
+# Initialize and start services
+app.commit()  # Create logging server
+app.start()   # Start background threads
 
-# Access
+# Access plugin metadata
 log_server = app.logging_server
 plugin_name = app.plugin_name
 plugin_version = app.plugin_version
+plugin_dir = app.plugin_dir
 
-# Cleanup
+# Cleanup on shutdown
 app.stop()
 ```
+
+**Key Properties:**
+- `logging_server` - Active LoggingServer instance
+- `logger_engine_config` - LoggerEngineConfig for configuration
+- `debug` - Debug mode flag
+- `plugin_name` - Plugin name from metadata
+- `plugin_version` - Plugin version string
+- `plugin_author` - Author name
+- `plugin_author_email` - Author email
+- `plugin_dir` - Plugin directory path
+
+**Lifecycle:** Initialize → Configure → Commit → Start → Stop
 
 ---
 
 ##### `Disco2` Class
 
-Main plugin controller.
+Main plugin controller coordinating journal event processing.
 
 ```python
 from disco2 import Disco2
 
 disco = Disco2(server=app.logging_server)
 
-# Log messages
+# Logging (via LoggingComponentMixin)
 disco.logger.message_info = "Plugin started"
-disco.logger.message_debug = "Debug message"
-disco.logger.message_warning = "Warning"
-disco.logger.message_error = "Error occurred"
+disco.logger.message_debug = f"Processing event: {event_type}"
+disco.logger.message_warning = "Unusual condition detected"
+disco.logger.message_error = "Error occurred during processing"
 
-# Process journal events
-disco.journal_dispatcher(cmdr="CMDR Name", journal=entry)
+# Dispatch journal events to background worker
+disco.journal_dispatcher(cmdr="CMDR Name", journal=journal_entry)
 ```
+
+**Features:**
+- Automatic logger attachment via LoggingComponentMixin
+- Non-blocking journal event dispatching
+- Background worker management
 
 ---
 
 ##### `EdJournalDispatcher` Class
 
-Background journal event processor.
+Background journal event processor with queue-based event handling.
 
 ```python
 from disco2 import EdJournalDispatcher
 
+# Create dispatcher (automatically created by Disco2)
 dispatcher = EdJournalDispatcher(server=app.logging_server)
 
-# Start processing thread
-dispatcher.start()
-
-# Queue journal events
+# Queue journal events (done by Disco2.journal_dispatcher)
 dispatcher.queue.put(("CMDR Name", journal_entry))
 
-# Stop processing
-dispatcher.stop()
+# Override processing logic in subclass
+class CustomDispatcher(EdJournalDispatcher):
+    def _process_entry(self, cmdr: str, journal: Dict[str, Any]) -> None:
+        """Custom event processing."""
+        event_type = journal.get('event')
+        self.logger.message_info = f"Processing {event_type} for {cmdr}"
+        # Add custom logic here
 ```
+
+**Features:**
+- Thread-based background processing (ThBaseObject)
+- Queue-based event handling
+- Automatic logger attachment
+- Extensible via _process_entry() override
+
+**Note:** EdJournalDispatcher is managed by Disco2. Direct instantiation not typically needed.
 
 ---
 
