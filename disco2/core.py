@@ -29,88 +29,6 @@ class _Keys(object, metaclass=ReadOnlyClass):
     PLUGIN_DIR: str = "__plugin_directory__"
 
 
-class Disco2(LoggingComponentMixin):
-    """Main controller for Disco2 plugin journal event coordination.
-
-    Coordinates journal event processing by dispatching events to the
-    background EdJournalDispatcher worker. Implements the controller tier
-    of the application architecture.
-
-    Inherits LoggingComponentMixin for automatic logger attachment,
-    providing access to logging methods via self.logger.
-
-    Typical usage:
-        disco = Disco2(server=app.logging_server)
-        disco.logger.message_info = "Plugin initialized"
-        disco.journal_dispatcher(cmdr, journal_entry)
-    """
-
-    def __init__(self, server: LoggingServer) -> None:
-        """Initialize Disco2 object.
-
-        ### Arguments:
-        * server: LoggingServer - Active logging server for logger attachment.
-        """
-
-        # Attach logger
-        self.attach_logger(server=server, name=self._c_name)
-
-        # Initialize journal dispatcher
-        self._set_data(
-            key=_Keys.EJD,
-            value=EdJournalDispatcher(server),
-            set_default_type=EdJournalDispatcher,
-        )
-
-        # Start journal dispatcher
-        self._journal_dispatcher.start()
-
-    def stop(self) -> None:
-        """Stop the Disco2 plugin.
-
-        ### Returns:
-        None
-        """
-        self.logger.message_info = "Stopping Disco2 plugin"
-        self._journal_dispatcher.stop()
-
-    def journal_dispatcher(self, cmdr: str, journal: Dict[str, Any]) -> None:
-        """Dispatch journal events to background processor.
-
-        Non-blocking method that queues journal events for processing by
-        the EdJournalDispatcher worker thread. This ensures the EDMC main
-        thread remains responsive while journal events are processed.
-
-        This method should be called from EDMC's journal_entry() callback
-        to forward journal events to the plugin's processing pipeline.
-
-        ### Arguments:
-        * cmdr: str - The current commander name.
-        * journal: Dict[str, Any] - The journal event data dictionary.
-        """
-        dispatcher: EdJournalDispatcher = self._journal_dispatcher
-        dispatcher.queue.put((cmdr, journal))
-
-    # #[Protected properties]##################################################
-
-    @property
-    def _journal_dispatcher(self) -> EdJournalDispatcher:
-        """Get journal dispatcher.
-
-        ### Returns:
-        * EdJournalDispatcher - The journal dispatcher.
-        """
-        dispatcher = self._get_data(_Keys.EJD)
-        if not isinstance(dispatcher, EdJournalDispatcher):
-            raise Raise.error(
-                "Journal dispatcher not properly initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return dispatcher
-
-
 class App(BData):
     """Application lifecycle manager for Disco2 plugin.
 
@@ -383,3 +301,85 @@ class App(BData):
             key=_Keys.PLUGIN_DIR,
             value=value,
         )
+
+
+class Disco2(LoggingComponentMixin):
+    """Main controller for Disco2 plugin journal event coordination.
+
+    Coordinates journal event processing by dispatching events to the
+    background EdJournalDispatcher worker. Implements the controller tier
+    of the application architecture.
+
+    Inherits LoggingComponentMixin for automatic logger attachment,
+    providing access to logging methods via self.logger.
+
+    Typical usage:
+        disco = Disco2(server=app.logging_server)
+        disco.logger.message_info = "Plugin initialized"
+        disco.journal_dispatcher(cmdr, journal_entry)
+    """
+
+    def __init__(self, app: App) -> None:
+        """Initialize Disco2 object.
+
+        ### Arguments:
+        * server: LoggingServer - Active logging server for logger attachment.
+        """
+
+        # Attach logger
+        self.attach_logger(server=app.logging_server, name=self._c_name)
+
+        # Initialize journal dispatcher
+        self._set_data(
+            key=_Keys.EJD,
+            value=EdJournalDispatcher(app),
+            set_default_type=EdJournalDispatcher,
+        )
+
+        # Start journal dispatcher
+        self._journal_dispatcher.start()
+
+    def stop(self) -> None:
+        """Stop the Disco2 plugin.
+
+        ### Returns:
+        None
+        """
+        self.logger.message_info = "Stopping Disco2 plugin"
+        self._journal_dispatcher.stop()
+
+    def journal_dispatcher(self, cmdr: str, journal: Dict[str, Any]) -> None:
+        """Dispatch journal events to background processor.
+
+        Non-blocking method that queues journal events for processing by
+        the EdJournalDispatcher worker thread. This ensures the EDMC main
+        thread remains responsive while journal events are processed.
+
+        This method should be called from EDMC's journal_entry() callback
+        to forward journal events to the plugin's processing pipeline.
+
+        ### Arguments:
+        * cmdr: str - The current commander name.
+        * journal: Dict[str, Any] - The journal event data dictionary.
+        """
+        dispatcher: EdJournalDispatcher = self._journal_dispatcher
+        dispatcher.queue.put((cmdr, journal))
+
+    # #[Protected properties]##################################################
+
+    @property
+    def _journal_dispatcher(self) -> EdJournalDispatcher:
+        """Get journal dispatcher.
+
+        ### Returns:
+        * EdJournalDispatcher - The journal dispatcher.
+        """
+        dispatcher = self._get_data(_Keys.EJD)
+        if not isinstance(dispatcher, EdJournalDispatcher):
+            raise Raise.error(
+                "Journal dispatcher not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return dispatcher

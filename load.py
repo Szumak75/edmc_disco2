@@ -100,7 +100,7 @@ def plugin_start3(plugin_dir: str) -> str:
 
     app.commit()  # Commit app initialization
     app.start()  # Start application services
-    disco = Disco2(server=app.logging_server)
+    disco = Disco2(app)
     disco.logger.message_info = "Disco2 plugin started"
 
     return "Test"

@@ -26,6 +26,8 @@ import time
 from typing import Dict, Any, Tuple, Optional
 from queue import Queue
 
+from disco2.core import App
+
 from .jsktoolbox.attribtool import ReadOnlyClass
 from .jsktoolbox.edmctool.ed_keys import EDKeys
 from .jsktoolbox.edmctool.edsm_keys import EdsmKeys
@@ -71,7 +73,7 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
 
     _thread: Optional[threading.Thread] = None
 
-    def __init__(self, server: LoggingServer) -> None:
+    def __init__(self, app: App) -> None:
         """Initialize EDJournalDispatcher object.
 
         ### Arguments:
@@ -81,11 +83,11 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
         self._stop_event = threading.Event()
         self._thread = None
         self._debug = False
-        if server._debug:
+        if app.debug:
             self._debug = True
 
         # Attach logger
-        self.attach_logger(server=server, name=self._c_name)
+        self.attach_logger(server=app.logging_server, name=self._c_name)
 
         # Initialize journal dispatcher queue
         self._set_data(
