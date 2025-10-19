@@ -54,6 +54,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
     """Disco2 keys class."""
 
     JOURNAL_QUEUE_IDENTIFIER: str = "__ed_journal_dispatcher_queue__"
+    DATABASE_QUEUE_IDENTIFIER: str = "__ed_database_dispatcher_queue__"
 
 
 class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
@@ -96,6 +97,13 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
             set_default_type=Queue,
         )
 
+        # Initialize database dispatcher queue
+        self._set_data(
+            key=_Keys.DATABASE_QUEUE_IDENTIFIER,
+            value=Queue(),
+            set_default_type=Queue,
+        )
+
     def start(self) -> None:
         """Start the background worker thread."""
         if self._thread and self._thread.is_alive():
@@ -128,6 +136,23 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
         if not queue or not isinstance(queue, Queue):
             raise Raise.error(
                 "Journal dispatcher queue not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return queue
+
+    @property
+    def database_dispatch_queue(self) -> Queue:
+        """Get database dispatcher queue.
+
+        ### Returns:
+        * Queue - The database operation queue.
+        """
+        queue: Optional[Queue] = self._get_data(key=_Keys.DATABASE_QUEUE_IDENTIFIER)
+        if not queue or not isinstance(queue, Queue):
+            raise Raise.error(
+                "Database dispatcher queue not properly initialized",
                 RuntimeError,
                 self._c_name,
                 currentframe(),

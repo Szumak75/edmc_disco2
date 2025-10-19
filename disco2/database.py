@@ -7,16 +7,35 @@ Created: 19.10.2025, 19:15:12
 Purpose:
 """
 from inspect import currentframe
-from disco2.core import App
+from pathlib import Path
+import queue
+from queue import Queue
+import sys
+import threading
+import time
+
+from typing import TYPE_CHECKING, Any, Optional
+from disco2.jsktoolbox.raisetool import Raise
+from disco2.jsktoolbox.attribtool import ReadOnlyClass
+from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin, LoggingServer
+from disco2.jsktoolbox.basetool.threads import ThBaseObject
+
+# Add project root to Python path
+project_root = Path(__file__).parent.parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
+
+# Setup pony312 module aliases
 import disco2.pony312
+
+sys.modules["pony"] = disco2.pony312
 import disco2.pony312.orm
 import disco2.pony312.orm.dbproviders
 
-from typing import Any, Optional
-from .jsktoolbox.raisetool import Raise
-from .jsktoolbox.attribtool import ReadOnlyClass
-from .jsktoolbox.edmctool.logs2 import LoggingComponentMixin, LoggingServer
-from .pony312.orm.core import (
+sys.modules["pony.orm"] = disco2.pony312.orm
+sys.modules["pony.orm.dbproviders"] = disco2.pony312.orm.dbproviders
+
+from disco2.pony312.orm.core import (
     Database,
     PrimaryKey,
     Required,
@@ -27,18 +46,22 @@ from .pony312.orm.core import (
     sql_debug,
 )
 
+if TYPE_CHECKING:
+    from disco2.core import App
+
 
 class _Keys(object, metaclass=ReadOnlyClass):
     """Disco2 database keys class."""
 
     DB_PATH: str = "__database_path__"
     DB: str = "__database__"
+    DB_QUEUE: str = "__database_queue__"
 
 
 class DatabaseManager(LoggingComponentMixin):
-    """Database manager for Disco2 plugin."""
+    """Database manager for initializing the database."""
 
-    def __init__(self, app: App) -> None:
+    def __init__(self, app: "App") -> None:
 
         # Attach logger
         self.attach_logger(server=app.logging_server, name=self._c_name)
@@ -79,28 +102,114 @@ class DatabaseManager(LoggingComponentMixin):
         return db_path
 
 
-class DbProcessor(LoggingComponentMixin):
-    """Database processor for handling database operations."""
+class DbProcessor(ThBaseObject, LoggingComponentMixin):
+    """Database processor for reading journal entries and processing database operations."""
 
-    def __init__(self, app: App, db_manager: DatabaseManager) -> None:
+    _thread: Optional[threading.Thread] = None
+
+    def __init__(self, app: "App", queue: Queue) -> None:
 
         # Attach logger
         self.attach_logger(server=app.logging_server, name=self._c_name)
 
-        self.db_manager = db_manager
+        self._stop_event = threading.Event()
+        self._thread = None
+        self._debug = False
+        if app.debug:
+            self._debug = True
 
-    def execute_query(self, query: str, params: tuple = ()) -> Any:
-        """Execute a database query.
+        # Initialize database queue
+        self._set_data(
+            key=_Keys.DB_QUEUE,
+            value=queue,
+            set_default_type=Queue,
+        )
+
+    def start(self) -> None:
+        """Start the database processor thread."""
+        if self._thread and self._thread.is_alive():
+            return
+
+        self.logger.message_info = "Starting Database Processor"
+        self._thread = threading.Thread(
+            target=self._run, name="DatabaseProcessorThread", daemon=False
+        )
+        self._thread.start()
+
+    def stop(self) -> None:
+        """Stop the database processor thread."""
+        if self._thread and self._thread.is_alive():
+            self.logger.message_info = "Stopping Database Processor"
+            if self._stop_event:
+                self._stop_event.set()
+            self._thread.join()
+            time.sleep(0.2)  # Allow thread to stop
+
+    def _process_entry(self, cmdr: str, journal: Any) -> None:
+        """Process a single journal entry.
 
         ### Arguments:
-        * query: str - The SQL query to execute.
-        * params: tuple - The parameters for the SQL query.
+        * cmdr: str - The commander ID.
+        * journal: Any - The journal entry data.
+        """
+        pass
+
+    def _run(self) -> None:
+        """Run loop for background worker thread.
+
+        Continuously processes queued journal events until the thread
+        is stopped via the stopped flag (inherited from ThBaseObject).
+
+        The method blocks on queue.get() with a 0.2 second timeout,
+        allowing periodic checks of the stopped flag for clean shutdown.
+
+        This method should not be called directly - it's invoked by
+        threading.Thread.start() when the worker thread is started.
+        """
+        while not self.stopped:
+            try:
+                cmdr, journal = self.__database_dispatch_queue.get(timeout=0.2)
+
+            except queue.Empty:
+                continue
+            self._process_entry(cmdr, journal)
+
+    @property
+    def __database_dispatch_queue(self) -> Queue:
+        """Get database dispatch queue.
 
         ### Returns:
-        * Any - The result of the query execution.
+        * Queue - The database operation queue.
         """
-        # Implementation for executing a database query
-        pass
+        queue: Optional[Queue] = self._get_data(key=_Keys.DB_QUEUE)
+        if not queue or not isinstance(queue, Queue):
+            raise Raise.error(
+                "Database dispatch queue not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return queue
+
+    @__database_dispatch_queue.setter
+    def __database_dispatch_queue(self, value: Queue) -> None:
+        """Set database dispatch queue.
+
+        ### Arguments:
+        * value: Queue - The database operation queue.
+        """
+        if not value or not isinstance(value, Queue):
+            raise Raise.error(
+                f"Invalid database dispatch queue: '{value}: type {type(value)}'",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+
+        self._set_data(
+            key=_Keys.DB_QUEUE,
+            value=value,
+        )
 
 
 # #[EOF]#######################################################################

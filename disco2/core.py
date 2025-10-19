@@ -1,5 +1,6 @@
 import time
 from disco2 import __author__, __author_email__, __plugin_name__, __version_string__
+from disco2.database import DbProcessor
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool.data import BData
 from disco2.jsktoolbox.edmctool.logs2 import (
@@ -29,6 +30,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
     LOGGER_ENGINE_CONFIG: str = "__logger_engine_config__"
     LOG_SRV: str = "__logging_server__"
     PLUGIN_DIR: str = "__plugin_directory__"
+    DBP: str = "__database_processor__"
 
 
 class App(BData):
@@ -339,6 +341,16 @@ class Disco2(LoggingComponentMixin):
             set_default_type=EdJournalDispatcher,
         )
 
+        # Initialize database processor
+        self._set_data(
+            key=_Keys.DBP,
+            value=DbProcessor(app, self._journal_dispatcher.database_dispatch_queue),
+            set_default_type=DbProcessor,
+        )
+
+        # Start database processor
+        self._db_processor.start()
+
         # Start journal dispatcher
         self._journal_dispatcher.start()
 
@@ -349,7 +361,14 @@ class Disco2(LoggingComponentMixin):
         None
         """
         self.logger.message_info = "Stopping Disco2 plugin"
+
         self._journal_dispatcher.stop()
+        time.sleep(0.2)  # Allow dispatcher to stop
+
+        self._db_processor.stop()
+        time.sleep(0.2)  # Allow database processor to stop
+
+        self.logger.message_info = "Disco2 plugin stopped"
 
     def journal_dispatcher(self, cmdr: str, journal: Dict[str, Any]) -> None:
         """Dispatch journal events to background processor.
@@ -379,7 +398,7 @@ class Disco2(LoggingComponentMixin):
         """
         from disco2.engines import EdJournalDispatcher
 
-        dispatcher = self._get_data(_Keys.EJD)
+        dispatcher: Optional[EdJournalDispatcher] = self._get_data(_Keys.EJD)
         if not isinstance(dispatcher, EdJournalDispatcher):
             raise Raise.error(
                 "Journal dispatcher not properly initialized",
@@ -388,3 +407,20 @@ class Disco2(LoggingComponentMixin):
                 currentframe(),
             )
         return dispatcher
+
+    @property
+    def _db_processor(self) -> DbProcessor:
+        """Get database processor.
+
+        ### Returns:
+        * DbProcessor - The database processor.
+        """
+        dbp: Optional[DbProcessor] = self._get_data(_Keys.DBP)
+        if not isinstance(dbp, DbProcessor):
+            raise Raise.error(
+                "Database processor not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return dbp

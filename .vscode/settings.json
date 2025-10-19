@@ -18,6 +18,7 @@
         "Callsign",
         "Codexes",
         "Datalink",
+        "dbproviders",
         "Dropship",
         "earthlike",
         "edmctool",
