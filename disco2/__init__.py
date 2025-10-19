@@ -30,8 +30,8 @@ __all__: list[str] = [
 
 
 _EXPORT_MAP: Dict[str, Tuple[str, str]] = {
-    "App": ("engines", "App"),
-    "Disco2": ("engines", "Disco2"),
+    "App": ("core", "App"),
+    "Disco2": ("core", "Disco2"),
     "EdJournalDispatcher": ("engines", "EdJournalDispatcher"),
 }
 

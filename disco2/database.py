@@ -58,8 +58,8 @@ class DatabaseManager(LoggingComponentMixin):
         * DatabaseConnection - The established database connection.
         """
         # Implementation for establishing a database connection
-        
-        db=Database()
+
+        # db=Database()
 
     @property
     def db_path(self) -> str:

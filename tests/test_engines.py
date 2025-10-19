@@ -129,7 +129,7 @@ class TestDisco2(unittest.TestCase):
 
     def test_disco2_initialization(self) -> None:
         """Test Disco2 object initialization."""
-        disco = Disco2(server=self.app.logging_server)
+        disco = Disco2(app=self.app)
 
         # Check that logger is attached
         self.assertIsNotNone(disco.logger)
@@ -137,7 +137,7 @@ class TestDisco2(unittest.TestCase):
     def test_journal_dispatcher_puts_item_on_queue(self) -> None:
         """Test if journal_dispatcher correctly adds an item to the queue."""
         # Setup
-        disco = Disco2(server=self.app.logging_server)
+        disco = Disco2(app=self.app)
         dispatcher: EdJournalDispatcher = disco._journal_dispatcher
 
         self.assertEqual(dispatcher.queue.qsize(), 0)
@@ -155,7 +155,7 @@ class TestDisco2(unittest.TestCase):
 
     def test_journal_dispatcher_multiple_entries(self) -> None:
         """Test journal_dispatcher with multiple entries."""
-        disco = Disco2(server=self.app.logging_server)
+        disco = Disco2(app=self.app)
         dispatcher: EdJournalDispatcher = disco._journal_dispatcher
 
         entries = [
@@ -206,7 +206,7 @@ class TestEdJournalDispatcher(unittest.TestCase):
 
     def test_dispatcher_initialization(self) -> None:
         """Test EdJournalDispatcher initialization."""
-        dispatcher = EdJournalDispatcher(server=self.app.logging_server)
+        dispatcher = EdJournalDispatcher(app=self.app)
 
         # Check that queue is initialized
         self.assertIsNotNone(dispatcher.queue)
@@ -217,7 +217,7 @@ class TestEdJournalDispatcher(unittest.TestCase):
 
     def test_dispatcher_queue_property(self) -> None:
         """Test dispatcher queue property."""
-        dispatcher = EdJournalDispatcher(server=self.app.logging_server)
+        dispatcher = EdJournalDispatcher(app=self.app)
 
         # Queue should be empty initially
         self.assertEqual(dispatcher.queue.qsize(), 0)
@@ -230,7 +230,7 @@ class TestEdJournalDispatcher(unittest.TestCase):
 
     def test_run_method_processes_queue_item(self) -> None:
         """Test if the run method correctly processes an item from the queue."""
-        dispatcher = EdJournalDispatcher(server=self.app.logging_server)
+        dispatcher = EdJournalDispatcher(app=self.app)
 
         # Add a fake entry to the queue
         fake_cmdr = "TestCmdr"
@@ -256,7 +256,7 @@ class TestEdJournalDispatcher(unittest.TestCase):
 
     def test_process_entry_method_exists(self) -> None:
         """Test that _process_entry method exists."""
-        dispatcher = EdJournalDispatcher(server=self.app.logging_server)
+        dispatcher = EdJournalDispatcher(app=self.app)
 
         # Method should exist
         self.assertTrue(hasattr(dispatcher, "_process_entry"))
@@ -293,7 +293,7 @@ class TestIntegration(unittest.TestCase):
         app.start()
 
         # Create Disco2 instance
-        disco = Disco2(server=app.logging_server)
+        disco = Disco2(app=app)
 
         # Use journal dispatcher
         disco.journal_dispatcher("TestCmdr", {"event": "FSDJump"})

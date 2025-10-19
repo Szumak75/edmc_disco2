@@ -1,6 +1,5 @@
 import time
 from disco2 import __author__, __author_email__, __plugin_name__, __version_string__
-from disco2.engines import EdJournalDispatcher
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool.data import BData
 from disco2.jsktoolbox.edmctool.logs2 import (
@@ -12,9 +11,12 @@ from disco2.jsktoolbox.raisetool import Raise
 
 
 from inspect import currentframe
-from typing import Any, Dict, Optional, cast
+from typing import Any, Dict, Optional, cast, TYPE_CHECKING
 
 from disco2.jsktoolbox.systemtool import Path, PathChecker
+
+if TYPE_CHECKING:
+    from disco2.engines import EdJournalDispatcher
 
 
 class _Keys(object, metaclass=ReadOnlyClass):
@@ -325,6 +327,7 @@ class Disco2(LoggingComponentMixin):
         ### Arguments:
         * server: LoggingServer - Active logging server for logger attachment.
         """
+        from disco2.engines import EdJournalDispatcher
 
         # Attach logger
         self.attach_logger(server=app.logging_server, name=self._c_name)
@@ -368,12 +371,14 @@ class Disco2(LoggingComponentMixin):
     # #[Protected properties]##################################################
 
     @property
-    def _journal_dispatcher(self) -> EdJournalDispatcher:
+    def _journal_dispatcher(self) -> "EdJournalDispatcher":
         """Get journal dispatcher.
 
         ### Returns:
         * EdJournalDispatcher - The journal dispatcher.
         """
+        from disco2.engines import EdJournalDispatcher
+        
         dispatcher = self._get_data(_Keys.EJD)
         if not isinstance(dispatcher, EdJournalDispatcher):
             raise Raise.error(
