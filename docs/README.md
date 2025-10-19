@@ -194,7 +194,7 @@ Practical working code examples.
 The following directories contain **local copies** of external libraries:
 
 - **`disco2/jsktoolbox/`** - JskToolBox utility library
-- **`disco2/pony/`** - Pony ORM library
+- **`disco2/pony312/`** - Pony ORM library
 
 **These directories MUST NOT be modified:**
 

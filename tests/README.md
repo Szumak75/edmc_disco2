@@ -99,7 +99,7 @@ Current coverage focuses on:
 - ✅ Integration between components
 - ⚠️  External libraries (jsktoolbox, pony) not covered - READ ONLY
 
-**Note:** External libraries (`disco2/jsktoolbox/` and `disco2/pony/`) are not tested as they are READ ONLY copies from external repositories.
+**Note:** External libraries (`disco2/jsktoolbox/` and `disco2/pony312/`) are not tested as they are READ ONLY copies from external repositories.
 
 ---
 
@@ -208,7 +208,7 @@ Tests should be run:
 
 - **Target:** 80% coverage for non-external code
 - **Current:** ~92% for `disco2/engines.py`
-- **Excluded:** `disco2/jsktoolbox/` and `disco2/pony/` (external libraries)
+- **Excluded:** `disco2/jsktoolbox/` and `disco2/pony312/` (external libraries)
 
 ---
 

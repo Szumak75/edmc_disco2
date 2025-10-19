@@ -35,7 +35,7 @@ The `edmc_disco2` plugin is designed for Elite Dangerous Market Connector (EDMC)
 **CRITICAL:** The following directories contain **local copies** of external libraries:
 
 - **`disco2/jsktoolbox/`** - JskToolBox utility library
-- **`disco2/pony/`** - Pony ORM library
+- **`disco2/pony312/`** - Pony ORM library
 
 **These directories are READ-ONLY:**
 - ❌ **DO NOT MODIFY** - Changes will be overwritten from repository

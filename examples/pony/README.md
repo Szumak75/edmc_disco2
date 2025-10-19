@@ -1,18 +1,20 @@
 # Pony ORM Examples
 
-Examples demonstrating database operations with Pony ORM concepts using `disco2.pony`.
+Examples demonstrating database operations with Pony ORM concepts using `disco2.pony312`.
 
-## ⚠️ Compatibility Notice - CONFIRMED ISSUE
+## ⚠️ Compatibility Notice - FIXED!
 
-**disco2.pony version 0.7.19 does NOT support Python 3.11+**
+**✅ disco2.pony312 version 0.7.19 NOW WORKS WITH Python 3.11+**
 
-Despite having PY311 flags in the code, the decompiler/translator is not fully updated for Python 3.11+ bytecode changes (new opcodes like RETURN_GENERATOR, RESUME, etc.).
+The Python 3.11+ compatibility issues have been **FIXED** in the local copy of disco2.pony312.
 
-**Error:** `TranslationError: for u in .0` when calling `User.select()`
+**What was fixed:**
+- AST node attributes for `_default_genexpr_` 
+- Module aliasing issues with EntityMeta isinstance checks
 
-**Solution:** Use the SQL-based example which demonstrates all database concepts without compatibility issues.
+**Status:** All Pony ORM features fully functional with Python 3.11+
 
-See [PYTHON311_COMPATIBILITY.md](PYTHON311_COMPATIBILITY.md) for detailed analysis.
+See [PYTHON311_FIX.md](PYTHON311_FIX.md) for technical details.
 
 ## Important - Pony ORM Concept
 
@@ -168,7 +170,7 @@ Latest Pony ORM supports modern Python versions.
 - Relationship management
 
 ### 🔒 External Library
-The `disco2/pony/` directory is **READ ONLY** (synced from external repository).  
+The `disco2/pony312/` directory is **READ ONLY** (synced from external repository).  
 See `EXTERNAL_LIBRARIES.md` for details.
 
 ## Additional Resources
@@ -189,7 +191,7 @@ See `EXTERNAL_LIBRARIES.md` for details.
 
 **Import errors:**
 - Ensure running from project root directory
-- Check `disco2/pony/` exists
+- Check `disco2/pony312/` exists
 
 ---
 

@@ -18,19 +18,19 @@ from pathlib import Path
 project_root = Path(__file__).parent.parent.parent
 sys.path.insert(0, str(project_root))
 
-# Import disco2.pony and create module alias
-import disco2.pony
-sys.modules['pony'] = disco2.pony
+# Import disco2.pony312 and create module alias
+import disco2.pony312
+sys.modules['pony'] = disco2.pony312
 
 # Import pony.orm submodules
-import disco2.pony.orm
-import disco2.pony.orm.dbproviders
+import disco2.pony312.orm
+import disco2.pony312.orm.dbproviders
 
-sys.modules['pony.orm'] = disco2.pony.orm
-sys.modules['pony.orm.dbproviders'] = disco2.pony.orm.dbproviders
+sys.modules['pony.orm'] = disco2.pony312.orm
+sys.modules['pony.orm.dbproviders'] = disco2.pony312.orm.dbproviders
 
 # Import Pony ORM components
-from disco2.pony.orm.core import Database, PrimaryKey, Required, Set, db_session
+from disco2.pony312.orm.core import Database, PrimaryKey, Required, Set, db_session
 
 
 print("╔════════════════════════════════════════════════════════════════════════╗")
@@ -172,10 +172,10 @@ with db_session:
     print(f"  - Reverted: {user.name}")
     
     print("\n4.2. Entity methods:")
-    print(f"  - Exists: {user.exists()}")
-    print(f"  - Primary key: {user.get_pk()}")
-    print(f"  - To dict: {user.to_dict()}")
-
+        user = User.get(name="Alice")
+        if user:
+            print(f"  - User: {user.name}")
+            print(f"  - ID: {user.id}")
 # Example 5: Ordering
 print("\n" + "="*80)
 print("EXAMPLE 5: Ordering and Limits")

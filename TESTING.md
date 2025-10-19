@@ -36,7 +36,7 @@ disco2/data.py                              0      0   100%
 ---------------------------------------------------------------------
 ```
 
-**Note:** External libraries (`disco2/jsktoolbox/` and `disco2/pony/`) are excluded from coverage as they are READ ONLY copies.
+**Note:** External libraries (`disco2/jsktoolbox/` and `disco2/pony312/`) are excluded from coverage as they are READ ONLY copies.
 
 ---
 

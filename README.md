@@ -149,7 +149,7 @@ See [EXAMPLES.md](docs/EXAMPLES.md) for complete templates and patterns.
   - `tktool` - Tkinter UI utilities
   - `raisetool` - Exception handling
   - `attribtool` - ReadOnlyClass metaclass
-- **`disco2/pony/`** - Pony ORM library (**READ ONLY** - external copy)
+- **`disco2/pony312/`** - Pony ORM library (**READ ONLY** - external copy)
 
 **⚠️ Warning:** `jsktoolbox/` and `pony/` are synchronized from external repositories. Never modify these directories directly - changes will be lost on sync. Document API requests in [TODO.md](TODO.md) instead.
 

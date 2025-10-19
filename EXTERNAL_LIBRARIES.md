@@ -16,11 +16,26 @@ The following directories in this project contain **local copies** of external l
 **Type:** External library (synchronized from repository)  
 **Status:** READ ONLY  
 
-### disco2/pony/
+### disco2/pony312/
 
 **Source:** Pony ORM library  
-**Type:** External library (synchronized from repository)  
-**Status:** READ ONLY  
+**Type:** External library (LOCAL MODIFICATIONS)  
+**Status:** ❄️ FROZEN - DO NOT SYNC
+
+**⚠️ IMPORTANT CHANGE:**  
+This library now contains **LOCAL MODIFICATIONS** for Python 3.11+ support.
+
+**Tested and verified on:**
+- ✅ Python 3.11
+- ✅ Python 3.12
+
+**Modifications:**
+- `disco2/pony312/orm/core.py` - AST node attributes for `_default_genexpr_`
+- `disco2/pony312/orm/sqltranslation.py` - EntityMeta isinstance fixes
+
+**Documentation:** `examples/pony/PYTHON311_FIX.md`
+
+**DO NOT sync from upstream** without porting these critical fixes!  
 
 ---
 

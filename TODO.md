@@ -14,7 +14,7 @@
 The following directories contain **local copies** of external libraries and **MUST NOT** be modified:
 
 - **`disco2/jsktoolbox/`** - JskToolBox utility library
-- **`disco2/pony/`** - Pony ORM library
+- **`disco2/pony312/`** - Pony ORM library
 
 **These directories are synchronized from external repositories:**
 - ❌ **DO NOT MODIFY** - All local changes will be overwritten during sync
@@ -126,7 +126,7 @@ result = NewFeature.do_something()
 
 ### Pony ORM Extensions
 
-**IMPORTANT:** Never modify `disco2/pony/` directly - changes will be overwritten!
+**IMPORTANT:** Never modify `disco2/pony312/` directly - changes will be overwritten!
 
 *No Pony ORM extension requests at this time*
 
@@ -234,7 +234,7 @@ result = NewFeature.do_something()
 - Changes: **NEVER MODIFY DIRECTLY**
 - API Requests: Document in TODO.md section above
 
-**disco2/pony/** - Local copy, READ ONLY
+**disco2/pony312/** - Local copy, READ ONLY
 - Source: Pony ORM repository
 - Sync: One-way (repo → plugin)
 - Version: *Track sync version*

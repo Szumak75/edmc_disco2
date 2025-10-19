@@ -4,7 +4,7 @@
 
 The following directories contain **local copies** of external libraries and **MUST NOT** be modified:
 - **`disco2/jsktoolbox/`** - JskToolBox utility library (synchronized from external repository)
-- **`disco2/pony/`** - Pony ORM library (synchronized from external repository)
+- **`disco2/pony312/`** - Pony ORM library (synchronized from external repository)
 
 **These directories are READ ONLY:**
 - ❌ **DO NOT MODIFY** - Changes will be overwritten from repository during sync
@@ -12,7 +12,7 @@ The following directories contain **local copies** of external libraries and **M
 - ✅ **DOCUMENT API REQUESTS** in [TODO.md](TODO.md) under "External Library Requests" section
 
 **If API modifications or extensions are needed:**
-1. Never suggest direct changes to `disco2/jsktoolbox/` or `disco2/pony/`
+1. Never suggest direct changes to `disco2/jsktoolbox/` or `disco2/pony312/`
 2. Instead, document the requirement in [TODO.md](TODO.md) using provided template
 3. Explain the needed change and use case
 4. Suggest workarounds using existing API if possible
