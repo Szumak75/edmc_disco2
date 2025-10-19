@@ -1,10 +1,14 @@
 # -*- coding: utf-8 -*-
 """
 logs.py
-Author : Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
-Created: 17.10.2025, 23:51:02
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: 2025-10-17
 
-Purpose:
+Purpose: Example background worker with integrated logging.
+
+Demonstrates how to create background worker threads using ThBaseObject
+and LoggingComponentMixin for thread-safe logging operations. Serves as
+a template for implementing custom background processing tasks.
 """
 
 # #[Modules]###################################################################

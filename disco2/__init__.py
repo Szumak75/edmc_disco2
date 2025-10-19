@@ -1,9 +1,13 @@
 """
 __init__.py
-Author : Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
-Created: 22.03.2025, 14:52:06
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: 2025-03-22
 
-Purpose:
+Purpose: Package initialization for disco2 EDMC plugin.
+
+This module provides lazy loading exports for core disco2 components,
+enabling clean import syntax while maintaining efficient module initialization.
+Exports App, Disco2, and EdJournalDispatcher classes.
 """
 
 __author__: str = "Jacek 'Szumak' Kotlarski"

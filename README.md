@@ -47,6 +47,13 @@ Complete documentation for developing and extending the plugin:
   - Logging infrastructure
   - Complete usage examples
 
+- **[Database Module](docs/DATABASE.md)** - Persistent storage infrastructure
+  - DatabaseManager - Connection and initialization
+  - DbProcessor - Background database operations
+  - Pony ORM integration
+  - Schema definition and queries
+  - Threading and queue architecture
+
 - **[Dependencies Documentation](docs/DEPENDENCIES.md)** - Comprehensive guide to all dependencies
   - EDMC API modules and their usage
   - Internal disco2 modules
@@ -139,10 +146,16 @@ See [EXAMPLES.md](docs/EXAMPLES.md) for complete templates and patterns.
 ### Core Components
 
 - **`load.py`** - EDMC plugin entry point
-- **`disco2/engines.py`** - Core application logic ([Documentation](docs/ENGINES.md))
+- **`disco2/core.py`** - Core application logic
   - `App` - Application lifecycle manager with logging infrastructure
   - `Disco2` - Main plugin controller coordinating journal processing
+- **`disco2/engines.py`** - Background processing engine
   - `EdJournalDispatcher` - Background journal event processor
+- **`disco2/database.py`** - Database management
+  - `DatabaseManager` - Database connection and initialization
+  - `DbProcessor` - Background database operations processor
+- **`disco2/data.py`** - Data models (reserved for future use)
+- **`disco2/logs.py`** - Example background worker with logging
 - **`disco2/jsktoolbox/`** - Utility library (**READ ONLY** - external copy)
   - `basetool` - Base classes (BData, ThBaseObject)
   - `edmctool` - Elite Dangerous specific tools and logging system
@@ -160,7 +173,13 @@ EDMC → journal_entry() → Disco2.journal_dispatcher() → EdJournalDispatcher
                                                                 ↓
                                                         Background Worker
                                                                 ↓
-                                                        Process & Store
+                                                    _process_entry(cmdr, journal)
+                                                                ↓
+                                              DatabaseProcessor.queue.put()
+                                                                ↓
+                                                        DbProcessor Thread
+                                                                ↓
+                                                    Store in Database (Pony ORM)
 ```
 
 ---

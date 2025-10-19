@@ -1,10 +1,14 @@
 # -*- coding: utf-8 -*-
 """
 database.py
-Author : Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
-Created: 19.10.2025, 19:15:12
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: 2025-10-19
 
-Purpose:
+Purpose: Database management and processing for disco2 plugin.
+
+Provides database infrastructure using Pony ORM for persistent storage
+of exploration data. Includes DatabaseManager for connection management
+and DbProcessor for background database operations.
 """
 from inspect import currentframe
 from pathlib import Path
@@ -62,6 +66,11 @@ class DatabaseManager(LoggingComponentMixin):
     """Database manager for initializing the database."""
 
     def __init__(self, app: "App") -> None:
+        """Initialize DatabaseManager.
+
+        ### Arguments:
+        * app: App - Application instance with logging server and configuration.
+        """
 
         # Attach logger
         self.attach_logger(server=app.logging_server, name=self._c_name)
@@ -108,6 +117,12 @@ class DbProcessor(ThBaseObject, LoggingComponentMixin):
     _thread: Optional[threading.Thread] = None
 
     def __init__(self, app: "App", queue: Queue) -> None:
+        """Initialize DbProcessor.
+
+        ### Arguments:
+        * app: App - Application instance with logging server and configuration.
+        * queue: Queue - Database operation queue for background processing.
+        """
 
         # Attach logger
         self.attach_logger(server=app.logging_server, name=self._c_name)

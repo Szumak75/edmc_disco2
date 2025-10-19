@@ -42,6 +42,20 @@ This directory contains comprehensive documentation for the EDMC-Disco2 plugin d
    - **Background Workers** - Queue patterns, event generation
    - **Testing Examples** - Unit tests for plugins
 
+4. **[ENGINES.md](ENGINES.md)** - Core application architecture
+   - **App Class** - Application lifecycle management
+   - **Disco2 Class** - Main plugin controller
+   - **EdJournalDispatcher** - Background journal processor
+   - **Logging Infrastructure** - Advanced logging system
+   - **Complete Usage Examples** - Integration patterns
+
+5. **[DATABASE.md](DATABASE.md)** - Database module documentation
+   - **DatabaseManager** - Database initialization and connection
+   - **DbProcessor** - Background database operations
+   - **Pony ORM Integration** - Schema definition and queries
+   - **Queue-based Architecture** - Non-blocking database access
+   - **Complete Examples** - Schema, operations, testing
+
 ---
 
 ## Quick Navigation
@@ -64,7 +78,8 @@ This directory contains comprehensive documentation for the EDMC-Disco2 plugin d
 - **UI Components** → [EXAMPLES.md#ui-examples](EXAMPLES.md#ui-examples)
 - **Background Tasks** → [EXAMPLES.md#background-worker-examples](EXAMPLES.md#background-worker-examples)
 - **Configuration** → [PLUGIN_API.md#configuration-api](PLUGIN_API.md#configuration-api)
-- **Logging** → [DEPENDENCIES.md#5-jsktoolboxedmctoologs2---logging-system](DEPENDENCIES.md#5-jsktoolboxedmctoologs2---logging-system)
+- **Logging** → [ENGINES.md#logging-system](ENGINES.md#logging-system)
+- **Database** → [DATABASE.md](DATABASE.md)
 
 ### Troubleshooting
 
@@ -126,6 +141,51 @@ Fast reference for EDMC plugin API.
 
 ---
 
+### ENGINES.md
+
+Core application architecture documentation.
+
+**Covers:**
+- App class - Application lifecycle management
+- Disco2 class - Main plugin controller
+- EdJournalDispatcher - Background journal processor
+- Logging system integration
+- Complete usage examples
+- Integration patterns
+
+**Best for:**
+- Understanding plugin architecture
+- Learning lifecycle management
+- Implementing background workers
+- Setting up logging infrastructure
+
+**Length:** ~780 lines | **Reading time:** 30-40 minutes
+
+---
+
+### DATABASE.md
+
+Database module documentation.
+
+**Covers:**
+- DatabaseManager class - Connection management
+- DbProcessor class - Background operations
+- Pony ORM integration and examples
+- Queue-based architecture
+- Schema definition patterns
+- Testing database code
+- Performance considerations
+
+**Best for:**
+- Implementing persistent storage
+- Understanding database architecture
+- Learning Pony ORM patterns
+- Background database operations
+
+**Length:** ~620 lines | **Reading time:** 25-35 minutes
+
+---
+
 ### EXAMPLES.md
 
 Practical working code examples.
@@ -182,8 +242,9 @@ Practical working code examples.
 
 - [State Dictionary](PLUGIN_API.md#state-dictionary) - All available game data
 - [BData Usage](DEPENDENCIES.md#1-jsktoolboxbasetooldata---bdata) - Type-safe storage
-- [Logging System](DEPENDENCIES.md#5-jsktoolboxedmctoologs2---logging-system) - Advanced logging
+- [Logging System](ENGINES.md#logging-system) - Advanced logging
 - [Worker Patterns](EXAMPLES.md#background-worker-examples) - Threading examples
+- [Database Operations](DATABASE.md#database-operations-example) - Persistent storage
 
 ---
 
@@ -235,11 +296,12 @@ The following directories contain **local copies** of external libraries:
 
 | Document | Version | Last Updated | Status |
 |----------|---------|--------------|--------|
-| README.md | 1.0 | 2025-10-19 | ✅ Complete |
+| README.md (this) | 1.0 | 2025-10-19 | ✅ Complete |
 | DEPENDENCIES.md | 1.0 | 2025-10-19 | ✅ Complete |
 | PLUGIN_API.md | 1.0 | 2025-10-19 | ✅ Complete |
 | EXAMPLES.md | 1.0 | 2025-10-19 | ✅ Complete |
-| README.md (this) | 1.0 | 2025-10-19 | ✅ Complete |
+| ENGINES.md | 1.0 | 2025-10-19 | ✅ Complete |
+| DATABASE.md | 1.0 | 2025-10-19 | ✅ Complete |
 
 ---
 

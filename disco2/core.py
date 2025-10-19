@@ -1,3 +1,17 @@
+# -*- coding: utf-8 -*-
+"""
+core.py
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: 2025-03-22
+
+Purpose: Core application infrastructure for disco2 EDMC plugin.
+
+Provides application lifecycle management (App class) and main plugin
+controller (Disco2 class). Manages logging infrastructure, background
+workers, and journal event coordination. Implements three-tier architecture:
+App (lifecycle) → Disco2 (controller) → EdJournalDispatcher (worker).
+"""
+
 import time
 from disco2 import __author__, __author_email__, __plugin_name__, __version_string__
 from disco2.database import DbProcessor
