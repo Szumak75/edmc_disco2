@@ -18,13 +18,13 @@ from typing import TYPE_CHECKING, Any, Dict, Tuple
 
 
 if TYPE_CHECKING:
-    from .engines import App
-    from .engines import Disco2
+    from .core import App
+    from .core import Disco2
     from .engines import EdJournalDispatcher
 
 __all__: list[str] = [
     "App",
-    "Disco2",
+    "core",
     "EdJournalDispatcher",
 ]
 

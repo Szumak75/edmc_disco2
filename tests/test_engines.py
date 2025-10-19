@@ -14,7 +14,8 @@ from typing import Dict, Any
 from pathlib import Path
 from unittest.mock import MagicMock, patch, PropertyMock
 
-from disco2.engines import App, Disco2, EdJournalDispatcher, _Keys
+from disco2.core import App, Disco2
+from disco2.engines import EdJournalDispatcher, _Keys
 from disco2.jsktoolbox.edmctool.logs2 import LoggingServer
 
 

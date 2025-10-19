@@ -8,22 +8,19 @@ Purpose: EDMC plugin entry point.
 """
 
 # #[Modules]###################################################################
-import dis
 from inspect import currentframe
 import tkinter as tk
 from tkinter import ttk
-from typing import Dict, Optional, Union, Tuple, Any
+from typing import Dict, Optional, Union, Any
 
 from config import config
+from disco2.core import App
+from disco2.core import Disco2
 from disco2.jsktoolbox.raisetool import Raise
 import myNotebook as nb
 
 from disco2.jsktoolbox.tktool.widgets import CreateToolTip
-from disco2.jsktoolbox.edmctool.logs import LogLevels
-from disco2.jsktoolbox.edmctool.ed_keys import EDKeys
 
-
-from disco2 import App, Disco2
 
 # #[Plugin global variables]###################################################
 my_setting: Optional[tk.IntVar] = None
