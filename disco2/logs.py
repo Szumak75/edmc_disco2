@@ -12,6 +12,8 @@ import threading
 import time
 from typing import Optional
 
+from disco2.core import App
+
 from .jsktoolbox.basetool.threads import ThBaseObject
 from .jsktoolbox.edmctool.logs2 import LoggingComponentMixin, LoggingServer
 
@@ -30,10 +32,9 @@ class LogsBackgroundWorker(ThBaseObject, LoggingComponentMixin):
 
     def __init__(
         self,
-        server: LoggingServer,
+        app: App,
         worker_id: int,
         interval: float = 0.5,
-        debug: bool = False,
     ) -> None:
         """Initialise the background worker and bind logging.
 
@@ -50,8 +51,8 @@ class LogsBackgroundWorker(ThBaseObject, LoggingComponentMixin):
         self.sleep_period = interval
         self._stop_event = threading.Event()
         self._thread = None
-        self._debug = debug
-        self.attach_logger(server, name=f"Worker-{worker_id}")
+        self._debug = app.debug
+        self.attach_logger(app.logging_server, name=f"Worker-{worker_id}")
 
     def start(self) -> None:
         """Start the worker loop in a dedicated thread."""

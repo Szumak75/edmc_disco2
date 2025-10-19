@@ -140,7 +140,7 @@ class TestDisco2(unittest.TestCase):
         disco = Disco2(app=self.app)
         dispatcher: EdJournalDispatcher = disco._journal_dispatcher
 
-        self.assertEqual(dispatcher.queue.qsize(), 0)
+        self.assertEqual(dispatcher.journal_dispatch_queue.qsize(), 0)
 
         cmdr: str = "TestCmdr"
         journal: Dict[str, Any] = {"event": "FSDJump", "StarSystem": "Sol"}
@@ -149,8 +149,8 @@ class TestDisco2(unittest.TestCase):
         disco.journal_dispatcher(cmdr, journal)
 
         # Assert
-        self.assertEqual(dispatcher.queue.qsize(), 1)
-        item = dispatcher.queue.get()
+        self.assertEqual(dispatcher.journal_dispatch_queue.qsize(), 1)
+        item = dispatcher.journal_dispatch_queue.get()
         self.assertEqual(item, (cmdr, journal))
 
     def test_journal_dispatcher_multiple_entries(self) -> None:
@@ -169,11 +169,11 @@ class TestDisco2(unittest.TestCase):
             disco.journal_dispatcher(cmdr, journal)
 
         # Check queue size
-        self.assertEqual(dispatcher.queue.qsize(), len(entries))
+        self.assertEqual(dispatcher.journal_dispatch_queue.qsize(), len(entries))
 
         # Verify entries are in order
         for expected_cmdr, expected_journal in entries:
-            cmdr, journal = dispatcher.queue.get()
+            cmdr, journal = dispatcher.journal_dispatch_queue.get()
             self.assertEqual(cmdr, expected_cmdr)
             self.assertEqual(journal, expected_journal)
 
@@ -209,8 +209,8 @@ class TestEdJournalDispatcher(unittest.TestCase):
         dispatcher = EdJournalDispatcher(app=self.app)
 
         # Check that queue is initialized
-        self.assertIsNotNone(dispatcher.queue)
-        self.assertEqual(dispatcher.queue.qsize(), 0)
+        self.assertIsNotNone(dispatcher.journal_dispatch_queue)
+        self.assertEqual(dispatcher.journal_dispatch_queue.qsize(), 0)
 
         # Check that logger is attached
         self.assertIsNotNone(dispatcher.logger)
@@ -220,13 +220,13 @@ class TestEdJournalDispatcher(unittest.TestCase):
         dispatcher = EdJournalDispatcher(app=self.app)
 
         # Queue should be empty initially
-        self.assertEqual(dispatcher.queue.qsize(), 0)
+        self.assertEqual(dispatcher.journal_dispatch_queue.qsize(), 0)
 
         # Add item to queue
-        dispatcher.queue.put(("TestCmdr", {"event": "Test"}))
+        dispatcher.journal_dispatch_queue.put(("TestCmdr", {"event": "Test"}))
 
         # Queue should have one item
-        self.assertEqual(dispatcher.queue.qsize(), 1)
+        self.assertEqual(dispatcher.journal_dispatch_queue.qsize(), 1)
 
     def test_run_method_processes_queue_item(self) -> None:
         """Test if the run method correctly processes an item from the queue."""
@@ -235,7 +235,7 @@ class TestEdJournalDispatcher(unittest.TestCase):
         # Add a fake entry to the queue
         fake_cmdr = "TestCmdr"
         fake_journal = {"event": "TestEvent"}
-        dispatcher.queue.put((fake_cmdr, fake_journal))
+        dispatcher.journal_dispatch_queue.put((fake_cmdr, fake_journal))
 
         # Mock the processing method
         with patch.object(
@@ -302,7 +302,7 @@ class TestIntegration(unittest.TestCase):
         dispatcher: EdJournalDispatcher = disco._journal_dispatcher
 
         # Verify entry was queued
-        self.assertEqual(dispatcher.queue.qsize(), 1)
+        self.assertEqual(dispatcher.journal_dispatch_queue.qsize(), 1)
 
         # Stop app
         app.stop()

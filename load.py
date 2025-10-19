@@ -102,6 +102,10 @@ def plugin_start3(plugin_dir: str) -> str:
     app.start()  # Start application services
     disco = Disco2(app)
     disco.logger.message_info = "Disco2 plugin started"
+    disco.logger.message_alert = "Disco2 plugin alert test"
+    disco.logger.message_warning = "Disco2 plugin warning test"
+    disco.logger.message_notice = "Disco2 plugin notice test"
+    disco.logger.message_debug = "Disco2 plugin debug test"
 
     return "Test"
 

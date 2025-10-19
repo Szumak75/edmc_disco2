@@ -366,7 +366,7 @@ class Disco2(LoggingComponentMixin):
         * journal: Dict[str, Any] - The journal event data dictionary.
         """
         dispatcher: EdJournalDispatcher = self._journal_dispatcher
-        dispatcher.queue.put((cmdr, journal))
+        dispatcher.journal_dispatch_queue.put((cmdr, journal))
 
     # #[Protected properties]##################################################
 
@@ -378,7 +378,7 @@ class Disco2(LoggingComponentMixin):
         * EdJournalDispatcher - The journal dispatcher.
         """
         from disco2.engines import EdJournalDispatcher
-        
+
         dispatcher = self._get_data(_Keys.EJD)
         if not isinstance(dispatcher, EdJournalDispatcher):
             raise Raise.error(

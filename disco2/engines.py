@@ -53,7 +53,7 @@ from .jsktoolbox.edmctool.logs2 import (
 class _Keys(object, metaclass=ReadOnlyClass):
     """Disco2 keys class."""
 
-    EJD_QUEUE: str = "__ed_journal_dispatcher_queue__"
+    JOURNAL_QUEUE_IDENTIFIER: str = "__ed_journal_dispatcher_queue__"
 
 
 class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
@@ -91,7 +91,7 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
 
         # Initialize journal dispatcher queue
         self._set_data(
-            key=_Keys.EJD_QUEUE,
+            key=_Keys.JOURNAL_QUEUE_IDENTIFIER,
             value=Queue(),
             set_default_type=Queue,
         )
@@ -118,13 +118,13 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
             time.sleep(0.2)  # Allow thread to stop
 
     @property
-    def queue(self) -> Queue:
+    def journal_dispatch_queue(self) -> Queue:
         """Get journal dispatcher queue.
 
         ### Returns:
         * Queue - The journal event queue.
         """
-        queue: Optional[Queue] = self._get_data(key=_Keys.EJD_QUEUE)
+        queue: Optional[Queue] = self._get_data(key=_Keys.JOURNAL_QUEUE_IDENTIFIER)
         if not queue or not isinstance(queue, Queue):
             raise Raise.error(
                 "Journal dispatcher queue not properly initialized",
@@ -166,7 +166,7 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
         """
         while not self.stopped:
             try:
-                cmdr, journal = self.queue.get(timeout=0.2)
+                cmdr, journal = self.journal_dispatch_queue.get(timeout=0.2)
             except queue.Empty:
                 continue
             self._process_entry(cmdr, journal)
