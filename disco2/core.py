@@ -74,7 +74,7 @@ class App(BData):
 
         # plugin directory
         # WARNING: this default will be overridden by plugin_dir setter
-        # in plugin_start3() function, this is key to proper initialization
+        # in plugin_start3() function, this is a key to proper initialization
         self._set_data(
             key=_Keys.PLUGIN_DIR,
             value="/tmp",
