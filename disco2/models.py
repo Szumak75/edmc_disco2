@@ -1,18 +1,18 @@
 # -*- coding: utf-8 -*-
 """
 models.py
-Author : Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 20.10.2025, 18:41:15
 
-Purpose:
+Purpose: Pony ORM entity definitions for Elite Dangerous exploration data.
 """
 
-
 import datetime
+from pyexpat import features
 import sys
 from pathlib import Path
 import time
-from typing import Optional, Tuple, Union, cast
+from typing import Dict, List, Optional, Tuple, Union, cast
 
 # Add project root to Python path
 project_root: Path = Path(__file__).parent.parent.parent
@@ -30,7 +30,7 @@ import disco2.pony312.orm.dbproviders
 sys.modules["pony.orm"] = disco2.pony312.orm
 sys.modules["pony.orm.dbproviders"] = disco2.pony312.orm.dbproviders
 
-from disco2.pony312.orm.core import PrimaryKey, Required, Set, Optional
+from disco2.pony312.orm.core import PrimaryKey, Required, Set, Optional as OptionalField
 from disco2.jsktoolbox.edmctool.ed_keys import EDKeys
 
 # #[Helper Functions]#########################################################
@@ -61,16 +61,21 @@ def define_entities(db) -> Tuple:
     This function creates entity classes bound to the provided database
     instance. Must be called before db.generate_mapping().
 
+    ### Arguments:
+    * db: Database - Pony ORM database instance.
+
+    ### Returns:
+    * Tuple - Tuple of entity classes for import.
     """
 
-    class TStarSystem(db.Entity):
-        """StarSystem entity representing a star system in Elite Dangerous.
+    class TSystem(db.Entity):
+        """System entity representing star system in Elite Dangerous.
 
-        Stores system-level information including position coordinates,
-        body counts, and relationships to features and bodies.
+        Stores system-level information including coordinates, body counts,
+        features, and relationships to celestial bodies.
         """
 
-        _table_ = "TStarSystem"
+        _table_: str = "systems"
 
         systemaddress = PrimaryKey(int, size=64)
         name = Required(str)
@@ -79,69 +84,87 @@ def define_entities(db) -> Tuple:
         pos_z = Required(float)
         bodycount = Required(int, default=0)
         nonbodycount = Required(int, default=0)
+        timestamp = Required(int, default=0)
 
-        features = Set("TStarSystemFeature")
+        features = OptionalField("TSystemFeatures")
         bodies = Set("TBody")
 
-        def update_from_event(self, event: dict) -> bool:
-            """Update star system attributes from event data.
+        def update_from_event(self, event: Dict) -> bool:
+            """Update system attributes from journal event data.
 
             ### Arguments:
-            * event: dict - Event data from Elite Dangerous journal.
+            * event: Dict - Event data from Elite Dangerous journal.
 
             ### Returns:
             * bool - True if update was successful, False otherwise.
             """
+            updated = False
             try:
+                if EDKeys.SYSTEM_ADDRESS in event:
+                    self.systemaddress = int(event[EDKeys.SYSTEM_ADDRESS])
+                    updated = True
+
                 if EDKeys.STAR_SYSTEM in event:
                     self.name = str(event[EDKeys.STAR_SYSTEM])
+                    updated = True
+
+                if EDKeys.TIMESTAMP in event:
+                    self.timestamp = timestamp_formatter(event[EDKeys.TIMESTAMP])
+                    updated = True
 
                 if EDKeys.STAR_POS in event:
                     star_pos = event[EDKeys.STAR_POS]
                     self.pos_x = float(star_pos[0])
                     self.pos_y = float(star_pos[1])
                     self.pos_z = float(star_pos[2])
+                    updated = True
 
                 if EDKeys.BODY_COUNT in event:
                     self.bodycount = int(event[EDKeys.BODY_COUNT])
+                    updated = True
 
                 if EDKeys.NON_BODY_COUNT in event:
                     self.nonbodycount = int(event[EDKeys.NON_BODY_COUNT])
+                    updated = True
 
-                return True
+                return updated
             except (ValueError, TypeError, KeyError, IndexError):
                 return False
 
+        def get_body(self, body_id: int) -> Optional["TBody"]:
+            """Get body by BodyID.
+
+            ### Arguments:
+            * body_id: int - The body identifier.
+
+            ### Returns:
+            * Optional[TBody] - Body entity or None if not found.
+            """
+            for body in cast(List[TBody], self.bodies):
+                if body.bodyid == body_id:
+                    return body
+            return None
+
         def __repr__(self) -> str:
-            """String representation of StarSystem entity.
+            """String representation of System entity.
 
             ### Returns:
             * str - Formatted string representation.
             """
-            return f"<TStarSystem #{self.systemaddress}: {self.name}>"
-
-        @property
-        def starpos(self) -> Tuple[float, float, float]:
-            """Get the star position as a tuple.
-
-            ### Returns:
-            * Tuple[float, float, float] - (x, y, z) coordinates of the star.
-            """
-            return cast(
-                Tuple[float, float, float], (self.pos_x, self.pos_y, self.pos_z)
+            return (
+                f"TSystem(id={self.id}, name='{self.name}', "
+                f"systemaddress={self.systemaddress}, "
+                f"coords=[{self.pos_x}, {self.pos_y}, {self.pos_z}])"
             )
 
-        def set_starpos(self, x: float, y: float, z: float) -> None:
-            """Set the star position coordinates.
+        @property
+        def star_pos(self) -> List[float]:
+            """Get star position as list.
 
-            ### Arguments:
-            * x: float - X coordinate.
-            * y: float - Y coordinate.
-            * z: float - Z coordinate.
+            ### Returns:
+            * List[float] - [x, y, z] coordinates.
             """
-            self.pos_x = x
-            self.pos_y = y
-            self.pos_z = z
+            return cast(List[float], [self.pos_x, self.pos_y, self.pos_z])
 
         @property
         def total_bodies(self) -> int:
@@ -150,44 +173,122 @@ def define_entities(db) -> Tuple:
             ### Returns:
             * int - Total body count.
             """
-            return self.bodycount + self.nonbodycount
+            return cast(int, self.bodycount) + cast(int, self.nonbodycount)
 
-    class TStarSystemFeature(db.Entity):
-        """StarSystemFeature entity representing features of a star system.
+        @property
+        def scanned_body_count(self) -> int:
+            """Count discovered bodies with type information.
 
-        Links specific features (like conflict zones, settlements, etc.)
-        to star systems.
+            ### Returns:
+            * int - Number of scanned bodies.
+            """
+            count = 0
+            for body in cast(List[TBody], self.bodies):
+                features: Optional[TBodyFeatures] = cast(
+                    Optional[TBodyFeatures], body.features
+                )
+                if features:
+                    if features.star_type or (features.body_type == EDKeys.PLANET):
+                        count += 1
+            return count
+
+        @property
+        def progress(self) -> str:
+            """Get discovery progress string.
+
+            ### Returns:
+            * str - Progress formatted as "scanned/total".
+            """
+            return f"{self.scanned_body_count}/{self.bodycount}"
+
+    class TSystemFeatures(db.Entity):
+        """System features entity storing system properties.
+
+        Contains allegiance, security level, and population data
+        for inhabited systems.
         """
 
-        _table_ = "TStarSystemFeature"
+        _table_: str = "system_features"
 
         id = PrimaryKey(int, auto=True)
-        system = Required(TStarSystem)
-        feature = Required(str)
+        system = Required(TSystem)
+        allegiance = OptionalField(str, default="")
+        security = OptionalField(str, default="")
+        population = Required(int, default=0)
+
+        def update_from_event(self, event: Dict) -> None:
+            """Update features from journal event.
+
+            ### Arguments:
+            * event: Dict - Event data from Elite Dangerous journal.
+            """
+            if EDKeys.SYSTEM_ALLEGIANCE in event:
+                new_val = event[EDKeys.SYSTEM_ALLEGIANCE]
+                if new_val != self.allegiance:
+                    self.allegiance = new_val
+
+            if EDKeys.SYSTEM_SECURITY_LOCALISED in event:
+                new_val = event[EDKeys.SYSTEM_SECURITY_LOCALISED]
+                if new_val != self.security:
+                    self.security = new_val
+
+            if EDKeys.POPULATION in event:
+                new_val = int(event[EDKeys.POPULATION])
+                if new_val != self.population:
+                    self.population = new_val
 
         def __repr__(self) -> str:
-            """String representation of StarSystemFeature entity.
+            """String representation of SystemFeatures entity.
 
             ### Returns:
             * str - Formatted string representation.
             """
             return (
-                f"<TStarSystemFeature #{self.id}: {self.feature} in {self.system.name}>"
+                f"TSystemFeatures(id={self.id}, "
+                f"allegiance='{self.allegiance}', "
+                f"security='{self.security}', "
+                f"population={self.population})"
             )
 
     class TBody(db.Entity):
-        """Body entity representing celestial bodies in star systems.
+        """Body entity representing celestial bodies.
 
-        Placeholder entity for system bodies (planets, stars, etc.).
-        To be fully implemented later.
+        Stores data for planets, stars, and other celestial objects
+        within a star system.
         """
 
-        _table_ = "TBody"
+        _table_: str = "bodies"
 
         id = PrimaryKey(int, auto=True)
-        system = Required(TStarSystem)
+        system = Required(TSystem)
         name = Required(str)
-        bodyid = Optional(int)
+        bodyid = Required(int, index=True)
+        parentid = Required(int, default=0, index=True)
+
+        features = OptionalField("TBodyFeatures")
+        signals = OptionalField("TBodySignals")
+        genuses = OptionalField("TBodyGenuses")
+        codexes = OptionalField("TBodyCodexes")
+
+        def update_from_event(self, event: Dict) -> None:
+            """Update body from journal event.
+
+            ### Arguments:
+            * event: Dict - Event data from Elite Dangerous journal.
+            """
+            if EDKeys.BODY in event and event[EDKeys.BODY] != self.name:
+                self.name = str(event[EDKeys.BODY])
+
+            if EDKeys.BODY_NAME in event and event[EDKeys.BODY_NAME] != self.name:
+                self.name = str(event[EDKeys.BODY_NAME])
+
+            if EDKeys.BODY_ID in event and event[EDKeys.BODY_ID] != self.bodyid:
+                self.bodyid = int(event[EDKeys.BODY_ID])
+
+            if EDKeys.PARENTS in event and event[EDKeys.PARENTS]:
+                parent_id = list(event[EDKeys.PARENTS][0].values())[0]
+                if self.parentid != parent_id:
+                    self.parentid = int(parent_id)
 
         def __repr__(self) -> str:
             """String representation of Body entity.
@@ -195,9 +296,462 @@ def define_entities(db) -> Tuple:
             ### Returns:
             * str - Formatted string representation.
             """
-            return f"<TBody #{self.id}: {self.name}>"
+            return f"TBody(id={self.id}, name='{self.name}', bodyid={self.bodyid})"
 
-    return TStarSystem, TStarSystemFeature, TBody
+    class TBodyFeatures(db.Entity):
+        """Body features entity storing detailed celestial body properties.
+
+        Contains physical and orbital characteristics including mass,
+        radius, temperature, atmosphere, and discovery status.
+        """
+
+        _table_: str = "body_features"
+
+        id = PrimaryKey(int, auto=True)
+        body = Required(TBody)
+
+        absolutemagnitude = OptionalField(float, nullable=True)
+        atmosphere = OptionalField(str, nullable=True)
+        atmospheretype = OptionalField(str, nullable=True)
+        axialtilt = OptionalField(float, nullable=True)
+        body_type = OptionalField(str, nullable=True)
+        discovered = OptionalField(bool, nullable=True)
+        discovered_first = Required(bool, default=False)
+        distance = OptionalField(float, nullable=True)
+        eccentricity = OptionalField(float, nullable=True)
+        landable = OptionalField(bool, nullable=True)
+        luminosity = OptionalField(str, nullable=True)
+        mapped = OptionalField(bool, nullable=True)
+        mapped_first = Required(bool, default=False)
+        massem = OptionalField(float, nullable=True)
+        orbitalinclination = OptionalField(float, nullable=True)
+        orbitalperiod = OptionalField(float, nullable=True)
+        periapsis = OptionalField(float, nullable=True)
+        planet_class = OptionalField(str, nullable=True)
+        radius = OptionalField(float, nullable=True)
+        rotationperiod = OptionalField(float, nullable=True)
+        semimajoraxis = OptionalField(float, nullable=True)
+        star_type = OptionalField(str, nullable=True)
+        stellarmass = OptionalField(float, nullable=True)
+        subclass = OptionalField(int, nullable=True)
+        surfacegravity = OptionalField(float, nullable=True)
+        surfacepressure = OptionalField(float, nullable=True)
+        surfacetemperature = OptionalField(float, nullable=True)
+        terraformstate = OptionalField(str, nullable=True)
+        volcanism = OptionalField(str, nullable=True)
+
+        def update_from_event(self, event: Dict) -> None:
+            """Update features from journal event.
+
+            ### Arguments:
+            * event: Dict - Event data from Elite Dangerous journal.
+            """
+            if EDKeys.ABSOLUTE_MAGNITUDE in event:
+                self.absolutemagnitude = float(event[EDKeys.ABSOLUTE_MAGNITUDE])
+            if EDKeys.ATMOSPHERE in event:
+                self.atmosphere = str(event[EDKeys.ATMOSPHERE])
+            if EDKeys.ATMOSPHERE_TYPE in event:
+                self.atmospheretype = str(event[EDKeys.ATMOSPHERE_TYPE])
+            if EDKeys.AXIAL_TILT in event:
+                self.axialtilt = float(event[EDKeys.AXIAL_TILT])
+            if EDKeys.BODY_TYPE in event:
+                self.body_type = str(event[EDKeys.BODY_TYPE])
+            elif EDKeys.PLANET_CLASS in event:
+                self.body_type = EDKeys.PLANET
+                self.planet_class = str(event[EDKeys.PLANET_CLASS])
+            if EDKeys.WAS_DISCOVERED in event and not self.discovered:
+                self.discovered = bool(event[EDKeys.WAS_DISCOVERED])
+            if EDKeys.DISTANCE_FROM_ARRIVAL_LS in event:
+                self.distance = float(event[EDKeys.DISTANCE_FROM_ARRIVAL_LS])
+            if EDKeys.ECCENTRICITY in event:
+                self.eccentricity = float(event[EDKeys.ECCENTRICITY])
+            if EDKeys.LANDABLE in event:
+                self.landable = bool(event[EDKeys.LANDABLE])
+            if EDKeys.LUMINOSITY in event:
+                self.luminosity = str(event[EDKeys.LUMINOSITY])
+            if EDKeys.WAS_MAPPED in event and not self.mapped:
+                self.mapped = bool(event[EDKeys.WAS_MAPPED])
+            if EDKeys.MASS_EM in event:
+                self.massem = float(event[EDKeys.MASS_EM])
+            if EDKeys.ORBITAL_INCLINATION in event:
+                self.orbitalinclination = float(event[EDKeys.ORBITAL_INCLINATION])
+            if EDKeys.ORBITAL_PERIOD in event:
+                self.orbitalperiod = float(event[EDKeys.ORBITAL_PERIOD])
+            if EDKeys.PERIAPSIS in event:
+                self.periapsis = float(event[EDKeys.PERIAPSIS])
+            if EDKeys.RADIUS in event:
+                self.radius = float(event[EDKeys.RADIUS])
+            if EDKeys.ROTATION_PERIOD in event:
+                self.rotationperiod = float(event[EDKeys.ROTATION_PERIOD])
+            if EDKeys.SEMI_MAJOR_AXIS in event:
+                self.semimajoraxis = float(event[EDKeys.SEMI_MAJOR_AXIS])
+            if EDKeys.STAR_TYPE in event:
+                self.star_type = str(event[EDKeys.STAR_TYPE])
+            if EDKeys.STELLAR_MASS in event:
+                self.stellarmass = float(event[EDKeys.STELLAR_MASS])
+            if EDKeys.SUBCLASS in event:
+                self.subclass = int(event[EDKeys.SUBCLASS])
+            if EDKeys.SURFACE_GRAVITY in event:
+                self.surfacegravity = float(event[EDKeys.SURFACE_GRAVITY])
+            if EDKeys.SURFACE_PRESSURE in event:
+                self.surfacepressure = float(event[EDKeys.SURFACE_PRESSURE])
+            if EDKeys.SURFACE_TEMPERATURE in event:
+                self.surfacetemperature = float(event[EDKeys.SURFACE_TEMPERATURE])
+            if EDKeys.TERRAFORM_STATE in event:
+                self.terraformstate = str(event[EDKeys.TERRAFORM_STATE])
+            if EDKeys.VOLCANISM in event:
+                self.volcanism = str(event[EDKeys.VOLCANISM])
+
+        def __repr__(self) -> str:
+            """String representation of BodyFeatures entity.
+
+            ### Returns:
+            * str - Formatted string representation.
+            """
+            return f"TBodyFeatures(id={self.id}, body_type='{self.body_type}')"
+
+    class TSignal(db.Entity):
+        """Signal entity representing individual signal types on bodies."""
+
+        _table_: str = "signals"
+
+        id = PrimaryKey(int, auto=True)
+        body_signals = Required("TBodySignals")
+        signal_type = Required(str)
+        type_localised = OptionalField(str, nullable=True)
+        count = Required(int, default=0)
+
+        def __repr__(self) -> str:
+            """String representation of Signal entity.
+
+            ### Returns:
+            * str - Formatted string representation.
+            """
+            return (
+                f"TSignal(id={self.id}, type='{self.signal_type}', count={self.count})"
+            )
+
+    class TBodySignals(db.Entity):
+        """Body signals entity aggregating all signals detected on a body."""
+
+        _table_: str = "body_signals"
+
+        id = PrimaryKey(int, auto=True)
+        body = Required(TBody)
+        signals = Set(TSignal)
+
+        def update_from_event(self, event: Dict) -> bool:
+            """Update signals from journal event.
+
+            ### Arguments:
+            * event: Dict - Event data from Elite Dangerous journal.
+
+            ### Returns:
+            * bool - True if signals were updated, False otherwise.
+            """
+            updated = False
+            if EDKeys.SIGNALS in event and event[EDKeys.SIGNALS]:
+                for e_signal in event[EDKeys.SIGNALS]:
+                    signal_type = e_signal[EDKeys.TYPE]
+                    existing = None
+
+                    for sig in cast(List[TSignal], self.signals):
+                        if sig.signal_type == signal_type:
+                            existing = sig
+                            break
+
+                    if existing:
+                        new_count = int(e_signal[EDKeys.COUNT])
+                        if existing.count != new_count:
+                            existing.count = new_count
+                            updated = True
+                    else:
+                        new_sig = TSignal(
+                            body_signals=self,
+                            signal_type=signal_type,
+                            type_localised=e_signal.get(EDKeys.TYPE_LOCALISED),
+                            count=int(e_signal[EDKeys.COUNT]),
+                        )
+                        updated = True
+
+            return updated
+
+        @property
+        def count_bio_signals(self) -> int:
+            """Count biological signals.
+
+            ### Returns:
+            * int - Number of biological signals.
+            """
+            for sig in cast(List[TSignal], self.signals):
+                if sig.type_localised == "Biological":
+                    return cast(int, sig.count)
+            return 0
+
+        @property
+        def count_geo_signals(self) -> int:
+            """Count geological signals.
+
+            ### Returns:
+            * int - Number of geological signals.
+            """
+            for sig in cast(List[TSignal], self.signals):
+                if sig.type_localised == "Geological":
+                    return cast(int, sig.count)
+            return 0
+
+        @property
+        def count_human_signals(self) -> int:
+            """Count human signals.
+
+            ### Returns:
+            * int - Number of human signals.
+            """
+            for sig in cast(List[TSignal], self.signals):
+                if sig.type_localised == "Human":
+                    return cast(int, sig.count)
+            return 0
+
+        def __repr__(self) -> str:
+            """String representation of BodySignals entity.
+
+            ### Returns:
+            * str - Formatted string representation.
+            """
+            return f"TBodySignals(id={self.id}, signals_count={len(cast(List[TSignal], self.signals))})"
+
+    class TGenusScan(db.Entity):
+        """Genus scan entity tracking biological scan progress."""
+
+        _table_: str = "genus_scan"
+
+        id = PrimaryKey(int, auto=True)
+        genus = Required("TGenus")
+        species = Required(str)
+        species_localised = Required(str)
+        variant = OptionalField(str, default="")
+        variant_localised = OptionalField(str, default="")
+        count = Required(int, default=0)
+        done = Required(bool, default=False)
+
+        def __repr__(self) -> str:
+            """String representation of GenusScan entity.
+
+            ### Returns:
+            * str - Formatted string representation.
+            """
+            return (
+                f"TGenusScan(id={self.id}, species='{self.species_localised}', "
+                f"count={self.count}, done={self.done})"
+            )
+
+    class TGenus(db.Entity):
+        """Genus entity representing biological genus classification."""
+
+        _table_: str = "genuses"
+
+        id = PrimaryKey(int, auto=True)
+        body_genuses = Required("TBodyGenuses")
+        genus = Required(str)
+        genus_localised = Required(str)
+        scans = Set(TGenusScan)
+
+        def __repr__(self) -> str:
+            """String representation of Genus entity.
+
+            ### Returns:
+            * str - Formatted string representation.
+            """
+            return f"TGenus(id={self.id}, genus='{self.genus_localised}')"
+
+    class TBodyGenuses(db.Entity):
+        """Body genuses entity aggregating all biological genera on a body."""
+
+        _table_: str = "body_genuses"
+
+        id = PrimaryKey(int, auto=True)
+        body = Required(TBody)
+        genuses = Set(TGenus)
+
+        def update_from_event(self, event: Dict) -> bool:
+            """Update genuses from journal event.
+
+            ### Arguments:
+            * event: Dict - Event data from Elite Dangerous journal.
+
+            ### Returns:
+            * bool - True if genuses were updated, False otherwise.
+            """
+            updated = False
+
+            if EDKeys.GENUSES in event and event[EDKeys.GENUSES]:
+                for e_genus in event[EDKeys.GENUSES]:
+                    genus_name = e_genus[EDKeys.GENUS]
+                    genus_loc = e_genus[EDKeys.GENUS_LOCALISED]
+                    exists = False
+
+                    for gen in cast(List[TGenus], self.genuses):
+                        if gen.genus == genus_name and gen.genus_localised == genus_loc:
+                            exists = True
+                            break
+
+                    if not exists:
+                        TGenus(
+                            body_genuses=self,
+                            genus=genus_name,
+                            genus_localised=genus_loc,
+                        )
+                        updated = True
+
+            elif event.get(EDKeys.EVENT) == EDKeys.SCAN_ORGANIC:
+                genus_name = event[EDKeys.GENUS]
+                genus_loc = event[EDKeys.GENUS_LOCALISED]
+
+                for gen in cast(List[TGenus], self.genuses):
+                    if gen.genus == genus_name and gen.genus_localised == genus_loc:
+                        scan: Optional[TGenusScan] = None
+                        variant = event.get(EDKeys.VARIANT, "")
+
+                        if variant:
+                            for sc in cast(List[TGenusScan], gen.scans):
+                                if (
+                                    sc.variant_localised
+                                    == event[EDKeys.VARIANT_LOCALISED]
+                                ):
+                                    scan = sc
+                                    break
+                        else:
+                            for sc in cast(List[TGenusScan], gen.scans):
+                                if (
+                                    sc.species_localised
+                                    == event[EDKeys.SPECIES_LOCALISED]
+                                ):
+                                    scan = sc
+                                    break
+
+                        if not scan:
+                            scan = TGenusScan(
+                                genus=gen,
+                                species=event[EDKeys.SPECIES],
+                                species_localised=event[EDKeys.SPECIES_LOCALISED],
+                                variant=variant,
+                                variant_localised=event.get(
+                                    EDKeys.VARIANT_LOCALISED, ""
+                                ),
+                            )
+
+                        if not scan.done:
+                            if event[EDKeys.SCAN_TYPE] == EDKeys.LOG:
+                                scan.count = 1
+                            elif event[EDKeys.SCAN_TYPE] == EDKeys.SAMPLE:
+                                scan.count = cast(int, scan.count) + 1
+                            elif event[EDKeys.SCAN_TYPE] == EDKeys.ANALYSE:
+                                scan.done = True
+
+                            updated = True
+                        break
+
+            return updated
+
+        def __repr__(self) -> str:
+            """String representation of BodyGenuses entity.
+
+            ### Returns:
+            * str - Formatted string representation.
+            """
+            return f"TBodyGenuses(id={self.id}, genuses_count={len(cast(List[TGenus], self.genuses))})"
+
+    class TCodex(db.Entity):
+        """Codex entity representing codex discoveries."""
+
+        _table_: str = "codex"
+
+        id = PrimaryKey(int, auto=True)
+        body_codexes = Required("TBodyCodexes")
+        name = Required(str)
+        name_localised = Required(str)
+        subcategory = Required(str)
+        subcategory_localised = Required(str)
+        category = Required(str)
+        category_localised = Required(str)
+        latitude = OptionalField(float, nullable=True)
+        longitude = OptionalField(float, nullable=True)
+
+        def __repr__(self) -> str:
+            """String representation of Codex entity.
+
+            ### Returns:
+            * str - Formatted string representation.
+            """
+            return f"TCodex(id={self.id}, name='{self.name_localised}')"
+
+    class TBodyCodexes(db.Entity):
+        """Body codexes entity aggregating all codex entries for a body."""
+
+        _table_: str = "body_codexes"
+
+        id = PrimaryKey(int, auto=True)
+        body = Required(TBody)
+        codexes = Set(TCodex)
+
+        def update_from_event(self, event: Dict) -> bool:
+            """Update codexes from journal event.
+
+            ### Arguments:
+            * event: Dict - Event data from Elite Dangerous journal.
+
+            ### Returns:
+            * bool - True if codexes were updated, False otherwise.
+            """
+            updated = False
+
+            if event.get(EDKeys.EVENT) == EDKeys.CODEX_ENTRY:
+                name = event[EDKeys.NAME]
+                name_loc = event[EDKeys.NAME_LOCALISED]
+                exists = False
+
+                for cdx in cast(List[TCodex], self.codexes):
+                    if cdx.name == name and cdx.name_localised == name_loc:
+                        exists = True
+                        break
+
+                if not exists:
+                    TCodex(
+                        body_codexes=self,
+                        name=name,
+                        name_localised=name_loc,
+                        category=event[EDKeys.CATEGORY],
+                        category_localised=event[EDKeys.CATEGORY_LOCALISED],
+                        subcategory=event[EDKeys.SUB_CATEGORY],
+                        subcategory_localised=event[EDKeys.SUB_CATEGORY_LOCALISED],
+                        latitude=event.get(EDKeys.LATITUDE),
+                        longitude=event.get(EDKeys.LONGITUDE),
+                    )
+                    updated = True
+
+            return updated
+
+        def __repr__(self) -> str:
+            """String representation of BodyCodexes entity.
+
+            ### Returns:
+            * str - Formatted string representation.
+            """
+            return f"TBodyCodexes(id={self.id}, codexes_count={len(cast(List[TCodex], self.codexes))})"
+
+    return (
+        TSystem,
+        TSystemFeatures,
+        TBody,
+        TBodyFeatures,
+        TSignal,
+        TBodySignals,
+        TGenusScan,
+        TGenus,
+        TBodyGenuses,
+        TCodex,
+        TBodyCodexes,
+    )
 
 
 # #[EOF]#######################################################################
