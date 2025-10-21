@@ -9,12 +9,10 @@ Purpose:
 
 
 import datetime
-from pyexpat import features
 import sys
 from pathlib import Path
 import time
-from turtle import st
-from typing import Tuple, Union, cast
+from typing import Optional, Tuple, Union, cast
 
 # Add project root to Python path
 project_root: Path = Path(__file__).parent.parent.parent
@@ -32,7 +30,10 @@ import disco2.pony312.orm.dbproviders
 sys.modules["pony.orm"] = disco2.pony312.orm
 sys.modules["pony.orm.dbproviders"] = disco2.pony312.orm.dbproviders
 
-from disco2.pony312.orm.core import PrimaryKey, Required, Set
+from disco2.pony312.orm.core import PrimaryKey, Required, Set, Optional
+from disco2.jsktoolbox.edmctool.ed_keys import EDKeys
+
+# #[Helper Functions]#########################################################
 
 
 def timestamp_formatter(ts: Union[int, str]) -> int:
@@ -63,44 +64,52 @@ def define_entities(db) -> Tuple:
     """
 
     class TStarSystem(db.Entity):
-        """StarSystem entity representing a star system.
+        """StarSystem entity representing a star system in Elite Dangerous.
 
-        ### Attributes:
-        * id: Primary key.
-        * name: Required string field.
-        * planets: Set of related Planet instances.
+        Stores system-level information including position coordinates,
+        body counts, and relationships to features and bodies.
         """
 
-        _table_: str = "TStarSystem"
-        systemaddress = PrimaryKey(int)
+        _table_ = "TStarSystem"
+
+        systemaddress = PrimaryKey(int, size=64)
         name = Required(str)
         pos_x = Required(float)
         pos_y = Required(float)
         pos_z = Required(float)
-        bodycount = Required(int)
-        nonbodycount = Required(int)
+        bodycount = Required(int, default=0)
+        nonbodycount = Required(int, default=0)
+
         features = Set("TStarSystemFeature")
         bodies = Set("TBody")
 
-        def event_parser(self, event: dict) -> bool:
-            """Parse event data to update star system attributes.
+        def update_from_event(self, event: dict) -> bool:
+            """Update star system attributes from event data.
 
             ### Arguments:
-            * event: dict - Event data containing star system information.
+            * event: dict - Event data from Elite Dangerous journal.
 
             ### Returns:
-            * bool - True if parsing was successful, False otherwise.
+            * bool - True if update was successful, False otherwise.
             """
             try:
-                self.systemaddress = int(event.get("SystemAddress", self.systemaddress))
-                self.name = event.get("StarSystem", self.name)
-                self.pos_x = float(event.get("StarPos", [self.pos_x, 0, 0])[0])
-                self.pos_y = float(event.get("StarPos", [0, self.pos_y, 0])[1])
-                self.pos_z = float(event.get("StarPos", [0, 0, self.pos_z])[2])
-                self.bodycount = int(event.get("BodyCount", self.bodycount))
-                self.nonbodycount = int(event.get("NonBodyCount", self.nonbodycount))
+                if EDKeys.STAR_SYSTEM in event:
+                    self.name = str(event[EDKeys.STAR_SYSTEM])
+
+                if EDKeys.STAR_POS in event:
+                    star_pos = event[EDKeys.STAR_POS]
+                    self.pos_x = float(star_pos[0])
+                    self.pos_y = float(star_pos[1])
+                    self.pos_z = float(star_pos[2])
+
+                if EDKeys.BODY_COUNT in event:
+                    self.bodycount = int(event[EDKeys.BODY_COUNT])
+
+                if EDKeys.NON_BODY_COUNT in event:
+                    self.nonbodycount = int(event[EDKeys.NON_BODY_COUNT])
+
                 return True
-            except (ValueError, TypeError):
+            except (ValueError, TypeError, KeyError, IndexError):
                 return False
 
         def __repr__(self) -> str:
@@ -122,30 +131,73 @@ def define_entities(db) -> Tuple:
                 Tuple[float, float, float], (self.pos_x, self.pos_y, self.pos_z)
             )
 
-        @starpos.setter
-        def starpos(self, value: Tuple[float, float, float]) -> None:
-            """Set the star position from a tuple.
+        def set_starpos(self, x: float, y: float, z: float) -> None:
+            """Set the star position coordinates.
 
             ### Arguments:
-            * value: Tuple[float, float, float] - (x, y, z) coordinates to set.
+            * x: float - X coordinate.
+            * y: float - Y coordinate.
+            * z: float - Z coordinate.
             """
-            self.pos_x, self.pos_y, self.pos_z = value
+            self.pos_x = x
+            self.pos_y = y
+            self.pos_z = z
+
+        @property
+        def total_bodies(self) -> int:
+            """Get total count of all bodies (regular + non-body).
+
+            ### Returns:
+            * int - Total body count.
+            """
+            return self.bodycount + self.nonbodycount
 
     class TStarSystemFeature(db.Entity):
         """StarSystemFeature entity representing features of a star system.
 
-        ### Attributes:
-        * id: Primary key.
-        * system: Required reference to TStarSystem.
-        * feature: Required string field.
+        Links specific features (like conflict zones, settlements, etc.)
+        to star systems.
         """
 
-        _table_: str = "TStarSystemFeature"
+        _table_ = "TStarSystemFeature"
+
         id = PrimaryKey(int, auto=True)
         system = Required(TStarSystem)
         feature = Required(str)
 
-    return (TStarSystem)
+        def __repr__(self) -> str:
+            """String representation of StarSystemFeature entity.
+
+            ### Returns:
+            * str - Formatted string representation.
+            """
+            return (
+                f"<TStarSystemFeature #{self.id}: {self.feature} in {self.system.name}>"
+            )
+
+    class TBody(db.Entity):
+        """Body entity representing celestial bodies in star systems.
+
+        Placeholder entity for system bodies (planets, stars, etc.).
+        To be fully implemented later.
+        """
+
+        _table_ = "TBody"
+
+        id = PrimaryKey(int, auto=True)
+        system = Required(TStarSystem)
+        name = Required(str)
+        bodyid = Optional(int)
+
+        def __repr__(self) -> str:
+            """String representation of Body entity.
+
+            ### Returns:
+            * str - Formatted string representation.
+            """
+            return f"<TBody #{self.id}: {self.name}>"
+
+    return TStarSystem, TStarSystemFeature, TBody
 
 
 # #[EOF]#######################################################################
