@@ -10,6 +10,7 @@ Provides database infrastructure using Pony ORM for persistent storage
 of exploration data. Includes DatabaseManager for connection management
 and DbProcessor for background database operations.
 """
+from html import entities
 from inspect import currentframe
 from pathlib import Path
 import queue
@@ -19,6 +20,7 @@ import threading
 import time
 
 from typing import TYPE_CHECKING, Any, Optional
+from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin, LoggingServer
@@ -38,6 +40,8 @@ import disco2.pony312.orm.dbproviders
 
 sys.modules["pony.orm"] = disco2.pony312.orm
 sys.modules["pony.orm.dbproviders"] = disco2.pony312.orm.dbproviders
+
+from disco2.models import define_entities
 
 from disco2.pony312.orm.core import (
     Database,
@@ -60,6 +64,235 @@ class _Keys(object, metaclass=ReadOnlyClass):
     DB_PATH: str = "__database_path__"
     DB: str = "__database__"
     DB_QUEUE: str = "__database_queue__"
+    ENTITIES: str = "__database_entities__"
+
+
+class _DEntities_Keys(object, metaclass=ReadOnlyClass):
+    """Disco2 database entity keys class."""
+
+    ESystem: str = "ESystem"
+    ESystem_Features: str = "ESystem_Features"
+    EBody: str = "EBody"
+    EBody_Features: str = "EBody_Features"
+    EBody_Genuses: str = "EBody_Genuses"
+    EBody_Codexes: str = "EBody_Codexes"
+    ESignal: str = "ESignal"
+    EBody_Signals: str = "EBody_Signals"
+    EGenus: str = "EGenus"
+    EGenus_Scan: str = "EGenus_Scan"
+    ECodex: str = "ECodex"
+
+
+class Disco2Entities(BData):
+    """Disco2 database entities class."""
+
+    @property
+    def ESystem(self) -> Any:
+        """Get ESystem entity.
+        ### Returns:
+        * Any - The ESystem entity class.
+        """
+        return self._get_data(key=_DEntities_Keys.ESystem)
+
+    @ESystem.setter
+    def ESystem(self, value: Any) -> None:
+        """Set ESystem entity.
+        ### Arguments:
+        * value: Any - The ESystem entity class.
+        """
+        self._set_data(
+            key=_DEntities_Keys.ESystem, value=value, set_default_type=type(value)
+        )
+
+    @property
+    def ESystem_Features(self) -> Any:
+        """Get ESystem_Features entity.
+        ### Returns:
+        * Any - The ESystem_Features entity class.
+        """
+        return self._get_data(key=_DEntities_Keys.ESystem_Features)
+
+    @ESystem_Features.setter
+    def ESystem_Features(self, value: Any) -> None:
+        """Set ESystem_Features entity.
+        ### Arguments:
+        * value: Any - The ESystem_Features entity class.
+        """
+        self._set_data(
+            key=_DEntities_Keys.ESystem_Features,
+            value=value,
+            set_default_type=type(value),
+        )
+
+    @property
+    def EBody(self) -> Any:
+        """Get EBody entity.
+        ### Returns:
+        * Any - The EBody entity class.
+        """
+        return self._get_data(key=_DEntities_Keys.EBody)
+
+    @EBody.setter
+    def EBody(self, value: Any) -> None:
+        """Set EBody entity.
+        ### Arguments:
+        * value: Any - The EBody entity class.
+        """
+        self._set_data(
+            key=_DEntities_Keys.EBody, value=value, set_default_type=type(value)
+        )
+
+    @property
+    def EBody_Features(self) -> Any:
+        """Get EBody_Features entity.
+        ### Returns:
+        * Any - The EBody_Features entity class.
+        """
+        return self._get_data(key=_DEntities_Keys.EBody_Features)
+
+    @EBody_Features.setter
+    def EBody_Features(self, value: Any) -> None:
+        """Set EBody_Features entity.
+        ### Arguments:
+        * value: Any - The EBody_Features entity class.
+        """
+        self._set_data(
+            key=_DEntities_Keys.EBody_Features,
+            value=value,
+            set_default_type=type(value),
+        )
+
+    @property
+    def EBody_Genuses(self) -> Any:
+        """Get EBody_Genuses entity.
+        ### Returns:
+        * Any - The EBody_Genuses entity class.
+        """
+        return self._get_data(key=_DEntities_Keys.EBody_Genuses)
+
+    @EBody_Genuses.setter
+    def EBody_Genuses(self, value: Any) -> None:
+        """Set EBody_Genuses entity.
+        ### Arguments:
+        * value: Any - The EBody_Genuses entity class.
+        """
+        self._set_data(
+            key=_DEntities_Keys.EBody_Genuses,
+            value=value,
+            set_default_type=type(value),
+        )
+
+    @property
+    def EBody_Codexes(self) -> Any:
+        """Get EBody_Codexes entity.
+        ### Returns:
+        * Any - The EBody_Codexes entity class.
+        """
+        return self._get_data(key=_DEntities_Keys.EBody_Codexes)
+
+    @EBody_Codexes.setter
+    def EBody_Codexes(self, value: Any) -> None:
+        """Set EBody_Codexes entity.
+        ### Arguments:
+        * value: Any - The EBody_Codexes entity class.
+        """
+        self._set_data(
+            key=_DEntities_Keys.EBody_Codexes,
+            value=value,
+            set_default_type=type(value),
+        )
+
+    @property
+    def ESignal(self) -> Any:
+        """Get ESignal entity.
+        ### Returns:
+        * Any - The ESignal entity class.
+        """
+        return self._get_data(key=_DEntities_Keys.ESignal)
+
+    @ESignal.setter
+    def ESignal(self, value: Any) -> None:
+        """Set ESignal entity.
+        ### Arguments:
+        * value: Any - The ESignal entity class.
+        """
+        self._set_data(
+            key=_DEntities_Keys.ESignal, value=value, set_default_type=type(value)
+        )
+
+    @property
+    def EBody_Signals(self) -> Any:
+        """Get EBody_Signals entity.
+        ### Returns:
+        * Any - The EBody_Signals entity class.
+        """
+        return self._get_data(key=_DEntities_Keys.EBody_Signals)
+
+    @EBody_Signals.setter
+    def EBody_Signals(self, value: Any) -> None:
+        """Set EBody_Signals entity.
+        ### Arguments:
+        * value: Any - The EBody_Signals entity class.
+        """
+        self._set_data(
+            key=_DEntities_Keys.EBody_Signals,
+            value=value,
+            set_default_type=type(value),
+        )
+
+    @property
+    def EGenus(self) -> Any:
+        """Get EGenus entity.
+        ### Returns:
+        * Any - The EGenus entity class.
+        """
+        return self._get_data(key=_DEntities_Keys.EGenus)
+
+    @EGenus.setter
+    def EGenus(self, value: Any) -> None:
+        """Set EGenus entity.
+        ### Arguments:
+        * value: Any - The EGenus entity class.
+        """
+        self._set_data(
+            key=_DEntities_Keys.EGenus, value=value, set_default_type=type(value)
+        )
+
+    @property
+    def EGenus_Scan(self) -> Any:
+        """Get EGenus_Scan entity.
+        ### Returns:
+        * Any - The EGenus_Scan entity class.
+        """
+        return self._get_data(key=_DEntities_Keys.EGenus_Scan)
+
+    @EGenus_Scan.setter
+    def EGenus_Scan(self, value: Any) -> None:
+        """Set EGenus_Scan entity.
+        ### Arguments:
+        * value: Any - The EGenus_Scan entity class.
+        """
+        self._set_data(
+            key=_DEntities_Keys.EGenus_Scan, value=value, set_default_type=type(value)
+        )
+
+    @property
+    def ECodex(self) -> Any:
+        """Get ECodex entity.
+        ### Returns:
+        * Any - The ECodex entity class.
+        """
+        return self._get_data(key=_DEntities_Keys.ECodex)
+
+    @ECodex.setter
+    def ECodex(self, value: Any) -> None:
+        """Set ECodex entity.
+        ### Arguments:
+        * value: Any - The ECodex entity class.
+        """
+        self._set_data(
+            key=_DEntities_Keys.ECodex, value=value, set_default_type=type(value)
+        )
 
 
 class DatabaseManager(LoggingComponentMixin):
@@ -78,9 +311,36 @@ class DatabaseManager(LoggingComponentMixin):
         db_path = f"{app.plugin_dir}/data/disco2_database.db"
         self._set_data(key=_Keys.DB_PATH, value=db_path, set_default_type=str)
 
-        # self.connection = self._connect_to_database(db_path)
+        # Initialize entities container
+        self._set_data(
+            key=_Keys.ENTITIES, value=Disco2Entities(), set_default_type=Disco2Entities
+        )
 
-    def _create_database(self) -> None:
+        # Initialize database connection
+        self._set_data(
+            key=_Keys.DB, value=self.__create_database(), set_default_type=Database
+        )
+
+    @property
+    def entities(self) -> Disco2Entities:
+        """Get the entities container.
+
+        ### Returns:
+        * Disco2Entities - The entities container.
+        """
+        entities: Optional[Disco2Entities] = self._get_data(
+            key=_Keys.ENTITIES, default=None
+        )
+        if not entities:
+            raise Raise.error(
+                "Entities container is not set.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return entities
+
+    def __create_database(self) -> Database:
         """Establish a database connection.
 
         ### Arguments:
@@ -90,8 +350,64 @@ class DatabaseManager(LoggingComponentMixin):
         * DatabaseConnection - The established database connection.
         """
         # Implementation for establishing a database connection
+        db = Database()
 
-        # db=Database()
+        # Define entities
+        (
+            ESystem,
+            ESystem_Features,
+            EBody,
+            EBody_Features,
+            ESignal,
+            EBody_Signals,
+            EGenus_Scan,
+            EGenus,
+            EBody_Genuses,
+            ECodex,
+            EBody_Codexes,
+        ) = define_entities(db)
+
+        # Store entity classes in entities container
+        entities = self.entities
+        entities.ESystem = ESystem
+        entities.ESystem_Features = ESystem_Features
+        entities.EBody = EBody
+        entities.EBody_Features = EBody_Features
+        entities.ESignal = ESignal
+        entities.EBody_Signals = EBody_Signals
+        entities.EGenus = EGenus
+        entities.EGenus_Scan = EGenus_Scan
+        entities.EBody_Genuses = EBody_Genuses
+        entities.ECodex = ECodex
+        entities.EBody_Codexes = EBody_Codexes
+
+        # Bind database to SQLite
+        db.bind(provider="sqlite", filename=self.db_path, create_db=True)
+        return db
+
+    def __generate_mappings(self) -> None:
+        """Generate database mappings and create tables if needed."""
+        db: Database = self.db
+        # Define entities here using db.Entity subclasses
+
+        db.generate_mapping(create_tables=True)
+
+    @property
+    def db(self) -> Database:
+        """Get the database instance.
+
+        ### Returns:
+        * Database - The database instance.
+        """
+        db: Optional[Database] = self._get_data(key=_Keys.DB, default=None)
+        if not db:
+            raise Raise.error(
+                "Database instance is not set.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return db
 
     @property
     def db_path(self) -> str:
