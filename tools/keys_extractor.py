@@ -8,7 +8,6 @@ Created: 16.11.2025, 14:04:39
 Purpose: class for extracting keys from json read from STDIN.
 """
 
-import readline
 import sys
 import json
 from pathlib import Path
