@@ -55,7 +55,7 @@ def timestamp_formatter(ts: Union[int, str]) -> int:
 # #[Entity Definitions]########################################################
 
 
-def define_entities(db) -> Tuple:
+def define_entities_star_system(db) -> Tuple:
     """Define entity classes for the database.
 
     This function creates entity classes bound to the provided database

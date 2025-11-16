@@ -28,7 +28,7 @@ sys.modules["pony.orm"] = disco2.pony312.orm
 sys.modules["pony.orm.dbproviders"] = disco2.pony312.orm.dbproviders
 
 from disco2.pony312.orm import Database, db_session
-from disco2.models import define_entities, timestamp_formatter
+from disco2.models import define_entities_star_system, timestamp_formatter
 from disco2.jsktoolbox.edmctool.ed_keys import EDKeys
 
 
@@ -39,7 +39,7 @@ class TestDatabaseModels(unittest.TestCase):
     def setUpClass(cls):
         """Set up test database."""
         cls.db = Database()
-        cls.entities = define_entities(cls.db)
+        cls.entities = define_entities_star_system(cls.db)
         (
             cls.TSystem,
             cls.TSystemFeatures,

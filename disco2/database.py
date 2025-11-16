@@ -41,7 +41,7 @@ import disco2.pony312.orm.dbproviders
 sys.modules["pony.orm"] = disco2.pony312.orm
 sys.modules["pony.orm.dbproviders"] = disco2.pony312.orm.dbproviders
 
-from disco2.models import define_entities
+from disco2.models import define_entities_star_system
 
 from disco2.pony312.orm.core import (
     Database,
@@ -295,7 +295,7 @@ class Disco2Entities(BData):
         )
 
 
-class DatabaseManager(LoggingComponentMixin):
+class DbManagerStarSystem(LoggingComponentMixin):
     """Database manager for initializing the database."""
 
     def __init__(self, app: "App") -> None:
@@ -308,7 +308,7 @@ class DatabaseManager(LoggingComponentMixin):
         # Attach logger
         self.attach_logger(server=app.logging_server, name=self._c_name)
 
-        db_path = f"{app.plugin_dir}/data/disco2_database.db"
+        db_path = f"{app.plugin_dir}/data/disco2_star_system.db"
         self._set_data(key=_Keys.DB_PATH, value=db_path, set_default_type=str)
 
         # Initialize entities container
@@ -320,6 +320,9 @@ class DatabaseManager(LoggingComponentMixin):
         self._set_data(
             key=_Keys.DB, value=self.__create_database(), set_default_type=Database
         )
+
+        # Generate mappings and create tables if needed
+        self.__generate_mappings()
 
     @property
     def entities(self) -> Disco2Entities:
@@ -365,7 +368,7 @@ class DatabaseManager(LoggingComponentMixin):
             EBody_Genuses,
             ECodex,
             EBody_Codexes,
-        ) = define_entities(db)
+        ) = define_entities_star_system(db)
 
         # Store entity classes in entities container
         entities = self.entities

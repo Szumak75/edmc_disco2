@@ -28,13 +28,13 @@ sys.modules["pony.orm"] = disco2.pony312.orm
 sys.modules["pony.orm.dbproviders"] = disco2.pony312.orm.dbproviders
 
 from disco2.pony312.orm import Database, db_session, select
-from disco2.models import define_entities
+from disco2.models import define_entities_star_system
 
 # Initialize database
 db = Database()
 
 # Define entities
-TStarSystem, TStarSystemFeature, TBody = define_entities(db)
+TStarSystem, TStarSystemFeature, TBody = define_entities_star_system(db)
 
 # Bind to in-memory SQLite database for testing
 db.bind(provider="sqlite", filename=":memory:", create_db=True)
