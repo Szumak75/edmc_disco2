@@ -31,7 +31,7 @@ sys.modules["pony.orm"] = disco2.pony312.orm
 sys.modules["pony.orm.dbproviders"] = disco2.pony312.orm.dbproviders
 
 from disco2.pony312.orm.core import PrimaryKey, Required, Set, Optional as OptionalField
-from disco2.jsktoolbox.edmctool.ed_keys import EDKeys
+from disco2.keys import EDKeys, EDEventNames, EDScanOrganicTypes
 
 # #[Helper Functions]#########################################################
 
@@ -79,13 +79,15 @@ def define_entities(db) -> Tuple:
 
         systemaddress = PrimaryKey(int, size=64)
         name = Required(str)
+        star_class = Required(str, default="")
         # Coordinates (x, y, z) - optional
         pos_x = OptionalField(float)
         pos_y = OptionalField(float)
         pos_z = OptionalField(float)
-        bodycount = OptionalField(int, default=0)
-        nonbodycount = OptionalField(int, default=0)
+        bodycount = OptionalField(int)
+        nonbodycount = OptionalField(int)
         timestamp = Required(int, default=0)
+        create_timestamp = Required(int)
 
         features = OptionalField("TSystemFeatures")
         bodies = Set("TBody")
@@ -610,7 +612,7 @@ def define_entities(db) -> Tuple:
                         )
                         updated = True
 
-            elif event.get(EDKeys.EVENT) == EDKeys.SCAN_ORGANIC:
+            elif event.get(EDKeys.EVENT) == EDEventNames.SCAN_ORGANIC:
                 genus_name = event[EDKeys.GENUS]
                 genus_loc = event[EDKeys.GENUS_LOCALISED]
 
@@ -648,11 +650,11 @@ def define_entities(db) -> Tuple:
                             )
 
                         if not scan.done:
-                            if event[EDKeys.SCAN_TYPE] == EDKeys.LOG:
+                            if event[EDKeys.SCAN_TYPE] == EDScanOrganicTypes.LOG:
                                 scan.count = 1
-                            elif event[EDKeys.SCAN_TYPE] == EDKeys.SAMPLE:
+                            elif event[EDKeys.SCAN_TYPE] == EDScanOrganicTypes.SAMPLE:
                                 scan.count = cast(int, scan.count) + 1
-                            elif event[EDKeys.SCAN_TYPE] == EDKeys.ANALYSE:
+                            elif event[EDKeys.SCAN_TYPE] == EDScanOrganicTypes.ANALYSE:
                                 scan.done = True
 
                             updated = True
@@ -712,7 +714,7 @@ def define_entities(db) -> Tuple:
             """
             updated = False
 
-            if event.get(EDKeys.EVENT) == EDKeys.CODEX_ENTRY:
+            if event.get(EDKeys.EVENT) == EDEventNames.CODEX_ENTRY:
                 name = event[EDKeys.NAME]
                 name_loc = event[EDKeys.NAME_LOCALISED]
                 exists = False

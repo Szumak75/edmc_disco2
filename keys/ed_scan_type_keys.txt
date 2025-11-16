@@ -1,0 +1,4 @@
+    AUTO_SCAN: str = "AutoScan"
+    BASIC: str = "Basic"
+    DETAILED: str = "Detailed"
+    NAV_BEACON_DETAIL: str = "NavBeaconDetail"

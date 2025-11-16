@@ -53,6 +53,14 @@ class KeysExtractor:
         self.cli_parser.configure_option(
             "e", "events", 'Extract only "event" keys from JSON input.'
         )
+        self.cli_parser.configure_option(
+            "s", "scan-type", 'Extract only "scanType" keys from JSON input.'
+        )
+        self.cli_parser.configure_option(
+            "o",
+            "scan-organic",
+            'Extract only "scanType" keys from JSON input for organic scans.',
+        )
 
     def run(self) -> None:
         """Execute the key extraction process based on command line arguments.
@@ -73,6 +81,15 @@ class KeysExtractor:
         if self.cli_parser.has_option("events"):
             self.extract_events()
             self.dump()
+        # scan-type option
+        elif self.cli_parser.has_option("scan-type"):
+            self.extract_scan_type()
+            self.dump()
+        # scan-organic option
+        elif self.cli_parser.has_option("scan-organic"):
+            self.extract_scan_type_organic()
+            self.dump()
+        # all option
         elif self.cli_parser.has_option("all"):
             self.extract_all_keys()
             self.dump()
@@ -192,7 +209,64 @@ class KeysExtractor:
 
                 for key in ["event"]:
                     value = json_data.get(key, None)
-                    self.keys_dict[value] = 1
+                    if value is not None:
+                        self.keys_dict[value] = 1
+
+        except json.JSONDecodeError:
+            print("Error: Invalid JSON input.", file=sys.stderr)
+        except Exception as e:
+            print(f"Error: {e}", file=sys.stderr)
+
+    def extract_scan_type(self) -> None:
+        """Extract scan type values from JSON input stream.
+
+        Processes each line of JSON data from standard input and extracts
+        the values of "scanType" keys. This is useful for extracting unique
+        scan type names from JSON log streams.
+
+        The extracted scan type values are stored as keys in the internal
+        dictionary for later formatting and output.
+
+        ### Raises:
+        * json.JSONDecodeError: When input contains invalid JSON data.
+        * Exception: For other processing errors during scan type extraction.
+        """
+        try:
+            for input_data in sys.stdin:
+                json_data = json.loads(input_data)
+
+                if json_data.get("event") == "Scan":
+                    value = json_data.get("ScanType", None)
+                    if value is not None:
+                        self.keys_dict[value] = 1
+
+        except json.JSONDecodeError:
+            print("Error: Invalid JSON input.", file=sys.stderr)
+        except Exception as e:
+            print(f"Error: {e}", file=sys.stderr)
+
+    def extract_scan_type_organic(self) -> None:
+        """Extract scan type values from JSON input stream.
+
+        Processes each line of JSON data from standard input and extracts
+        the values of "scanType" keys. This is useful for extracting unique
+        scan type names from JSON log streams.
+
+        The extracted scan type values are stored as keys in the internal
+        dictionary for later formatting and output.
+
+        ### Raises:
+        * json.JSONDecodeError: When input contains invalid JSON data.
+        * Exception: For other processing errors during scan type extraction.
+        """
+        try:
+            for input_data in sys.stdin:
+                json_data = json.loads(input_data)
+
+                if json_data.get("event") == "ScanOrganic":
+                    value = json_data.get("ScanType", None)
+                    if value is not None:
+                        self.keys_dict[value] = 1
 
         except json.JSONDecodeError:
             print("Error: Invalid JSON input.", file=sys.stderr)

@@ -1067,6 +1067,23 @@ class EDEventNames(object, metaclass=ReadOnlyClass):
     WING_LEAVE: str = "WingLeave"
 
 
+class EDScanTypes(object, metaclass=ReadOnlyClass):
+    """ED standard scan types definitions."""
+
+    AUTO_SCAN: str = "AutoScan"
+    BASIC: str = "Basic"
+    DETAILED: str = "Detailed"
+    NAV_BEACON_DETAIL: str = "NavBeaconDetail"
+
+
+class EDScanOrganicTypes(object, metaclass=ReadOnlyClass):
+    """ED standard scan organic types definitions."""
+
+    ANALYSE: str = "Analyse"
+    LOG: str = "Log"
+    SAMPLE: str = "Sample"
+
+
 class EDMCEventFilter(object, metaclass=ReadOnlyClass):
     """EDMC unwanted events filter definitions."""
 
