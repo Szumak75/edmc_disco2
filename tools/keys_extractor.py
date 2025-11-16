@@ -117,7 +117,7 @@ class KeysExtractor:
                 else:
                     result += char
 
-        return f'{result.upper()}: str = "{key}"'
+        return f'    {result.upper()}: str = "{key}"'
 
     def extract_all_keys(self) -> None:
         """Extract all keys from JSON input and print their values."""
