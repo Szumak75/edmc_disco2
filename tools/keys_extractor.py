@@ -18,7 +18,8 @@ project_root = Path(__file__).parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
-from disco2.jsktoolbox.configtool import Config
+
+from disco2.jsktoolbox.systemtool import CommandLineParser
 
 
 class KeysExtractor:
@@ -41,9 +42,34 @@ class KeysExtractor:
         """Initialize with a list of keys to extract."""
         self.keys_dict = {}
 
+        # Initialize command line parser
+        self.cli_parser = CommandLineParser()
+        self.cli_parser.configure_option("h", "help", "Show help message and exit.")
+        self.cli_parser.configure_option(
+            "a", "all", "Extract all keys from JSON input."
+        )
+        self.cli_parser.configure_option(
+            "e", "events", 'Extract only "event" keys from JSON input.'
+        )
+
     def run(self) -> None:
         """Run the key extraction process."""
-        self.extract_all_keys()
+        # parse cli arguments
+        self.cli_parser.parse()
+        # help option
+        if self.cli_parser.get_option("help"):
+            self.cli_parser.help()
+            sys.exit(0)
+        # events option
+        if self.cli_parser.has_option("events"):
+            self.extract_events()
+            self.dump()
+        elif self.cli_parser.has_option("all"):
+            self.extract_all_keys()
+            self.dump()
+        else:
+            self.cli_parser.help()
+            sys.exit(1)
 
     def dump(self) -> None:
         """Dump all extracted keys."""
@@ -98,7 +124,6 @@ class KeysExtractor:
         try:
             for input_data in sys.stdin:
                 json_data = json.loads(input_data)
-                # print(json_data)
 
                 for key, value in json_data.items():
                     self.keys_dict[key] = 1
@@ -128,7 +153,7 @@ class KeysExtractor:
 
                 for key in ["event"]:
                     value = json_data.get(key, None)
-                    print(f"{key}: {value}")
+                    self.keys_dict[value] = 1
 
         except json.JSONDecodeError:
             print("Error: Invalid JSON input.", file=sys.stderr)
