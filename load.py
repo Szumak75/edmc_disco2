@@ -19,7 +19,7 @@ from disco2.core import Disco2
 from disco2.jsktoolbox.raisetool import Raise
 import myNotebook as nb
 
-from disco2.keys import EDMCKeys
+from disco2.keys import EDMCEventFilter
 from disco2.jsktoolbox.tktool.widgets import CreateToolTip
 
 
@@ -198,7 +198,7 @@ def journal_entry(
             currentframe=currentframe(),
         )
     # Event Filter
-    if entry.get("event") in EDMCKeys.unwanted_event_filter:
+    if entry.get("event") in EDMCEventFilter.unwanted_event_filter:
         return None
 
     # Dispatch journal entry to Disco2
