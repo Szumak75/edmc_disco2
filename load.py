@@ -19,6 +19,7 @@ from disco2.core import Disco2
 from disco2.jsktoolbox.raisetool import Raise
 import myNotebook as nb
 
+from disco2.keys import EDMCKeys
 from disco2.jsktoolbox.tktool.widgets import CreateToolTip
 
 
@@ -197,61 +198,7 @@ def journal_entry(
             currentframe=currentframe(),
         )
     # Event Filter
-    unwanted_event_filter: Dict[str, bool] = {
-        "Docked": True,
-        "DockingDenied": True,
-        "DockingGranted": True,
-        "DockingRequested": True,
-        "Fileheader": True,
-        "LoadGame": True,
-        "MissionAbandoned": True,
-        "MissionAccepted": True,
-        "MissionCompleted": True,
-        "MissionFailed": True,
-        "MissionRedirected": True,
-        "Missions": True,
-        "ModuleBuy": True,
-        "ModuleBuyRemote": True,
-        "ModuleRetrieve": True,
-        "ModuleRetrieveRemote": True,
-        "ModuleSell": True,
-        "ModuleSellRemote": True,
-        "ModuleStore": True,
-        "ModuleStoreRemote": True,
-        "ModuleSwap": True,
-        "ModuleSwapRemote": True,
-        "Music": True,
-        "NpcCrewPaidWage": True,
-        "OutfittingBuy": True,
-        "OutfittingModify": True,
-        "OutfittingRepair": True,
-        "OutfittingSell": True,
-        "ReceiveText": True,
-        "ReservoirReplenished": True,
-        "SendText": True,
-        "ShipLocker": True,
-        "ShipLockerBuy": True,
-        "ShipLockerBuyRemote": True,
-        "ShipLockerRetrieve": True,
-        "ShipLockerRetrieveRemote": True,
-        "ShipLockerSell": True,
-        "ShipLockerSellRemote": True,
-        "ShipLockerStore": True,
-        "ShipLockerStoreRemote": True,
-        "ShipLockerSwap": True,
-        "ShipLockerSwapRemote": True,
-        "ShipLockerTransfer": True,
-        "ShipLockerTransferRemote": True,
-        "ShipyardBuy": True,
-        "ShipyardNew": True,
-        "ShipyardSell": True,
-        "ShipyardSwap": True,
-        "ShipyardTransfer": True,
-        "Statistics": True,
-        "RefuelAll": True,
-        "Undocked": True,
-    }
-    if entry.get("event") in unwanted_event_filter:
+    if entry.get("event") in EDMCKeys.unwanted_event_filter:
         return None
 
     # Dispatch journal entry to Disco2

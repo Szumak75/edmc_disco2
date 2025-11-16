@@ -79,11 +79,12 @@ def define_entities(db) -> Tuple:
 
         systemaddress = PrimaryKey(int, size=64)
         name = Required(str)
-        pos_x = Required(float)
-        pos_y = Required(float)
-        pos_z = Required(float)
-        bodycount = Required(int, default=0)
-        nonbodycount = Required(int, default=0)
+        # Coordinates (x, y, z) - optional
+        pos_x = OptionalField(float)
+        pos_y = OptionalField(float)
+        pos_z = OptionalField(float)
+        bodycount = OptionalField(int, default=0)
+        nonbodycount = OptionalField(int, default=0)
         timestamp = Required(int, default=0)
 
         features = OptionalField("TSystemFeatures")
@@ -158,21 +159,25 @@ def define_entities(db) -> Tuple:
             )
 
         @property
-        def star_pos(self) -> List[float]:
+        def star_pos(self) -> Optional[List[float]]:
             """Get star position as list.
 
             ### Returns:
             * List[float] - [x, y, z] coordinates.
             """
+            if self.pos_x is None or self.pos_y is None or self.pos_z is None:
+                return None
             return cast(List[float], [self.pos_x, self.pos_y, self.pos_z])
 
         @property
-        def total_bodies(self) -> int:
+        def total_bodies(self) -> Optional[int]:
             """Get total count of all bodies (regular + non-body).
 
             ### Returns:
             * int - Total body count.
             """
+            if self.bodycount is None or self.nonbodycount is None:
+                return None
             return cast(int, self.bodycount) + cast(int, self.nonbodycount)
 
         @property
@@ -199,6 +204,8 @@ def define_entities(db) -> Tuple:
             ### Returns:
             * str - Progress formatted as "scanned/total".
             """
+            if self.bodycount is None:
+                return f"??/??"
             return f"{self.scanned_body_count}/{self.bodycount}"
 
     class TSystemFeatures(db.Entity):
