@@ -33,6 +33,8 @@
         "Landable",
         "LOADOUT",
         "Localised",
+        "logbackupcount",
+        "logmaxfilesize",
         "MAGLOCKS",
         "massem",
         "Motherlode",
