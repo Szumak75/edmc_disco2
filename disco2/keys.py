@@ -4,7 +4,7 @@ keys.py
 Author : Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 16.11.2025, 02:42:38
 
-Purpose:
+Purpose: ED standard keys definitions.
 """
 
 from typing import Dict

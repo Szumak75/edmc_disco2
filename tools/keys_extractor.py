@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-keys_extractor.py
-Author : Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
-Created: 16.11.2025, 14:04:39
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: 2025-11-16
 
-Purpose: class for extracting keys from json read from STDIN.
+Purpose: Tool for extracting and formatting keys from JSON data streams.
+
+This script processes JSON data from standard input and extracts all keys
+from the JSON structure (including nested objects and arrays). The extracted
+keys are formatted according to Python constant naming conventions and
+output as constant declarations suitable for use in key classes.
 """
 
 import sys
@@ -22,23 +26,22 @@ from disco2.jsktoolbox.systemtool import CommandLineParser
 
 
 class KeysExtractor:
-    """Class for extracting keys from JSON input.
+    """JSON key extraction and formatting utility.
 
-    This class reads JSON data from standard input and extracts specified
-    keys, outputting their values.
+    This class processes JSON data from standard input, extracts all unique keys
+    from the JSON structure (including nested objects and arrays), and formats
+    them as Python constant declarations suitable for key classes.
 
-    ### Usage:
-    ```python
-    extractor = KeysExtractor(keys=["key1", "key2"])
-    extractor.extract_and_print()
-    ```
+    The tool supports two extraction modes:
+    - All keys: Extracts every key found in the JSON structure
+    - Events only: Extracts only the values of "event" keys
 
-    ### Methods:
-    - `extract_and_print()`: Reads JSON from stdin, extracts keys, and prints values.
+    Extracted keys are formatted using camelCase to snake_case conversion rules
+    and output as uppercase constant declarations.
     """
 
     def __init__(self) -> None:
-        """Initialize with a list of keys to extract."""
+        """Initialize the keys extractor with command line parser and storage."""
         self.keys_dict = {}
 
         # Initialize command line parser
@@ -52,7 +55,14 @@ class KeysExtractor:
         )
 
     def run(self) -> None:
-        """Run the key extraction process."""
+        """Execute the key extraction process based on command line arguments.
+
+        Parses command line options and executes the appropriate extraction mode:
+        - Help: Shows usage information and exits
+        - Events: Extracts only event values from JSON
+        - All: Extracts all keys from JSON structure
+        - Default: Shows help if no valid option provided
+        """
         # parse cli arguments
         self.cli_parser.parse()
         # help option
@@ -71,7 +81,11 @@ class KeysExtractor:
             sys.exit(1)
 
     def dump(self) -> None:
-        """Dump all extracted keys."""
+        """Output all extracted keys as formatted constant declarations.
+
+        Sorts the extracted keys alphabetically and prints each one
+        formatted as a Python constant declaration using the format_key method.
+        """
         for key in sorted(self.keys_dict.keys()):
             print(self.format_key(key))
 
@@ -119,7 +133,21 @@ class KeysExtractor:
         return f'    {result.upper()}: str = "{key}"'
 
     def extract_all_keys(self) -> None:
-        """Extract all keys from JSON input and print their values."""
+        """Extract all unique keys from JSON input stream.
+
+        Processes each line of JSON data from standard input and recursively
+        extracts all keys from the JSON structure, including:
+        - Top-level object keys
+        - Nested object keys (up to 2 levels deep)
+        - Keys from objects within arrays
+
+        All extracted keys are stored in the internal keys dictionary for
+        later formatting and output.
+
+        ### Raises:
+        * json.JSONDecodeError: When input contains invalid JSON data.
+        * Exception: For other processing errors during key extraction.
+        """
         try:
             for input_data in sys.stdin:
                 json_data = json.loads(input_data)
@@ -144,7 +172,19 @@ class KeysExtractor:
             print(f"Error: {e}", file=sys.stderr)
 
     def extract_events(self) -> None:
-        """Extract specified keys from JSON input and print their values."""
+        """Extract event values from JSON input stream.
+
+        Processes each line of JSON data from standard input and extracts
+        the values of "event" keys. This is useful for extracting unique
+        event type names from JSON log streams.
+
+        The extracted event values are stored as keys in the internal
+        dictionary for later formatting and output.
+
+        ### Raises:
+        * json.JSONDecodeError: When input contains invalid JSON data.
+        * Exception: For other processing errors during event extraction.
+        """
         try:
             for input_data in sys.stdin:
                 json_data = json.loads(input_data)
