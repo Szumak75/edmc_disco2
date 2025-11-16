@@ -248,6 +248,7 @@ def journal_entry(
         "ShipyardSwap": True,
         "ShipyardTransfer": True,
         "Statistics": True,
+        "RefuelAll": True,
         "Undocked": True,
     }
     if entry.get("event") in unwanted_event_filter:
