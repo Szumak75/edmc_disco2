@@ -64,6 +64,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
     DB_PATH: str = "__database_path__"
     DB: str = "__database__"
     DB_QUEUE: str = "__database_queue__"
+    DB_MANAGER_STAR_SYSTEM: str = "__database_manager_star_system__"
     ENTITIES: str = "__database_entities__"
 
 
@@ -459,6 +460,13 @@ class DbProcessor(ThBaseObject, LoggingComponentMixin):
             set_default_type=Queue,
         )
 
+        # Initialize database manager
+        self._set_data(
+            key=_Keys.DB_MANAGER_STAR_SYSTEM,
+            value=DbManagerStarSystem(app=app),
+            set_default_type=DbManagerStarSystem,
+        )
+
     def start(self) -> None:
         """Start the database processor thread."""
         if self._thread and self._thread.is_alive():
@@ -544,6 +552,25 @@ class DbProcessor(ThBaseObject, LoggingComponentMixin):
             key=_Keys.DB_QUEUE,
             value=value,
         )
+
+    @property
+    def __dbm_star_system(self) -> DbManagerStarSystem:
+        """Get database manager for star system.
+
+        ### Returns:
+        * DbManagerStarSystem - The database manager instance.
+        """
+        db_manager: Optional[DbManagerStarSystem] = self._get_data(
+            key=_Keys.DB_MANAGER_STAR_SYSTEM
+        )
+        if not db_manager:
+            raise Raise.error(
+                "Database manager is not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return db_manager
 
 
 # #[EOF]#######################################################################
