@@ -115,7 +115,7 @@ def define_entities_star_system(db) -> Tuple:
         bodycount = OptionalField(int, nullable=True)
         nonbodycount = OptionalField(int, nullable=True)
         timestamp = Required(int, default=0)
-        create_timestamp = Required(int)
+        create_timestamp = Required(int, default=lambda: int(time.time()))
 
         features = OptionalField("TSystemFeatures")
         bodies = Set("TBody")

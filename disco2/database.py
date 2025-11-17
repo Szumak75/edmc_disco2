@@ -51,7 +51,7 @@ from disco2.pony312.orm.core import (
     db_session,
     select,
     avg,
-    sql_debug,
+    sql_debug, 
 )
 
 if TYPE_CHECKING:

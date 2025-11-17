@@ -1091,6 +1091,16 @@ class EDScanOrganicTypes(object, metaclass=ReadOnlyClass):
 class EDMCEventFilter(object, metaclass=ReadOnlyClass):
     """EDMC unwanted events filter definitions."""
 
+    # Jump & Scan Event Filter
+    jump_and_scan_event_filter: Dict[str, bool] = {
+        EDEventNames.FSD_TARGET: True,
+        EDEventNames.FSD_JUMP: True,
+        EDEventNames.DISCOVERY_SCAN: True,
+        EDEventNames.SCAN: True,
+        EDEventNames.SCAN_BARY_CENTRE: True,
+        EDEventNames.FSS_DISCOVERY_SCAN: True,
+    }
+
     # Unwanted Event Filter
     unwanted_event_filter: Dict[str, bool] = {
         EDEventNames.DOCKED: True,
@@ -1129,6 +1139,7 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.SHIPYARD_TRANSFER: True,
         EDEventNames.STATISTICS: True,
         EDEventNames.UNDOCKED: True,
+        EDEventNames.SHUTDOWN: True,
     }
 
 
