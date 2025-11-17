@@ -94,6 +94,15 @@ class JournalImporter(LoggingComponentMixin):
                 self.logger.message_info = f"FSD Discovery Scan: SystemName={system_name}, SystemAddress={system_address}, Timestamp={timestamp}"
                 # Here you would insert or update the body in the database
                 self.db_manager.star_system_event_update(entry)
+            # Scan
+            elif entry.get(EDKeys.EVENT) == EDEventNames.SCAN:
+                body_name = entry.get(EDKeys.BODY_NAME, "Unknown")
+                system_address = entry.get(EDKeys.SYSTEM_ADDRESS, 0)
+                timestamp = entry.get(EDKeys.TIMESTAMP, "")
+                self.logger.message_info = f"Scan: BodyName={body_name}, SystemAddress={system_address}, Timestamp={timestamp}"
+                # Here you would insert or update the body in the database
+                self.db_manager.star_system_event_update(entry)
+            # ScanBarycentre
 
 
 if __name__ == "__main__":

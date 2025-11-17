@@ -90,6 +90,11 @@ class _DEntities_Keys(object, metaclass=ReadOnlyClass):
     EGenus: str = "EGenus"
     EGenus_Scan: str = "EGenus_Scan"
     ECodex: str = "ECodex"
+    EBody_Parents: str = "EBody_Parents"
+    EBody_Atmosphere_Composition: str = "EBody_Atmosphere_Composition"
+    EBody_Rings: str = "EBody_Rings"
+    EBody_Materials: str = "EBody_Materials"
+    EBody_Composition: str = "EBody_Composition"
 
 
 class Disco2Entities(BData):
@@ -347,6 +352,116 @@ class Disco2Entities(BData):
             key=_DEntities_Keys.ECodex, value=value, set_default_type=type(value)
         )
 
+    @property
+    def EBody_Parents(self) -> Any:
+        """Get EBody_Parents entity.
+
+        ### Returns:
+        Any - The EBody_Parents entity class.
+        """
+        return self._get_data(key=_DEntities_Keys.EBody_Parents)
+
+    @EBody_Parents.setter
+    def EBody_Parents(self, value: Any) -> None:
+        """Set EBody_Parents entity.
+
+        ### Arguments:
+        * value: Any - The EBody_Parents entity class.
+        """
+        self._set_data(
+            key=_DEntities_Keys.EBody_Parents,
+            value=value,
+            set_default_type=type(value),
+        )
+
+    @property
+    def EBody_Atmosphere_Composition(self) -> Any:
+        """Get EBody_Atmosphere_Composition entity.
+
+        ### Returns:
+        Any - The EBody_Atmosphere_Composition entity class.
+        """
+        return self._get_data(key=_DEntities_Keys.EBody_Atmosphere_Composition)
+
+    @EBody_Atmosphere_Composition.setter
+    def EBody_Atmosphere_Composition(self, value: Any) -> None:
+        """Set EBody_Atmosphere_Composition entity.
+
+        ### Arguments:
+        * value: Any - The EBody_Atmosphere_Composition entity class.
+        """
+        self._set_data(
+            key=_DEntities_Keys.EBody_Atmosphere_Composition,
+            value=value,
+            set_default_type=type(value),
+        )
+
+    @property
+    def EBody_Rings(self) -> Any:
+        """Get EBody_Rings entity.
+
+        ### Returns:
+        Any - The EBody_Rings entity class.
+        """
+        return self._get_data(key=_DEntities_Keys.EBody_Rings)
+
+    @EBody_Rings.setter
+    def EBody_Rings(self, value: Any) -> None:
+        """Set EBody_Rings entity.
+
+        ### Arguments:
+        * value: Any - The EBody_Rings entity class.
+        """
+        self._set_data(
+            key=_DEntities_Keys.EBody_Rings,
+            value=value,
+            set_default_type=type(value),
+        )
+
+    @property
+    def EBody_Materials(self) -> Any:
+        """Get EBody_Materials entity.
+
+        ### Returns:
+        Any - The EBody_Materials entity class.
+        """
+        return self._get_data(key=_DEntities_Keys.EBody_Materials)
+
+    @EBody_Materials.setter
+    def EBody_Materials(self, value: Any) -> None:
+        """Set EBody_Materials entity.
+
+        ### Arguments:
+        * value: Any - The EBody_Materials entity class.
+        """
+        self._set_data(
+            key=_DEntities_Keys.EBody_Materials,
+            value=value,
+            set_default_type=type(value),
+        )
+
+    @property
+    def EBody_Composition(self) -> Any:
+        """Get EBody_Composition entity.
+
+        ### Returns:
+        Any - The EBody_Composition entity class.
+        """
+        return self._get_data(key=_DEntities_Keys.EBody_Composition)
+
+    @EBody_Composition.setter
+    def EBody_Composition(self, value: Any) -> None:
+        """Set EBody_Composition entity.
+
+        ### Arguments:
+        * value: Any - The EBody_Composition entity class.
+        """
+        self._set_data(
+            key=_DEntities_Keys.EBody_Composition,
+            value=value,
+            set_default_type=type(value),
+        )
+
 
 class DbManagerStarSystem(LoggingComponentMixin):
     """Database manager for initializing the database."""
@@ -425,6 +540,11 @@ class DbManagerStarSystem(LoggingComponentMixin):
             EBody_Genuses,
             ECodex,
             EBody_Codexes,
+            EBody_Rings,
+            EBody_Materials,
+            EBody_Parents,
+            EBody_Composition,
+            EBody_Atmosphere_Composition,
         ) = define_entities_star_system(db)
 
         # Store entity classes in entities container
@@ -441,6 +561,11 @@ class DbManagerStarSystem(LoggingComponentMixin):
         entities.EBody_Genuses = EBody_Genuses
         entities.ECodex = ECodex
         entities.EBody_Codexes = EBody_Codexes
+        entities.EBody_Rings = EBody_Rings
+        entities.EBody_Materials = EBody_Materials
+        entities.EBody_Parents = EBody_Parents
+        entities.EBody_Composition = EBody_Composition
+        entities.EBody_Atmosphere_Composition = EBody_Atmosphere_Composition
 
         # Bind database to SQLite
         db.bind(provider="sqlite", filename=self.db_path, create_db=True)
