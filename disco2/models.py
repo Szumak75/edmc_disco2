@@ -115,52 +115,12 @@ def define_entities_star_system(db) -> Tuple:
         bodycount = OptionalField(int, nullable=True)
         nonbodycount = OptionalField(int, nullable=True)
         timestamp = Required(int, default=0)
-        create_timestamp = Required(int, default=lambda: int(time.time()))
+        create_timestamp = Required(int)
 
+        # Relationships One-To-One
         features = OptionalField("TSystemFeatures")
+        # Relationships One-To-Many
         bodies = Set("TBody")
-
-        def update_from_event(self, event: Dict) -> bool:
-            """Update system attributes from journal event data.
-
-            ### Arguments:
-            * event: Dict - Event data from Elite Dangerous journal.
-
-            ### Returns:
-            * bool - True if update was successful, False otherwise.
-            """
-            updated = False
-            try:
-                if EDKeys.SYSTEM_ADDRESS in event:
-                    self.systemaddress = int(event[EDKeys.SYSTEM_ADDRESS])
-                    updated = True
-
-                if EDKeys.STAR_SYSTEM in event:
-                    self.name = str(event[EDKeys.STAR_SYSTEM])
-                    updated = True
-
-                if EDKeys.TIMESTAMP in event:
-                    self.timestamp = timestamp_formatter(event[EDKeys.TIMESTAMP])
-                    updated = True
-
-                if EDKeys.STAR_POS in event:
-                    star_pos = event[EDKeys.STAR_POS]
-                    self.pos_x = float(star_pos[0])
-                    self.pos_y = float(star_pos[1])
-                    self.pos_z = float(star_pos[2])
-                    updated = True
-
-                if EDKeys.BODY_COUNT in event:
-                    self.bodycount = int(event[EDKeys.BODY_COUNT])
-                    updated = True
-
-                if EDKeys.NON_BODY_COUNT in event:
-                    self.nonbodycount = int(event[EDKeys.NON_BODY_COUNT])
-                    updated = True
-
-                return updated
-            except (ValueError, TypeError, KeyError, IndexError):
-                return False
 
         def get_body(self, body_id: int) -> Optional["TBody"]:
             """Get body by BodyID.
@@ -250,10 +210,11 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "system_features"
 
-        id = PrimaryKey(int, auto=True)
+        # id = PrimaryKey(int, auto=True)
         system = Required(TSystem)
         allegiance = OptionalField(str, default="")
         security = OptionalField(str, default="")
+        security_localised = OptionalField(str, default="")
         population = Required(int, default=0)
 
         def update_from_event(self, event: Dict) -> None:
@@ -267,10 +228,15 @@ def define_entities_star_system(db) -> Tuple:
                 if new_val != self.allegiance:
                     self.allegiance = new_val
 
-            if EDKeys.SYSTEM_SECURITY_LOCALISED in event:
-                new_val = event[EDKeys.SYSTEM_SECURITY_LOCALISED]
+            if EDKeys.SYSTEM_SECURITY in event:
+                new_val = event[EDKeys.SYSTEM_SECURITY]
                 if new_val != self.security:
                     self.security = new_val
+
+            if EDKeys.SYSTEM_SECURITY_LOCALISED in event:
+                new_val = event[EDKeys.SYSTEM_SECURITY_LOCALISED]
+                if new_val != self.security_localised:
+                    self.security_localised = new_val
 
             if EDKeys.POPULATION in event:
                 new_val = int(event[EDKeys.POPULATION])
@@ -284,9 +250,9 @@ def define_entities_star_system(db) -> Tuple:
             str - Formatted string representation.
             """
             return (
-                f"TSystemFeatures(id={self.id}, "
-                f"allegiance='{self.allegiance}', "
+                f"TSystemFeatures(allegiance='{self.allegiance}', "
                 f"security='{self.security}', "
+                f"security_localised='{self.security_localised}', "
                 f"population={self.population})"
             )
 
@@ -304,12 +270,14 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "bodies"
 
-        id = PrimaryKey(int, auto=True)
+        # id = PrimaryKey(int, auto=True)
+        # Relationships Many-To-One
         system = Required(TSystem)
         name = Required(str)
         bodyid = Required(int, index=True)
         parentid = Required(int, default=0, index=True)
 
+        # Relationships One-To-One
         features = OptionalField("TBodyFeatures")
         signals = OptionalField("TBodySignals")
         genuses = OptionalField("TBodyGenuses")
@@ -341,7 +309,7 @@ def define_entities_star_system(db) -> Tuple:
             ### Returns:
             str - Formatted string representation.
             """
-            return f"TBody(id={self.id}, name='{self.name}', bodyid={self.bodyid})"
+            return f"TBody(name='{self.name}', bodyid={self.bodyid})"
 
     class TBodyFeatures(db.Entity):
         """Detailed physical and orbital characteristics of celestial bodies.
@@ -357,7 +325,8 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "body_features"
 
-        id = PrimaryKey(int, auto=True)
+        # id = PrimaryKey(int, auto=True)
+        # Relationships Many-To-One
         body = Required(TBody)
 
         absolutemagnitude = OptionalField(float, nullable=True)
@@ -458,7 +427,7 @@ def define_entities_star_system(db) -> Tuple:
             ### Returns:
             str - Formatted string representation.
             """
-            return f"TBodyFeatures(id={self.id}, body_type='{self.body_type}')"
+            return f"TBodyFeatures(body_type='{self.body_type}')"
 
     class TSignal(db.Entity):
         """Individual surface signal detected during detailed scans.
@@ -471,9 +440,10 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "signals"
 
-        id = PrimaryKey(int, auto=True)
+        # id = PrimaryKey(int, auto=True)
+        # Relationships Many-To-One
         body_signals = Required("TBodySignals")
-        signal_type = Required(str)
+        type = Required(str)
         type_localised = OptionalField(str, nullable=True)
         count = Required(int, default=0)
 
@@ -483,9 +453,7 @@ def define_entities_star_system(db) -> Tuple:
             ### Returns:
             str - Formatted string representation.
             """
-            return (
-                f"TSignal(id={self.id}, type='{self.signal_type}', count={self.count})"
-            )
+            return f"TSignal(id={self.id}, type='{self.type}', count={self.count})"
 
     class TBodySignals(db.Entity):
         """Surface scan signals aggregation for celestial bodies.
@@ -498,8 +466,9 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "body_signals"
 
-        id = PrimaryKey(int, auto=True)
+        # id = PrimaryKey(int, auto=True)
         body = Required(TBody)
+        # Relationships One-To-Many
         signals = Set(TSignal)
 
         def update_from_event(self, event: Dict) -> bool:
@@ -515,11 +484,11 @@ def define_entities_star_system(db) -> Tuple:
             if EDKeys.SIGNALS in event and event[EDKeys.SIGNALS]:
                 for e_signal in event[EDKeys.SIGNALS]:
                     signal_type = e_signal[EDKeys.TYPE]
-                    existing = None
+                    existing = None  # type: ignore
 
                     for sig in cast(List[TSignal], self.signals):
-                        if sig.signal_type == signal_type:
-                            existing = sig
+                        if sig.type == signal_type:
+                            existing: TSignal = sig
                             break
 
                     if existing:
@@ -530,7 +499,7 @@ def define_entities_star_system(db) -> Tuple:
                     else:
                         new_sig = TSignal(
                             body_signals=self,
-                            signal_type=signal_type,
+                            type=signal_type,
                             type_localised=e_signal.get(EDKeys.TYPE_LOCALISED),
                             count=int(e_signal[EDKeys.COUNT]),
                         )
@@ -546,8 +515,10 @@ def define_entities_star_system(db) -> Tuple:
             int - Number of biological signals.
             """
             for sig in cast(List[TSignal], self.signals):
-                if sig.type_localised == "Biological":
+                if sig.type == "$SAA_SignalType_Biological;":
                     return cast(int, sig.count)
+                # if sig.type_localised == "Biological":
+                #     return cast(int, sig.count)
             return 0
 
         @property
@@ -558,8 +529,10 @@ def define_entities_star_system(db) -> Tuple:
             int - Number of geological signals.
             """
             for sig in cast(List[TSignal], self.signals):
-                if sig.type_localised == "Geological":
+                if sig.type == "$SAA_SignalType_Geological;":
                     return cast(int, sig.count)
+                # if sig.type_localised == "Geological":
+                #     return cast(int, sig.count)
             return 0
 
         @property
@@ -570,7 +543,21 @@ def define_entities_star_system(db) -> Tuple:
             int - Number of human signals.
             """
             for sig in cast(List[TSignal], self.signals):
-                if sig.type_localised == "Human":
+                if sig.type == "$SAA_SignalType_Human;":
+                    return cast(int, sig.count)
+                # if sig.type_localised == "Human":
+                #     return cast(int, sig.count)
+            return 0
+
+        @property
+        def count_other_signals(self) -> int:
+            """Count other signals.
+
+            ### Returns:
+            int - Number of other signals.
+            """
+            for sig in cast(List[TSignal], self.signals):
+                if sig.type == "$SAA_SignalType_Other;":
                     return cast(int, sig.count)
             return 0
 
@@ -580,7 +567,9 @@ def define_entities_star_system(db) -> Tuple:
             ### Returns:
             str - Formatted string representation.
             """
-            return f"TBodySignals(id={self.id}, signals_count={len(cast(List[TSignal], self.signals))})"
+            return (
+                f"TBodySignals(signals_count={len(cast(List[TSignal], self.signals))})"
+            )
 
     class TGenusScan(db.Entity):
         """Individual biological scan progress tracking for species/variants.
@@ -651,8 +640,10 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "body_genuses"
 
-        id = PrimaryKey(int, auto=True)
+        # id = PrimaryKey(int, auto=True)
+        # Relationships Many-To-One
         body = Required(TBody)
+        # Relationships One-To-Many
         genuses = Set(TGenus)
 
         def update_from_event(self, event: Dict) -> bool:
@@ -741,7 +732,9 @@ def define_entities_star_system(db) -> Tuple:
             ### Returns:
             str - Formatted string representation.
             """
-            return f"TBodyGenuses(id={self.id}, genuses_count={len(cast(List[TGenus], self.genuses))})"
+            return (
+                f"TBodyGenuses(genuses_count={len(cast(List[TGenus], self.genuses))})"
+            )
 
     class TCodex(db.Entity):
         """Individual codex discovery entry with classification and location.
@@ -754,7 +747,8 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "codex"
 
-        id = PrimaryKey(int, auto=True)
+        # id = PrimaryKey(int, auto=True)
+        # Relationships Many-To-One
         body_codexes = Required("TBodyCodexes")
         name = Required(str)
         name_localised = Required(str)
@@ -771,7 +765,7 @@ def define_entities_star_system(db) -> Tuple:
             ### Returns:
             str - Formatted string representation.
             """
-            return f"TCodex(id={self.id}, name='{self.name_localised}')"
+            return f"TCodex(name='{self.name_localised}')"
 
     class TBodyCodexes(db.Entity):
         """Codex discovery entries aggregation for celestial bodies.
@@ -784,8 +778,10 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "body_codexes"
 
-        id = PrimaryKey(int, auto=True)
+        # id = PrimaryKey(int, auto=True)
+        # Relationships Many-To-One
         body = Required(TBody)
+        # Relationships One-To-Many
         codexes = Set(TCodex)
 
         def update_from_event(self, event: Dict) -> bool:
@@ -831,7 +827,9 @@ def define_entities_star_system(db) -> Tuple:
             ### Returns:
             str - Formatted string representation.
             """
-            return f"TBodyCodexes(id={self.id}, codexes_count={len(cast(List[TCodex], self.codexes))})"
+            return (
+                f"TBodyCodexes(codexes_count={len(cast(List[TCodex], self.codexes))})"
+            )
 
     return (
         TSystem,

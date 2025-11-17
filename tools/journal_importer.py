@@ -76,6 +76,8 @@ class JournalImporter(LoggingComponentMixin):
                 star_class = entry.get(EDKeys.STAR_CLASS, "Unknown")
                 timestamp = entry.get(EDKeys.TIMESTAMP, "")
                 self.logger.message_info = f"FSD Target: Name={name}, SystemAddress={system_address}, StarClass={star_class}, Timestamp={timestamp}"
+                # Here you would insert or update the star system in the database
+                self.db_manager.star_system_event_update(entry)
 
 
 if __name__ == "__main__":

@@ -12,6 +12,7 @@ and DbProcessor for background database operations.
 """
 from html import entities
 from inspect import currentframe
+from math import e
 from pathlib import Path
 import queue
 from queue import Queue
@@ -19,12 +20,14 @@ import sys
 import threading
 import time
 
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any, Dict, Optional
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin, LoggingServer
 from disco2.jsktoolbox.basetool.threads import ThBaseObject
+from disco2.keys import EDKeys, EDEventNames, EDMCEventFilter
+from disco2.models import timestamp_formatter
 
 # Add project root to Python path
 project_root = Path(__file__).parent.parent.parent
@@ -51,7 +54,7 @@ from disco2.pony312.orm.core import (
     db_session,
     select,
     avg,
-    sql_debug, 
+    sql_debug,
 )
 
 if TYPE_CHECKING:
@@ -347,6 +350,10 @@ class DbManagerStarSystem(LoggingComponentMixin):
         # Generate mappings and create tables if needed
         self.__generate_mappings()
 
+    def __del__(self) -> None:
+        """Destructor to ensure database connection is closed."""
+        self.close()
+
     @property
     def entities(self) -> Disco2Entities:
         """Get the entities container.
@@ -450,6 +457,108 @@ class DbManagerStarSystem(LoggingComponentMixin):
                 currentframe=currentframe(),
             )
         return db_path
+
+    def close(self) -> None:
+        """Close the database connection."""
+        db: Database = self.db
+        with db_session:
+            db.flush()
+        db.disconnect()
+
+    def get_star_system(self, system_address: int) -> Optional[Any]:
+        """Retrieve star system by system address.
+
+        ### Arguments:
+        * system_address: int - The system address of the star system.
+
+        ### Returns:
+        Optional[Any] - The star system entity instance or None if not found.
+        """
+        ESystem = self.entities.ESystem
+        with db_session:
+            star_system = ESystem.get(systemaddress=system_address)
+            return star_system
+
+    def star_system_event_update(self, event: Dict) -> None:
+        """Update star system data based on event.
+
+        ### Arguments:
+        * event: Dict - The event data containing star system information.
+        """
+        if event.get(EDKeys.EVENT) in EDMCEventFilter.jump_and_scan_event_filter:
+            self.logger.message_debug = (
+                f"Updating star system data for event: {event.get(EDKeys.EVENT)}"
+            )
+            # Placeholder for actual update logic
+            system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
+            if system_address:
+                star_system = self.get_star_system(system_address)
+                if star_system:
+                    self.logger.message_debug = f"Star system found: {star_system.name} (Address: {system_address})"
+                    self.logger.message_debug = f"Before update: {star_system}"
+                    # Update star system fields here based on event data
+                    if self.__star_system_update(event):
+                        self.logger.message_debug = f"Star system updated: {star_system.name} (Address: {system_address})"
+                else:
+                    self.logger.message_debug = (
+                        f"No star system found with Address: {system_address}"
+                    )
+                    with db_session:
+                        ESystem = self.entities.ESystem
+                        new_system = ESystem(
+                            systemaddress=system_address,
+                            name=event.get(EDKeys.NAME, "Unknown"),
+                            star_class=event.get(EDKeys.STAR_CLASS, ""),
+                            timestamp=timestamp_formatter(
+                                event.get(EDKeys.TIMESTAMP, 0)
+                            ),
+                            create_timestamp=timestamp_formatter(
+                                event.get(EDKeys.TIMESTAMP, 0)
+                            ),
+                        )
+                        self.logger.message_debug = f"Created new star system: {new_system.name} (Address: {system_address})"
+
+    def __star_system_update(self, event: Dict) -> bool:
+        """Internal method to update star system entity from event data.
+
+        ### Arguments:
+        * star_system: Any - The star system entity instance to update.
+        * event: Dict - The event data containing star system information.
+        """
+        updated = False
+        with db_session:
+            system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
+            if system_address is None:
+                return updated
+            ESystem = self.entities.ESystem
+            star_system = ESystem.get(systemaddress=system_address)
+            if not star_system:
+                return updated
+            # Update fields based on event data
+            if (
+                EDKeys.TIMESTAMP in event
+                and star_system.timestamp < timestamp_formatter(event[EDKeys.TIMESTAMP])
+            ):
+                star_system.timestamp = timestamp_formatter(event[EDKeys.TIMESTAMP])
+                updated = True
+
+                name = event.get(EDKeys.NAME, None)
+                if name and name != star_system.name:
+                    star_system.name = name
+                    updated = True
+
+                star_class = event.get(EDKeys.STAR_CLASS, None)
+                if star_class and star_class != star_system.star_class:
+                    star_system.star_class = star_class
+                    updated = True
+
+                star_pos = event.get(EDKeys.STAR_POS, None)
+                if star_pos and star_system.star_pos != star_pos:
+                    star_system.pos_x = float(star_pos[0])
+                    star_system.pos_y = float(star_pos[1])
+                    star_system.pos_z = float(star_pos[2])
+                    updated = True
+        return updated
 
 
 class DbProcessor(ThBaseObject, LoggingComponentMixin):
