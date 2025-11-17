@@ -86,6 +86,14 @@ class JournalImporter(LoggingComponentMixin):
                 self.logger.message_info = f"FSD Jump: Name={star_system}, SystemAddress={system_address}, Timestamp={timestamp}"
                 # Here you would insert or update the star system in the database
                 self.db_manager.star_system_event_update(entry)
+            # FSSDiscoveryScan
+            elif entry.get(EDKeys.EVENT) == EDEventNames.FSS_DISCOVERY_SCAN:
+                system_name = entry.get(EDKeys.SYSTEM_NAME, "Unknown")
+                system_address = entry.get(EDKeys.SYSTEM_ADDRESS, 0)
+                timestamp = entry.get(EDKeys.TIMESTAMP, "")
+                self.logger.message_info = f"FSD Discovery Scan: SystemName={system_name}, SystemAddress={system_address}, Timestamp={timestamp}"
+                # Here you would insert or update the body in the database
+                self.db_manager.star_system_event_update(entry)
 
 
 if __name__ == "__main__":

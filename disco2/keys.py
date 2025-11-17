@@ -1095,7 +1095,6 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
     jump_and_scan_event_filter: Dict[str, bool] = {
         EDEventNames.FSD_TARGET: True,
         EDEventNames.FSD_JUMP: True,
-        EDEventNames.DISCOVERY_SCAN: True,
         EDEventNames.SCAN: True,
         EDEventNames.SCAN_BARY_CENTRE: True,
         EDEventNames.FSS_DISCOVERY_SCAN: True,

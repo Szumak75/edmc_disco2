@@ -32,6 +32,7 @@ from disco2.jsktoolbox.basetool.threads import ThBaseObject
 from disco2.keys import EDKeys, EDEventNames, EDMCEventFilter
 from disco2.models import timestamp_formatter
 
+
 # Add project root to Python path
 project_root = Path(__file__).parent.parent.parent
 if str(project_root) not in sys.path:
@@ -595,6 +596,17 @@ class DbManagerStarSystem(LoggingComponentMixin):
                     star_system.pos_x = float(star_pos[0])
                     star_system.pos_y = float(star_pos[1])
                     star_system.pos_z = float(star_pos[2])
+
+                body_count = event.get(EDKeys.BODY_COUNT, None)
+                if body_count is not None and body_count != star_system.bodycount:
+                    star_system.bodycount = body_count
+
+                non_body_count = event.get(EDKeys.NON_BODY_COUNT, None)
+                if (
+                    non_body_count is not None
+                    and non_body_count != star_system.nonbodycount
+                ):
+                    star_system.nonbodycount = non_body_count
 
             if updated:
                 self.db.commit()
