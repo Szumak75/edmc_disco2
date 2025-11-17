@@ -1,0 +1,22 @@
+{'Name': 'G 59-7 Regulatory State', 
+    'FactionState': 'None',
+        'Government': 'Dictatorship',
+        'Influence': 0.041582,
+        'Allegiance': 'Independent',
+        'Happiness': '$Faction_HappinessBand2;',
+        'Happiness_Localised': 'Happy',
+            'MyReputation': 0.0
+}
+
+{'Name': 'G 59-7 Regulatory State', 'FactionState': 'None', 'Government': 'Dictatorship', 'Influence': 0.041582, 'Allegiance': 'Independent', 'Happiness': '$Faction_HappinessBand2;', 'Happiness_Localised': 'Happy', 'MyReputation': 0.0}, 
+{'Name': 'Wolf 412 Labour', 'FactionState': 'None', 'Government': 'Democracy', 'Influence': 0.121704, 'Allegiance': 'Federation', 'Happiness': '$Faction_HappinessBand2;', 'Happiness_Localised': 'Happy', 'MyReputation': 0.0, 'PendingStates': [{'State': 'War', 'Trend': 0}]}, 
+{'Name': 'Tellus Group', 'FactionState': 'None', 'Government': 'Corporate', 'Influence': 0.121704, 'Allegiance': 'Alliance', 'Happiness': '$Faction_HappinessBand2;', 'Happiness_Localised': 'Happy', 'MyReputation': 25.043501, 'PendingStates': [{'State': 'War', 'Trend': 0}]}, 
+{'Name': 'G 59-7 Purple Major Corp.', 'FactionState': 'None', 'Government': 'Corporate', 'Influence': 0.043611, 'Allegiance': 'Alliance', 'Happiness': '$Faction_HappinessBand2;', 'Happiness_Localised': 'Happy', 'MyReputation': 0.0}, 
+{'Name': 'G 59-7 Crimson Mafia', 'FactionState': 'None', 'Government': 'Anarchy', 'Influence': 0.010142, 'Allegiance': 'Independent', 'Happiness': '$Faction_HappinessBand2;', 'Happiness_Localised': 'Happy', 'MyReputation': 0.0}, 
+{'Name': 'Democrats of G 59-7', 'FactionState': 'None', 'Government': 'Democracy', 'Influence': 0.030426, 'Allegiance': 'Federation', 'Happiness': '$Faction_HappinessBand2;', 'Happiness_Localised': 'Happy', 'MyReputation': 0.0}, 
+{'Name': 'Alliance Office of Statistics', 'FactionState': 'Boom', 'Government': 'Corporate', 'Influence': 0.630832, 'Allegiance': 'Alliance', 'Happiness': '$Faction_HappinessBand2;', 'Happiness_Localised': 'Happy', 'MyReputation': 0.0, 'PendingStates': [{'State': 'Expansion', 'Trend': 0}], 'ActiveStates': [{'State': 'Boom'}]}
+
+
+'SystemFaction': {'Name': 'Alliance Office of Statistics', 'FactionState': 'Boom'}, 
+
+'Conflicts': [{'WarType': 'war', 'Status': 'pending', 'Faction1': {'Name': 'Wolf 412 Labour', 'Stake': '', 'WonDays': 0}, 'Faction2': {'Name': 'Tellus Group', 'Stake': 'Hui Terminal', 'WonDays': 0}}

@@ -20,7 +20,10 @@ import sys
 import threading
 import time
 
+from turtle import up
 from typing import TYPE_CHECKING, Any, Dict, Optional
+
+from regex import E
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
@@ -76,6 +79,7 @@ class _DEntities_Keys(object, metaclass=ReadOnlyClass):
 
     ESystem: str = "ESystem"
     ESystem_Features: str = "ESystem_Features"
+    ESystem_Factions: str = "ESystem_Factions"
     EBody: str = "EBody"
     EBody_Features: str = "EBody_Features"
     EBody_Genuses: str = "EBody_Genuses"
@@ -128,6 +132,28 @@ class Disco2Entities(BData):
         """
         self._set_data(
             key=_DEntities_Keys.ESystem_Features,
+            value=value,
+            set_default_type=type(value),
+        )
+
+    @property
+    def ESystem_Factions(self) -> Any:
+        """Get ESystem_Factions entity.
+
+        ### Returns:
+        Any - The ESystem_Factions entity class.
+        """
+        return self._get_data(key=_DEntities_Keys.ESystem_Factions)
+
+    @ESystem_Factions.setter
+    def ESystem_Factions(self, value: Any) -> None:
+        """Set ESystem_Factions entity.
+
+        ### Arguments:
+        * value: Any - The ESystem_Factions entity class.
+        """
+        self._set_data(
+            key=_DEntities_Keys.ESystem_Factions,
             value=value,
             set_default_type=type(value),
         )
@@ -388,6 +414,7 @@ class DbManagerStarSystem(LoggingComponentMixin):
         (
             ESystem,
             ESystem_Features,
+            ESystem_Factions,
             EBody,
             EBody_Features,
             ESignal,
@@ -400,9 +427,10 @@ class DbManagerStarSystem(LoggingComponentMixin):
         ) = define_entities_star_system(db)
 
         # Store entity classes in entities container
-        entities = self.entities
+        entities: Disco2Entities = self.entities
         entities.ESystem = ESystem
         entities.ESystem_Features = ESystem_Features
+        entities.ESystem_Factions = ESystem_Factions
         entities.EBody = EBody
         entities.EBody_Features = EBody_Features
         entities.ESignal = ESignal
@@ -495,10 +523,13 @@ class DbManagerStarSystem(LoggingComponentMixin):
                 star_system = self.get_star_system(system_address)
                 if star_system:
                     self.logger.message_debug = f"Star system found: {star_system.name} (Address: {system_address})"
-                    self.logger.message_debug = f"Before update: {star_system}"
                     # Update star system fields here based on event data
                     if self.__star_system_update(event):
                         self.logger.message_debug = f"Star system updated: {star_system.name} (Address: {system_address})"
+                        self.logger.message_debug = f"Before update: {star_system}"
+                        self.logger.message_debug = (
+                            f"After update: {self.get_star_system(system_address)}"
+                        )
                 else:
                     self.logger.message_debug = (
                         f"No star system found with Address: {system_address}"
@@ -517,6 +548,12 @@ class DbManagerStarSystem(LoggingComponentMixin):
                             ),
                         )
                         self.logger.message_debug = f"Created new star system: {new_system.name} (Address: {system_address})"
+                    if self.__star_system_update(event):
+                        self.logger.message_debug = f"New star system updated: {new_system.name} (Address: {system_address})"
+                        self.logger.message_debug = f"Before update: {new_system}"
+                        self.logger.message_debug = (
+                            f"After update: {self.get_star_system(system_address)}"
+                        )
 
     def __star_system_update(self, event: Dict) -> bool:
         """Internal method to update star system entity from event data.
@@ -537,27 +574,198 @@ class DbManagerStarSystem(LoggingComponentMixin):
             # Update fields based on event data
             if (
                 EDKeys.TIMESTAMP in event
-                and star_system.timestamp < timestamp_formatter(event[EDKeys.TIMESTAMP])
+                and star_system.timestamp
+                < timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
             ):
-                star_system.timestamp = timestamp_formatter(event[EDKeys.TIMESTAMP])
+                star_system.timestamp = timestamp_formatter(
+                    event.get(EDKeys.TIMESTAMP, 0)
+                )
                 updated = True
 
                 name = event.get(EDKeys.NAME, None)
                 if name and name != star_system.name:
                     star_system.name = name
-                    updated = True
 
                 star_class = event.get(EDKeys.STAR_CLASS, None)
                 if star_class and star_class != star_system.star_class:
                     star_system.star_class = star_class
-                    updated = True
 
                 star_pos = event.get(EDKeys.STAR_POS, None)
                 if star_pos and star_system.star_pos != star_pos:
                     star_system.pos_x = float(star_pos[0])
                     star_system.pos_y = float(star_pos[1])
                     star_system.pos_z = float(star_pos[2])
+
+            if updated:
+                self.db.commit()
+
+        # update features (from FSDJump)
+        if event.get(EDKeys.SYSTEM_ALLEGIANCE, None):
+            updated |= self.__star_system_update_features(event)
+
+        # update bodies (from FSDJump)
+        if event.get(EDKeys.BODY, None):
+            updated |= self.__star_system_update_bodies(event)
+
+        return updated
+
+    def __star_system_update_features(self, event: Dict) -> bool:
+        """Internal method to update star system features from event data.
+
+        ### Arguments:
+        * event: Dict - The event data containing star system information.
+        """
+        updated = False
+        with db_session:
+            # Placeholder for actual feature update logic
+            self.logger.message_debug = (
+                f"Updating star system features from event: {event}"
+            )
+            system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
+            if system_address is None:
+                return updated
+            ESystem = self.entities.ESystem
+            star_system = ESystem.get(systemaddress=system_address)
+            if not star_system:
+                return updated
+            # Update features based on event data
+            allegiance = event.get(EDKeys.SYSTEM_ALLEGIANCE, None)
+            economy = event.get(EDKeys.SYSTEM_ECONOMY, None)
+            economy_localised = event.get(EDKeys.SYSTEM_ECONOMY_LOCALISED, None)
+            second_economy = event.get(EDKeys.SYSTEM_SECOND_ECONOMY, None)
+            second_economy_localised = event.get(
+                EDKeys.SYSTEM_SECOND_ECONOMY_LOCALISED, None
+            )
+            government = event.get(EDKeys.SYSTEM_GOVERNMENT, None)
+            government_localised = event.get(EDKeys.SYSTEM_GOVERNMENT_LOCALISED, None)
+            security = event.get(EDKeys.SYSTEM_SECURITY, None)
+            security_localised = event.get(EDKeys.SYSTEM_SECURITY_LOCALISED, None)
+            population = event.get(EDKeys.POPULATION, 0)
+            features = star_system.features
+            if not features:
+                features = self.entities.ESystem_Features(system=star_system)
+            if allegiance is not None and features.allegiance != allegiance:
+                features.allegiance = allegiance
+                updated = True
+            if economy is not None and features.economy != economy:
+                features.economy = economy
+                updated = True
+            if (
+                economy_localised is not None
+                and features.economy_localised != economy_localised
+            ):
+                features.economy_localised = economy_localised
+                updated = True
+            if second_economy is not None and features.second_economy != second_economy:
+                features.second_economy = second_economy
+                updated = True
+            if (
+                second_economy_localised is not None
+                and features.second_economy_localised != second_economy_localised
+            ):
+                features.second_economy_localised = second_economy_localised
+                updated = True
+            if government is not None and features.government != government:
+                features.government = government
+                updated = True
+            if (
+                government_localised is not None
+                and features.government_localised != government_localised
+            ):
+                features.government_localised = government_localised
+                updated = True
+            if security is not None and features.security != security:
+                features.security = security
+                updated = True
+            if (
+                security_localised is not None
+                and features.security_localised != security_localised
+            ):
+                features.security_localised = security_localised
+                updated = True
+            if features.population != population:
+                features.population = population
+                updated = True
+            # Factions list
+            if features.factions:
+                features.factions.clear()
+            factions = event.get(EDKeys.FACTIONS, [])
+            system_faction = event.get(EDKeys.SYSTEM_FACTION, None)
+            for faction_data in factions:
+                faction = self.entities.ESystem_Factions(
+                    features=features,
+                    name=faction_data.get(EDKeys.NAME, "Unknown"),
+                    state=faction_data.get(EDKeys.FACTION_STATE, ""),
+                    government=faction_data.get(EDKeys.GOVERNMENT, ""),
+                    influence=faction_data.get(EDKeys.INFLUENCE, 0.0),
+                    allegiance=faction_data.get(EDKeys.ALLEGIANCE, ""),
+                    happiness=faction_data.get(EDKeys.HAPPINESS, ""),
+                    happiness_localised=faction_data.get(
+                        EDKeys.HAPPINESS_LOCALISED, ""
+                    ),
+                    my_reputation=faction_data.get(EDKeys.MY_REPUTATION, 0.0),
+                )
+                if system_faction and faction.name == system_faction.get(
+                    EDKeys.NAME, ""
+                ):
+                    features.system_faction = faction
+                updated = True
+            if updated:
+                features.timestamp = timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
+                self.db.commit()
+        return updated
+
+    def __star_system_update_bodies(self, event: Dict) -> bool:
+        """Internal method to update star system bodies from event data.
+
+        ### Arguments:
+        * event: Dict - The event data containing star system information.
+        """
+        updated = False
+        with db_session:
+            # Placeholder for actual body update logic
+            system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
+            if system_address is None:
+                return updated
+            ESystem = self.entities.ESystem
+            star_system = ESystem.get(systemaddress=system_address)
+            if not star_system:
+                return updated
+
+            # FSDJump have Body as single body with BodyID = 0
+            body_name = event.get(EDKeys.BODY, None)
+            if body_name:
+                EBody = self.entities.EBody
+                body = EBody.get(system=star_system, bodyid=0)
+                if not body:
+                    body = EBody(
+                        system=star_system,
+                        bodyid=0,
+                        name=body_name,
+                        timestamp=timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0)),
+                        create_timestamp=timestamp_formatter(
+                            event.get(EDKeys.TIMESTAMP, 0)
+                        ),
+                    )
+                    body.features = self.entities.EBody_Features(
+                        body=body,
+                        star_type=star_system.star_class,
+                    )
                     updated = True
+                else:
+                    if body.name != body_name:
+                        body.name = body_name
+                        updated = True
+                    if body.timestamp < timestamp_formatter(
+                        event.get(EDKeys.TIMESTAMP, 0)
+                    ):
+                        body.timestamp = timestamp_formatter(
+                            event.get(EDKeys.TIMESTAMP, 0)
+                        )
+                        updated = True
+            if updated:
+                self.db.commit()
+
         return updated
 
 
