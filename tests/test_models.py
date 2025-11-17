@@ -5,6 +5,10 @@ Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2025-10-21
 
 Purpose: Unit tests for Pony ORM database models.
+
+Validates entity definitions, relationships, and data operations for Elite
+Dangerous exploration data models including systems, bodies, signals,
+biological discoveries, and codex entries.
 """
 
 import sys

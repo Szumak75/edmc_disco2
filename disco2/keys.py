@@ -1,10 +1,14 @@
 # -*- coding: utf-8 -*-
 """
 keys.py
-Author : Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
-Created: 16.11.2025, 02:42:38
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: 2025-11-16
 
-Purpose: ED standard keys definitions.
+Purpose: Elite Dangerous standard keys and event definitions.
+
+Provides comprehensive constant definitions for Elite Dangerous journal keys,
+event names, scan types, and EDMC event filters. These constants ensure
+type-safe access to journal data and consistent event processing.
 """
 
 from typing import Dict

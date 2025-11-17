@@ -184,7 +184,7 @@ class App(BData):
         """Get logging server.
 
         ### Returns:
-        * LoggingServer - The logging server.
+        LoggingServer - The logging server instance.
         """
         log_srv = self._get_data(key=_Keys.LOG_SRV)
         if not log_srv or not isinstance(log_srv, LoggingServer):
@@ -201,7 +201,7 @@ class App(BData):
         """Get logger engine config.
 
         ### Returns:
-        * LoggerEngineConfig - The logger engine config.
+        LoggerEngineConfig - The logger engine configuration instance.
         """
         lec: Optional[LoggerEngineConfig] = self._get_data(
             key=_Keys.LOGGER_ENGINE_CONFIG
@@ -217,10 +217,10 @@ class App(BData):
 
     @property
     def debug(self) -> bool:
-        """Get debug mode.
+        """Get debug mode status.
 
         ### Returns:
-        * bool - The debug mode.
+        bool - True if debug mode is enabled, False otherwise.
         """
         debug: Optional[bool] = self._get_data(key=_Keys.DEBUG)
         if debug is None:
@@ -252,7 +252,7 @@ class App(BData):
         """Get plugin name.
 
         ### Returns:
-        * str - The plugin name.
+        str - The plugin name.
         """
         return __plugin_name__
 
@@ -261,7 +261,7 @@ class App(BData):
         """Get plugin version.
 
         ### Returns:
-        * str - The plugin version.
+        str - The plugin version string.
         """
         return __version_string__
 
@@ -270,7 +270,7 @@ class App(BData):
         """Get plugin author.
 
         ### Returns:
-        * str - The plugin author.
+        str - The plugin author name.
         """
         return __author__
 
@@ -279,16 +279,16 @@ class App(BData):
         """Get plugin author email.
 
         ### Returns:
-        * str - The plugin author email.
+        str - The plugin author email address.
         """
         return __author_email__
 
     @property
     def plugin_dir(self) -> str:
-        """Get plugin directory.
+        """Get plugin directory path.
 
         ### Returns:
-        * str - The plugin directory.
+        str - The plugin directory path.
         """
         dir: Optional[str] = self._get_data(key=_Keys.PLUGIN_DIR)
         if not dir or not isinstance(dir, str):
@@ -341,7 +341,7 @@ class Disco2(LoggingComponentMixin):
         """Initialize Disco2 object.
 
         ### Arguments:
-        * server: LoggingServer - Active logging server for logger attachment.
+        * app: App - Application instance providing logging server and configuration.
         """
         from disco2.engines import EdJournalDispatcher
 
@@ -371,8 +371,8 @@ class Disco2(LoggingComponentMixin):
     def stop(self) -> None:
         """Stop the Disco2 plugin.
 
-        ### Returns:
-        None
+        Cleanly shuts down journal dispatcher and database processor,
+        ensuring all pending operations are completed.
         """
         self.logger.message_info = "Stopping Disco2 plugin"
 
@@ -405,10 +405,10 @@ class Disco2(LoggingComponentMixin):
 
     @property
     def _journal_dispatcher(self) -> "EdJournalDispatcher":
-        """Get journal dispatcher.
+        """Get journal dispatcher instance.
 
         ### Returns:
-        * EdJournalDispatcher - The journal dispatcher.
+        EdJournalDispatcher - The journal dispatcher instance.
         """
         from disco2.engines import EdJournalDispatcher
 
@@ -424,10 +424,10 @@ class Disco2(LoggingComponentMixin):
 
     @property
     def _db_processor(self) -> DbProcessor:
-        """Get database processor.
+        """Get database processor instance.
 
         ### Returns:
-        * DbProcessor - The database processor.
+        DbProcessor - The database processor instance.
         """
         dbp: Optional[DbProcessor] = self._get_data(_Keys.DBP)
         if not isinstance(dbp, DbProcessor):

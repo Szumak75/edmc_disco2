@@ -1,10 +1,15 @@
 # -*- coding: utf-8 -*-
 """
 load.py
-Author : Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
-Created: 22.03.2025, 13:30:44
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: 2025-03-22
 
-Purpose: EDMC plugin entry point.
+Purpose: EDMC plugin entry point for Disco2.
+
+This module serves as the main entry point for the Disco2 EDMC plugin,
+implementing the required EDMC plugin API functions for initialization,
+configuration, journal event handling, and shutdown. Manages plugin lifecycle
+and provides UI integration for EDMC settings and status display.
 """
 
 # #[Modules]###################################################################

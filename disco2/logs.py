@@ -43,13 +43,9 @@ class LogsBackgroundWorker(ThBaseObject, LoggingComponentMixin):
         """Initialise the background worker and bind logging.
 
         ### Arguments:
-        * server: LoggingServer - Active logging server.
+        * app: App - Application instance providing logging server and configuration.
         * worker_id: int - Unique identifier for this worker.
-        * interval: float - Sleep duration between iterations in seconds.
-        * debug: bool - Enable debug mode.
-
-        ### Returns:
-        None - Constructor.
+        * interval: float - Sleep duration between iterations in seconds. Defaults to 0.5.
         """
         self._worker_id = worker_id
         self.sleep_period = interval

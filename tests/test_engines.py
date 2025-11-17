@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
 """
 test_engines.py
-Author : Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
-Created: 15.10.2025, 19:30:06
-Updated: 19.10.2025, 14:15:00
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: 2025-10-15
 
-Purpose: Tests for engines module.
+Purpose: Unit tests for engines module.
+
+Provides comprehensive test coverage for App, Disco2, and EdJournalDispatcher
+classes, including lifecycle management, queue operations, and integration tests.
 """
 import unittest
 import tempfile

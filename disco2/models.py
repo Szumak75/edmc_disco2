@@ -1,10 +1,22 @@
 # -*- coding: utf-8 -*-
 """
-models.py
 Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
-Created: 20.10.2025, 18:41:15
+Created: 2025-10-20
 
 Purpose: Pony ORM entity definitions for Elite Dangerous exploration data.
+
+This module defines database entities for storing Elite Dangerous exploration data
+including star systems, celestial bodies, biological discoveries, signals, and
+codex entries. The entities are designed to work with Pony ORM and provide
+comprehensive data storage for exploration tracking and analysis.
+
+Entity relationships:
+- TSystem: Root entity for star systems
+- TBody: Individual celestial bodies within systems
+- TSystemFeatures/TBodyFeatures: Detailed properties and characteristics
+- TBodySignals: Surface scan signals (biological, geological, human)
+- TBodyGenuses: Biological genus classification and scan progress
+- TBodyCodexes: Codex discovery entries
 """
 
 import datetime
@@ -37,13 +49,17 @@ from disco2.keys import EDKeys, EDEventNames, EDScanOrganicTypes
 
 
 def timestamp_formatter(ts: Union[int, str]) -> int:
-    """Convert timestamp to integer format.
+    """Convert Elite Dangerous timestamp to Unix epoch integer.
+
+    Handles both integer timestamps (already in Unix epoch format) and
+    ISO 8601 string timestamps from Elite Dangerous journal events.
+    String timestamps are parsed and converted to Unix epoch seconds.
 
     ### Arguments:
-    * ts: Union[int, str] - Timestamp as integer or string.
+    * ts: Union[int, str] - Timestamp as integer or ISO 8601 string format.
 
     ### Returns:
-    * int - Converted timestamp as integer.
+    int - Unix epoch timestamp as integer.
     """
     if isinstance(ts, int):
         return ts
@@ -56,23 +72,35 @@ def timestamp_formatter(ts: Union[int, str]) -> int:
 
 
 def define_entities_star_system(db) -> Tuple:
-    """Define entity classes for the database.
+    """Define and bind all entity classes to the database instance.
 
-    This function creates entity classes bound to the provided database
-    instance. Must be called before db.generate_mapping().
+    Creates entity classes for Elite Dangerous exploration data storage,
+    including systems, bodies, features, signals, biological discoveries,
+    and codex entries. All entities are bound to the provided database
+    instance and configured with appropriate relationships.
+
+    This function must be called before calling db.generate_mapping() to
+    create the actual database schema.
 
     ### Arguments:
-    * db: Database - Pony ORM database instance.
+    * db: Database - Pony ORM database instance to bind entities to.
 
     ### Returns:
-    * Tuple - Tuple of entity classes for import.
+    Tuple - Tuple containing all entity classes in the following order:
+           (TSystem, TSystemFeatures, TBody, TBodyFeatures, TSignal,
+            TBodySignals, TGenusScan, TGenus, TBodyGenuses, TCodex, TBodyCodexes)
     """
 
     class TSystem(db.Entity):
-        """System entity representing star system in Elite Dangerous.
+        """Star system entity for Elite Dangerous exploration data.
 
-        Stores system-level information including coordinates, body counts,
-        features, and relationships to celestial bodies.
+        Primary entity representing a star system with its coordinates, body counts,
+        and relationships to celestial bodies. Contains system-level information
+        extracted from FSDJump and Scan events, including galactic coordinates,
+        body counts, and system features like allegiance and security.
+
+        The system serves as the root entity linking all bodies, signals, biological
+        discoveries, and codex entries within that system.
         """
 
         _table_: str = "systems"
@@ -81,11 +109,11 @@ def define_entities_star_system(db) -> Tuple:
         name = Required(str)
         star_class = OptionalField(str, default="")
         # Coordinates (x, y, z) - optional
-        pos_x = OptionalField(float)
-        pos_y = OptionalField(float)
-        pos_z = OptionalField(float)
-        bodycount = OptionalField(int)
-        nonbodycount = OptionalField(int)
+        pos_x = OptionalField(float, nullable=True)
+        pos_y = OptionalField(float, nullable=True)
+        pos_z = OptionalField(float, nullable=True)
+        bodycount = OptionalField(int, nullable=True)
+        nonbodycount = OptionalField(int, nullable=True)
         timestamp = Required(int, default=0)
         create_timestamp = Required(int)
 
@@ -152,10 +180,11 @@ def define_entities_star_system(db) -> Tuple:
             """String representation of System entity.
 
             ### Returns:
-            * str - Formatted string representation.
+            str - Formatted string representation.
             """
             return (
-                f"TSystem(id={self.id}, name='{self.name}', "
+                f"TSystem(name='{self.name}', "
+                f"star_class='{self.star_class}', "
                 f"systemaddress={self.systemaddress}, "
                 f"coords=[{self.pos_x}, {self.pos_y}, {self.pos_z}])"
             )
@@ -165,7 +194,7 @@ def define_entities_star_system(db) -> Tuple:
             """Get star position as list.
 
             ### Returns:
-            * List[float] - [x, y, z] coordinates.
+            Optional[List[float]] - [x, y, z] coordinates, or None if not set.
             """
             if self.pos_x is None or self.pos_y is None or self.pos_z is None:
                 return None
@@ -176,7 +205,7 @@ def define_entities_star_system(db) -> Tuple:
             """Get total count of all bodies (regular + non-body).
 
             ### Returns:
-            * int - Total body count.
+            Optional[int] - Total body count, or None if counts not available.
             """
             if self.bodycount is None or self.nonbodycount is None:
                 return None
@@ -187,7 +216,7 @@ def define_entities_star_system(db) -> Tuple:
             """Count discovered bodies with type information.
 
             ### Returns:
-            * int - Number of scanned bodies.
+            int - Number of scanned bodies.
             """
             count = 0
             for body in cast(List[TBody], self.bodies):
@@ -204,17 +233,19 @@ def define_entities_star_system(db) -> Tuple:
             """Get discovery progress string.
 
             ### Returns:
-            * str - Progress formatted as "scanned/total".
+            str - Progress formatted as "scanned/total".
             """
             if self.bodycount is None:
                 return f"??/??"
             return f"{self.scanned_body_count}/{self.bodycount}"
 
     class TSystemFeatures(db.Entity):
-        """System features entity storing system properties.
+        """System features entity for political and security information.
 
-        Contains allegiance, security level, and population data
-        for inhabited systems.
+        Stores additional system properties including political allegiance,
+        security level, and population data for inhabited systems. This entity
+        provides extended information about system governance and safety that
+        supplements the basic system data in TSystem.
         """
 
         _table_: str = "system_features"
@@ -250,7 +281,7 @@ def define_entities_star_system(db) -> Tuple:
             """String representation of SystemFeatures entity.
 
             ### Returns:
-            * str - Formatted string representation.
+            str - Formatted string representation.
             """
             return (
                 f"TSystemFeatures(id={self.id}, "
@@ -260,10 +291,15 @@ def define_entities_star_system(db) -> Tuple:
             )
 
     class TBody(db.Entity):
-        """Body entity representing celestial bodies.
+        """Celestial body entity for planets, stars, and other objects.
 
-        Stores data for planets, stars, and other celestial objects
-        within a star system.
+        Represents individual celestial bodies within a star system, including
+        planets, stars, moons, and other astronomical objects. Contains basic
+        identification information and relationships to detailed features,
+        signals, biological discoveries, and codex entries.
+
+        Each body is uniquely identified by its BodyID within the system and
+        maintains parent-child relationships for orbital hierarchies.
         """
 
         _table_: str = "bodies"
@@ -303,15 +339,20 @@ def define_entities_star_system(db) -> Tuple:
             """String representation of Body entity.
 
             ### Returns:
-            * str - Formatted string representation.
+            str - Formatted string representation.
             """
             return f"TBody(id={self.id}, name='{self.name}', bodyid={self.bodyid})"
 
     class TBodyFeatures(db.Entity):
-        """Body features entity storing detailed celestial body properties.
+        """Detailed physical and orbital characteristics of celestial bodies.
 
-        Contains physical and orbital characteristics including mass,
-        radius, temperature, atmosphere, and discovery status.
+        Stores comprehensive properties extracted from Scan events including
+        physical characteristics (mass, radius, temperature), orbital parameters
+        (period, inclination, eccentricity), atmospheric composition, surface
+        conditions, and discovery status (discovered/mapped by player or others).
+
+        This entity contains the bulk of scientific data about each celestial body,
+        supporting both stellar and planetary object types with appropriate fields.
         """
 
         _table_: str = "body_features"
@@ -415,12 +456,18 @@ def define_entities_star_system(db) -> Tuple:
             """String representation of BodyFeatures entity.
 
             ### Returns:
-            * str - Formatted string representation.
+            str - Formatted string representation.
             """
             return f"TBodyFeatures(id={self.id}, body_type='{self.body_type}')"
 
     class TSignal(db.Entity):
-        """Signal entity representing individual signal types on bodies."""
+        """Individual surface signal detected during detailed scans.
+
+        Represents a specific type of signal detected on a celestial body's surface,
+        including its classification (biological, geological, human), localized name,
+        and occurrence count. Signals indicate points of interest for exploration
+        and potential data collection opportunities.
+        """
 
         _table_: str = "signals"
 
@@ -434,14 +481,20 @@ def define_entities_star_system(db) -> Tuple:
             """String representation of Signal entity.
 
             ### Returns:
-            * str - Formatted string representation.
+            str - Formatted string representation.
             """
             return (
                 f"TSignal(id={self.id}, type='{self.signal_type}', count={self.count})"
             )
 
     class TBodySignals(db.Entity):
-        """Body signals entity aggregating all signals detected on a body."""
+        """Surface scan signals aggregation for celestial bodies.
+
+        Aggregates all surface signals detected during detailed surface scans,
+        including biological, geological, and human signals. Each signal type
+        is tracked with its count, providing overview of surface features and
+        points of interest for exploration and data collection.
+        """
 
         _table_: str = "body_signals"
 
@@ -490,7 +543,7 @@ def define_entities_star_system(db) -> Tuple:
             """Count biological signals.
 
             ### Returns:
-            * int - Number of biological signals.
+            int - Number of biological signals.
             """
             for sig in cast(List[TSignal], self.signals):
                 if sig.type_localised == "Biological":
@@ -502,7 +555,7 @@ def define_entities_star_system(db) -> Tuple:
             """Count geological signals.
 
             ### Returns:
-            * int - Number of geological signals.
+            int - Number of geological signals.
             """
             for sig in cast(List[TSignal], self.signals):
                 if sig.type_localised == "Geological":
@@ -514,7 +567,7 @@ def define_entities_star_system(db) -> Tuple:
             """Count human signals.
 
             ### Returns:
-            * int - Number of human signals.
+            int - Number of human signals.
             """
             for sig in cast(List[TSignal], self.signals):
                 if sig.type_localised == "Human":
@@ -525,12 +578,18 @@ def define_entities_star_system(db) -> Tuple:
             """String representation of BodySignals entity.
 
             ### Returns:
-            * str - Formatted string representation.
+            str - Formatted string representation.
             """
             return f"TBodySignals(id={self.id}, signals_count={len(cast(List[TSignal], self.signals))})"
 
     class TGenusScan(db.Entity):
-        """Genus scan entity tracking biological scan progress."""
+        """Individual biological scan progress tracking for species/variants.
+
+        Tracks the scanning progress for a specific species or variant within
+        a genus, recording the scan count and completion status. Manages the
+        three-stage exobiology scanning process: log (1), sample (2-3), and
+        analyze (completion) for biological research rewards.
+        """
 
         _table_: str = "genus_scan"
 
@@ -547,7 +606,7 @@ def define_entities_star_system(db) -> Tuple:
             """String representation of GenusScan entity.
 
             ### Returns:
-            * str - Formatted string representation.
+            str - Formatted string representation.
             """
             return (
                 f"TGenusScan(id={self.id}, species='{self.species_localised}', "
@@ -555,7 +614,13 @@ def define_entities_star_system(db) -> Tuple:
             )
 
     class TGenus(db.Entity):
-        """Genus entity representing biological genus classification."""
+        """Biological genus classification for discovered life forms.
+
+        Represents a specific biological genus found on a celestial body,
+        containing both technical and localized names. Each genus can contain
+        multiple species and variants, tracked through associated scan records
+        for exobiology research progress.
+        """
 
         _table_: str = "genuses"
 
@@ -569,12 +634,20 @@ def define_entities_star_system(db) -> Tuple:
             """String representation of Genus entity.
 
             ### Returns:
-            * str - Formatted string representation.
+            str - Formatted string representation.
             """
             return f"TGenus(id={self.id}, genus='{self.genus_localised}')"
 
     class TBodyGenuses(db.Entity):
-        """Body genuses entity aggregating all biological genera on a body."""
+        """Biological genus classification and scan progress tracking.
+
+        Aggregates all biological genera discovered on a celestial body and tracks
+        the scanning progress for each species and variant. Manages the three-stage
+        biological scanning process: logging, sampling, and analysis completion.
+
+        This entity bridges the gap between surface signal detection and detailed
+        biological classification, maintaining scan progress for exobiology rewards.
+        """
 
         _table_: str = "body_genuses"
 
@@ -666,12 +739,18 @@ def define_entities_star_system(db) -> Tuple:
             """String representation of BodyGenuses entity.
 
             ### Returns:
-            * str - Formatted string representation.
+            str - Formatted string representation.
             """
             return f"TBodyGenuses(id={self.id}, genuses_count={len(cast(List[TGenus], self.genuses))})"
 
     class TCodex(db.Entity):
-        """Codex entity representing codex discoveries."""
+        """Individual codex discovery entry with classification and location.
+
+        Represents a specific codex discovery including its name, category
+        classification (biological, geological, etc.), and optional surface
+        coordinates. Codex entries document notable phenomena and discoveries
+        worthy of inclusion in the galactic knowledge database.
+        """
 
         _table_: str = "codex"
 
@@ -690,12 +769,18 @@ def define_entities_star_system(db) -> Tuple:
             """String representation of Codex entity.
 
             ### Returns:
-            * str - Formatted string representation.
+            str - Formatted string representation.
             """
             return f"TCodex(id={self.id}, name='{self.name_localised}')"
 
     class TBodyCodexes(db.Entity):
-        """Body codexes entity aggregating all codex entries for a body."""
+        """Codex discovery entries aggregation for celestial bodies.
+
+        Aggregates all codex entries discovered on or related to a specific
+        celestial body. Codex entries represent notable discoveries including
+        geological formations, biological phenomena, and other significant
+        features worth documenting in the galactic database.
+        """
 
         _table_: str = "body_codexes"
 
@@ -744,7 +829,7 @@ def define_entities_star_system(db) -> Tuple:
             """String representation of BodyCodexes entity.
 
             ### Returns:
-            * str - Formatted string representation.
+            str - Formatted string representation.
             """
             return f"TBodyCodexes(id={self.id}, codexes_count={len(cast(List[TCodex], self.codexes))})"
 

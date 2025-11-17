@@ -90,14 +90,16 @@ class Disco2Entities(BData):
     @property
     def ESystem(self) -> Any:
         """Get ESystem entity.
+
         ### Returns:
-        * Any - The ESystem entity class.
+        Any - The ESystem entity class.
         """
         return self._get_data(key=_DEntities_Keys.ESystem)
 
     @ESystem.setter
     def ESystem(self, value: Any) -> None:
         """Set ESystem entity.
+
         ### Arguments:
         * value: Any - The ESystem entity class.
         """
@@ -108,14 +110,16 @@ class Disco2Entities(BData):
     @property
     def ESystem_Features(self) -> Any:
         """Get ESystem_Features entity.
+
         ### Returns:
-        * Any - The ESystem_Features entity class.
+        Any - The ESystem_Features entity class.
         """
         return self._get_data(key=_DEntities_Keys.ESystem_Features)
 
     @ESystem_Features.setter
     def ESystem_Features(self, value: Any) -> None:
         """Set ESystem_Features entity.
+
         ### Arguments:
         * value: Any - The ESystem_Features entity class.
         """
@@ -128,14 +132,16 @@ class Disco2Entities(BData):
     @property
     def EBody(self) -> Any:
         """Get EBody entity.
+
         ### Returns:
-        * Any - The EBody entity class.
+        Any - The EBody entity class.
         """
         return self._get_data(key=_DEntities_Keys.EBody)
 
     @EBody.setter
     def EBody(self, value: Any) -> None:
         """Set EBody entity.
+
         ### Arguments:
         * value: Any - The EBody entity class.
         """
@@ -146,14 +152,16 @@ class Disco2Entities(BData):
     @property
     def EBody_Features(self) -> Any:
         """Get EBody_Features entity.
+
         ### Returns:
-        * Any - The EBody_Features entity class.
+        Any - The EBody_Features entity class.
         """
         return self._get_data(key=_DEntities_Keys.EBody_Features)
 
     @EBody_Features.setter
     def EBody_Features(self, value: Any) -> None:
         """Set EBody_Features entity.
+
         ### Arguments:
         * value: Any - The EBody_Features entity class.
         """
@@ -166,14 +174,16 @@ class Disco2Entities(BData):
     @property
     def EBody_Genuses(self) -> Any:
         """Get EBody_Genuses entity.
+
         ### Returns:
-        * Any - The EBody_Genuses entity class.
+        Any - The EBody_Genuses entity class.
         """
         return self._get_data(key=_DEntities_Keys.EBody_Genuses)
 
     @EBody_Genuses.setter
     def EBody_Genuses(self, value: Any) -> None:
         """Set EBody_Genuses entity.
+
         ### Arguments:
         * value: Any - The EBody_Genuses entity class.
         """
@@ -186,14 +196,16 @@ class Disco2Entities(BData):
     @property
     def EBody_Codexes(self) -> Any:
         """Get EBody_Codexes entity.
+
         ### Returns:
-        * Any - The EBody_Codexes entity class.
+        Any - The EBody_Codexes entity class.
         """
         return self._get_data(key=_DEntities_Keys.EBody_Codexes)
 
     @EBody_Codexes.setter
     def EBody_Codexes(self, value: Any) -> None:
         """Set EBody_Codexes entity.
+
         ### Arguments:
         * value: Any - The EBody_Codexes entity class.
         """
@@ -206,14 +218,16 @@ class Disco2Entities(BData):
     @property
     def ESignal(self) -> Any:
         """Get ESignal entity.
+
         ### Returns:
-        * Any - The ESignal entity class.
+        Any - The ESignal entity class.
         """
         return self._get_data(key=_DEntities_Keys.ESignal)
 
     @ESignal.setter
     def ESignal(self, value: Any) -> None:
         """Set ESignal entity.
+
         ### Arguments:
         * value: Any - The ESignal entity class.
         """
@@ -224,14 +238,16 @@ class Disco2Entities(BData):
     @property
     def EBody_Signals(self) -> Any:
         """Get EBody_Signals entity.
+
         ### Returns:
-        * Any - The EBody_Signals entity class.
+        Any - The EBody_Signals entity class.
         """
         return self._get_data(key=_DEntities_Keys.EBody_Signals)
 
     @EBody_Signals.setter
     def EBody_Signals(self, value: Any) -> None:
         """Set EBody_Signals entity.
+
         ### Arguments:
         * value: Any - The EBody_Signals entity class.
         """
@@ -244,14 +260,16 @@ class Disco2Entities(BData):
     @property
     def EGenus(self) -> Any:
         """Get EGenus entity.
+
         ### Returns:
-        * Any - The EGenus entity class.
+        Any - The EGenus entity class.
         """
         return self._get_data(key=_DEntities_Keys.EGenus)
 
     @EGenus.setter
     def EGenus(self, value: Any) -> None:
         """Set EGenus entity.
+
         ### Arguments:
         * value: Any - The EGenus entity class.
         """
@@ -262,14 +280,16 @@ class Disco2Entities(BData):
     @property
     def EGenus_Scan(self) -> Any:
         """Get EGenus_Scan entity.
+
         ### Returns:
-        * Any - The EGenus_Scan entity class.
+        Any - The EGenus_Scan entity class.
         """
         return self._get_data(key=_DEntities_Keys.EGenus_Scan)
 
     @EGenus_Scan.setter
     def EGenus_Scan(self, value: Any) -> None:
         """Set EGenus_Scan entity.
+
         ### Arguments:
         * value: Any - The EGenus_Scan entity class.
         """
@@ -280,14 +300,16 @@ class Disco2Entities(BData):
     @property
     def ECodex(self) -> Any:
         """Get ECodex entity.
+
         ### Returns:
-        * Any - The ECodex entity class.
+        Any - The ECodex entity class.
         """
         return self._get_data(key=_DEntities_Keys.ECodex)
 
     @ECodex.setter
     def ECodex(self, value: Any) -> None:
         """Set ECodex entity.
+
         ### Arguments:
         * value: Any - The ECodex entity class.
         """
@@ -330,7 +352,7 @@ class DbManagerStarSystem(LoggingComponentMixin):
         """Get the entities container.
 
         ### Returns:
-        * Disco2Entities - The entities container.
+        Disco2Entities - The entities container instance.
         """
         entities: Optional[Disco2Entities] = self._get_data(
             key=_Keys.ENTITIES, default=None
@@ -347,11 +369,10 @@ class DbManagerStarSystem(LoggingComponentMixin):
     def __create_database(self) -> Database:
         """Establish a database connection.
 
-        ### Arguments:
-        * path: str - The path to the database file.
+        Creates database instance, defines entities, and binds to SQLite file.
 
         ### Returns:
-        * DatabaseConnection - The established database connection.
+        Database - The established database connection instance.
         """
         # Implementation for establishing a database connection
         db = Database()
@@ -401,7 +422,7 @@ class DbManagerStarSystem(LoggingComponentMixin):
         """Get the database instance.
 
         ### Returns:
-        * Database - The database instance.
+        Database - The database instance.
         """
         db: Optional[Database] = self._get_data(key=_Keys.DB, default=None)
         if not db:
@@ -418,7 +439,7 @@ class DbManagerStarSystem(LoggingComponentMixin):
         """Get the database path.
 
         ### Returns:
-        * str - The path to the database file.
+        str - The path to the database file.
         """
         db_path: Optional[str] = self._get_data(key=_Keys.DB_PATH, default="")
         if not db_path:
@@ -521,7 +542,7 @@ class DbProcessor(ThBaseObject, LoggingComponentMixin):
         """Get database dispatch queue.
 
         ### Returns:
-        * Queue - The database operation queue.
+        Queue - The database operation queue.
         """
         queue: Optional[Queue] = self._get_data(key=_Keys.DB_QUEUE)
         if not queue or not isinstance(queue, Queue):
@@ -558,7 +579,7 @@ class DbProcessor(ThBaseObject, LoggingComponentMixin):
         """Get database manager for star system.
 
         ### Returns:
-        * DbManagerStarSystem - The database manager instance.
+        DbManagerStarSystem - The database manager instance.
         """
         db_manager: Optional[DbManagerStarSystem] = self._get_data(
             key=_Keys.DB_MANAGER_STAR_SYSTEM

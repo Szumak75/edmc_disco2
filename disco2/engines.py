@@ -78,7 +78,7 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
         """Initialize EDJournalDispatcher object.
 
         ### Arguments:
-        * server: LoggingServer - Active logging server for logger attachment.
+        * app: App - Application instance providing logging server and configuration.
         """
 
         self._stop_event = threading.Event()
@@ -130,7 +130,7 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
         """Get journal dispatcher queue.
 
         ### Returns:
-        * Queue - The journal event queue.
+        Queue - The journal event queue.
         """
         queue: Optional[Queue] = self._get_data(key=_Keys.JOURNAL_QUEUE_IDENTIFIER)
         if not queue or not isinstance(queue, Queue):
@@ -147,7 +147,7 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
         """Get database dispatcher queue.
 
         ### Returns:
-        * Queue - The database operation queue.
+        Queue - The database operation queue.
         """
         queue: Optional[Queue] = self._get_data(key=_Keys.DATABASE_QUEUE_IDENTIFIER)
         if not queue or not isinstance(queue, Queue):
