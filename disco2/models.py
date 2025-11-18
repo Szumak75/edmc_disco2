@@ -290,11 +290,10 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "bodies"
 
-        # id = PrimaryKey(int, auto=True)
         # Relationships Many-To-One
         system = Required(TSystem)
-        name = Required(str)
-        bodyid = Required(int, index=True)
+        body_name = Required(str)
+        body_id = Required(int, index=True)
         timestamp = Required(int, default=0)
         scan_type = OptionalField(str, default="")
         create_timestamp = Required(int)
@@ -304,17 +303,6 @@ def define_entities_star_system(db) -> Tuple:
         signals = OptionalField("TBodySignals")
         genuses = OptionalField("TBodyGenuses")
         codexes = OptionalField("TBodyCodexes")
-        # TODO: implement other relationships
-        # Rings: Relationships One-To-Many
-        rings = Set("TBodyRings")
-        # Materials: Relationships One-To-Many
-        materials = Set("TBodyMaterials")
-        # Composition: Relationships One-To-Many
-        composition = Set("TBodyComposition")
-        # Parents: Relationships One-To-Many
-        parents = Set("TBodyParents")
-        # Atmosphere Composition: Relationships One-To-Many
-        atmosphere_composition = Set("TBodyAtmosphereComposition")
 
         def __repr__(self) -> str:
             """String representation of Body entity.
@@ -469,35 +457,51 @@ def define_entities_star_system(db) -> Tuple:
         # Relationships Many-To-One
         body = Required(TBody)
 
-        absolutemagnitude = OptionalField(float, nullable=True)
+        absolute_magnitude = OptionalField(float, nullable=True)
+        age_my = OptionalField(int, nullable=True)
+        ascending_node = OptionalField(float, nullable=True)
         atmosphere = OptionalField(str, nullable=True)
-        atmospheretype = OptionalField(str, nullable=True)
-        axialtilt = OptionalField(float, nullable=True)
+        # Atmosphere Composition: Relationships One-To-Many
+        atmosphere_composition = Set("TBodyAtmosphereComposition")
+        atmosphere_type = OptionalField(str, nullable=True)
+        axial_tilt = OptionalField(float, nullable=True)
+        # Composition: Relationships One-To-Many
+        composition = Set("TBodyComposition")
         body_type = OptionalField(str, nullable=True)
-        discovered = OptionalField(bool, nullable=True)
-        discovered_first = Required(bool, default=False)
-        distance = OptionalField(float, nullable=True)
+        distance_from_arrival_ls = OptionalField(float, nullable=True)
         eccentricity = OptionalField(float, nullable=True)
         landable = OptionalField(bool, nullable=True)
         luminosity = OptionalField(str, nullable=True)
-        mapped = OptionalField(bool, nullable=True)
-        mapped_first = Required(bool, default=False)
-        massem = OptionalField(float, nullable=True)
-        orbitalinclination = OptionalField(float, nullable=True)
-        orbitalperiod = OptionalField(float, nullable=True)
+        mass_em = OptionalField(float, nullable=True)
+        # Materials: Relationships One-To-Many
+        materials = Set("TBodyMaterials")
+        mean_anomaly = OptionalField(float, nullable=True)
+        orbital_inclination = OptionalField(float, nullable=True)
+        orbital_period = OptionalField(float, nullable=True)
+        # Parents: Relationships One-To-Many
+        parents = Set("TBodyParents")
         periapsis = OptionalField(float, nullable=True)
         planet_class = OptionalField(str, nullable=True)
         radius = OptionalField(float, nullable=True)
-        rotationperiod = OptionalField(float, nullable=True)
-        semimajoraxis = OptionalField(float, nullable=True)
+        reserve_level = OptionalField(str, nullable=True)
+        # Rings: Relationships One-To-Many
+        rings = Set("TBodyRings")
+        rotation_period = OptionalField(float, nullable=True)
+        semi_major_axis = OptionalField(float, nullable=True)
         star_type = OptionalField(str, nullable=True)
-        stellarmass = OptionalField(float, nullable=True)
-        subclass = OptionalField(int, nullable=True)
-        surfacegravity = OptionalField(float, nullable=True)
-        surfacepressure = OptionalField(float, nullable=True)
-        surfacetemperature = OptionalField(float, nullable=True)
-        terraformstate = OptionalField(str, nullable=True)
+        stellar_mass = OptionalField(float, nullable=True)
+        sub_class = OptionalField(int, nullable=True)
+        surface_gravity = OptionalField(float, nullable=True)
+        surface_pressure = OptionalField(float, nullable=True)
+        surface_temperature = OptionalField(float, nullable=True)
+        terraform_state = OptionalField(str, nullable=True)
+        tidal_lock = OptionalField(bool, nullable=True)
         volcanism = OptionalField(str, nullable=True)
+        was_discovered = OptionalField(bool, nullable=True)
+        was_discovered_first = Required(bool, default=False)
+        was_footfalled = OptionalField(bool, nullable=True) 
+        was_mapped = OptionalField(bool, nullable=True)
+        was_mapped_first = Required(bool, default=False)
 
         def __repr__(self) -> str:
             """String representation of BodyFeatures entity.

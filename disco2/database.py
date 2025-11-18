@@ -701,7 +701,7 @@ class DbManagerStarSystem(LoggingComponentMixin):
             if (
                 EDKeys.TIMESTAMP in event
                 and star_system.timestamp
-                < timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
+                <= timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
             ):
                 star_system.timestamp = timestamp_formatter(
                     event.get(EDKeys.TIMESTAMP, 0)
@@ -893,13 +893,113 @@ class DbManagerStarSystem(LoggingComponentMixin):
                     if body.name != body_name:
                         body.name = body_name
                         updated = True
-                    if body.timestamp < timestamp_formatter(
+                    if body.timestamp <= timestamp_formatter(
                         event.get(EDKeys.TIMESTAMP, 0)
                     ):
                         body.timestamp = timestamp_formatter(
                             event.get(EDKeys.TIMESTAMP, 0)
                         )
                         updated = True
+            # Scan data for bodies would be processed here if available
+            elif event.get(EDKeys.EVENT, None) == EDEventNames.SCAN:
+
+                # Planets
+                ascending_node = event.get(EDKeys.ASCENDING_NODE, None)
+                atmosphere = event.get(EDKeys.ATMOSPHERE, None)
+                atmosphere_composition = event.get(EDKeys.ATMOSPHERE_COMPOSITION, {})
+                atmosphere_type = event.get(EDKeys.ATMOSPHERE_TYPE, None)
+                axial_tilt = event.get(EDKeys.AXIAL_TILT, None)
+                body_id = event.get(EDKeys.BODY_ID, None)
+                body_name = event.get(EDKeys.BODY_NAME, None)
+                composition = event.get(EDKeys.COMPOSITION, {})
+                distance_from_arrival_ls = event.get(
+                    EDKeys.DISTANCE_FROM_ARRIVAL_LS, None
+                )
+                eccentricity = event.get(EDKeys.ECCENTRICITY, None)
+                landable = event.get(EDKeys.LANDABLE, None)
+                mass_em = event.get(EDKeys.MASS_EM, None)
+                materials = event.get(EDKeys.MATERIALS, [])
+                mean_anomaly = event.get(EDKeys.MEAN_ANOMALY, None)
+                orbital_inclination = event.get(EDKeys.ORBITAL_INCLINATION, None)
+                orbital_period = event.get(EDKeys.ORBITAL_PERIOD, None)
+                parents = event.get(EDKeys.PARENTS, [])
+                periapsis = event.get(EDKeys.PERIAPSIS, None)
+                planet_class = event.get(EDKeys.PLANET_CLASS, None)
+                radius = event.get(EDKeys.RADIUS, None)
+                reserve_level = event.get(EDKeys.RESERVE_LEVEL, None)
+                rings = event.get(EDKeys.RINGS, [])
+                rotation_period = event.get(EDKeys.ROTATION_PERIOD, None)
+                scan_type = event.get(EDKeys.SCAN_TYPE, None)
+                semi_major_axis = event.get(EDKeys.SEMI_MAJOR_AXIS, None)
+                surface_gravity = event.get(EDKeys.SURFACE_GRAVITY, None)
+                surface_pressure = event.get(EDKeys.SURFACE_PRESSURE, None)
+                surface_temperature = event.get(EDKeys.SURFACE_TEMPERATURE, None)
+                terraform_state = event.get(EDKeys.TERRAFORM_STATE, None)
+                tidal_lock = event.get(EDKeys.TIDAL_LOCK, None)
+                volcanism = event.get(EDKeys.VOLCANISM, None)
+                was_discovered = event.get(EDKeys.WAS_DISCOVERED, None)
+                was_footfalled = event.get(EDKeys.WAS_FOOTFALLED, None)
+                was_mapped = event.get(EDKeys.WAS_MAPPED, None)
+
+                # Star
+                absolute_magnitude = event.get(EDKeys.ABSOLUTE_MAGNITUDE, None)
+                age_my = event.get(EDKeys.AGE_MY, None)
+                # ascending_node = ascending_node
+                # axial_tilt = axial_tilt
+                # body_id = body_id
+                # body_name = body_name
+                # distance_from_arrival_ls = distance_from_arrival_ls
+                # eccentricity = eccentricity
+                luminosity = event.get(EDKeys.LUMINOSITY, None)
+                # mean_anomaly = mean_anomaly
+                # orbital_inclination = orbital_inclination
+                # orbital_period = orbital_period
+                # parents = parents
+                # periapsis = periapsis
+                # radius = radius
+                # rotation_period = rotation_period
+                # semi_major_axis = semi_major_axis
+                star_type = event.get(EDKeys.STAR_TYPE, None)
+                stellar_mass = event.get(EDKeys.STELLAR_MASS, None)
+                sub_class = event.get(EDKeys.SUBCLASS, None)
+                # surface_temperature = surface_temperature
+                # was_discovered = was_discovered
+                # was_mapped = was_mapped
+
+                # Cluster
+                # body_id = body_id
+                # body_name = body_name
+                # distance_from_arrival_ls = distance_from_arrival_ls
+                # parents = parents
+                # was_discovered = was_discovered
+                # was_mapped = was_mapped
+
+                # Ring
+                # ascending_node = ascending_node
+                # body_id = body_id
+                # body_name = body_name
+                # distance_from_arrival_ls = distance_from_arrival_ls
+                # eccentricity = eccentricity
+                # mean_anomaly = mean_anomaly
+                # orbital_inclination = orbital_inclination
+                # orbital_period = orbital_period
+                # parents = parents
+                # periapsis = periapsis
+                # semi_major_axis = semi_major_axis
+                # was_discovered = was_discovered
+                # was_mapped = was_mapped
+
+                if body_id is not None:
+                    EBody = self.entities.EBody
+                    body = EBody.get(system=star_system, bodyid=body_id)
+                    if body:
+                        if body.timestamp <= timestamp_formatter(
+                            event.get(EDKeys.TIMESTAMP, 0)
+                        ):
+                            body.timestamp = timestamp_formatter(
+                                event.get(EDKeys.TIMESTAMP, 0)
+                            )
+                            updated = True
             if updated:
                 self.db.commit()
 
