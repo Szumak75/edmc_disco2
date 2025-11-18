@@ -312,134 +312,6 @@ def define_entities_star_system(db) -> Tuple:
             """
             return f"TBody(name='{self.name}', bodyid={self.bodyid})"
 
-    class TBodyAtmosphereComposition(db.Entity):
-        """Atmospheric composition entity for celestial bodies.
-
-        Represents the atmospheric composition of celestial bodies, capturing
-        details about the types and proportions of gases present. This entity
-        is associated with bodies to provide insights into their atmospheric
-        characteristics and potential habitability.
-        """
-
-        _table_: str = "body_atmosphere_composition"
-
-        # id = PrimaryKey(int, auto=True)
-        # Relationships Many-To-One
-        body = Required(TBody)
-        gas = Required(str)
-        percentage = Required(float, default=0.0)
-
-        def __repr__(self) -> str:
-            """String representation of BodyAtmosphereComposition entity.
-
-            ### Returns:
-            str - Formatted string representation.
-            """
-            return f"TBodyAtmosphereComposition(gas='{self.gas}', percentage={self.percentage})"
-
-    class TBodyParents(db.Entity):
-        """Parent-child relationships for celestial bodies.
-
-        Represents the hierarchical relationships between celestial bodies
-        within a star system, capturing parent-child associations for
-        orbital structures. This entity helps model the complex arrangements
-        of bodies orbiting stars, planets, and moons.
-        """
-
-        _table_: str = "body_parents"
-
-        # id = PrimaryKey(int, auto=True)
-        # Relationships Many-To-One
-        body = Required(TBody)
-        parent_bodyid = Required(int, index=True)
-        parent_name = OptionalField(str, nullable=True)
-
-        def __repr__(self) -> str:
-            """String representation of BodyParents entity.
-
-            ### Returns:
-            str - Formatted string representation.
-            """
-            return f"TBodyParents(bodyid={self.body.bodyid}, parent_bodyid={self.parent_bodyid})"  # type: ignore
-
-    class TBodyComposition(db.Entity):
-        """Composition entity for celestial bodies.
-
-        Represents the elemental and material composition of celestial bodies,
-        capturing details about the types and proportions of elements and
-        compounds present. This entity is associated with bodies to provide
-        insights into their physical makeup and resource potential.
-        """
-
-        _table_: str = "body_composition"
-
-        # id = PrimaryKey(int, auto=True)
-        # Relationships Many-To-One
-        body = Required(TBody)
-        element = Required(str)
-        percentage = Required(float, default=0.0)
-
-        def __repr__(self) -> str:
-            """String representation of BodyComposition entity.
-
-            ### Returns:
-            str - Formatted string representation.
-            """
-            return f"TBodyComposition(element='{self.element}', percentage={self.percentage})"
-
-    class TBodyMaterials(db.Entity):
-        """Materials entity for celestial bodies.
-
-        Represents the materials composition of celestial bodies, capturing
-        details about the types and quantities of materials present. This
-        entity is associated with bodies to provide insights into their
-        resource availability and mining potential.
-        """
-
-        _table_: str = "body_materials"
-
-        # id = PrimaryKey(int, auto=True)
-        # Relationships Many-To-One
-        body = Required(TBody)
-        material = Required(str)
-        percentage = Required(float, default=0.0)
-
-        def __repr__(self) -> str:
-            """String representation of BodyMaterials entity.
-
-            ### Returns:
-            str - Formatted string representation.
-            """
-            return f"TBodyMaterials(material='{self.material}', percentage={self.percentage})"
-
-    class TBodyRings(db.Entity):
-        """Rings entity for celestial bodies with ring systems.
-
-        Represents the ring systems of celestial bodies, capturing details
-        such as ring class, mass, inner and outer radii. This entity is
-        associated with bodies that possess rings, providing additional
-        information about their physical characteristics.
-        """
-
-        _table_: str = "body_rings"
-
-        # id = PrimaryKey(int, auto=True)
-        # Relationships Many-To-One
-        body = Required(TBody)
-        name = OptionalField(str)
-        ring_class = Required(str)
-        mass = OptionalField(float, nullable=True)
-        inner_radius = OptionalField(float, nullable=True)
-        outer_radius = OptionalField(float, nullable=True)
-
-        def __repr__(self) -> str:
-            """String representation of BodyRings entity.
-
-            ### Returns:
-            str - Formatted string representation.
-            """
-            return f"TBodyRings(ring_class='{self.ring_class}')"
-
     class TBodyFeatures(db.Entity):
         """Detailed physical and orbital characteristics of celestial bodies.
 
@@ -510,6 +382,135 @@ def define_entities_star_system(db) -> Tuple:
             str - Formatted string representation.
             """
             return f"TBodyFeatures(body_type='{self.body_type}')"
+
+    class TBodyAtmosphereComposition(db.Entity):
+        """Atmospheric composition entity for celestial bodies.
+
+        Represents the atmospheric composition of celestial bodies, capturing
+        details about the types and proportions of gases present. This entity
+        is associated with bodies to provide insights into their atmospheric
+        characteristics and potential habitability.
+        """
+
+        _table_: str = "body_atmosphere_composition"
+
+        # id = PrimaryKey(int, auto=True)
+        # Relationships Many-To-One
+        body = Required(TBodyFeatures)
+        gas = Required(str)
+        percentage = Required(float, default=0.0)
+
+        def __repr__(self) -> str:
+            """String representation of BodyAtmosphereComposition entity.
+
+            ### Returns:
+            str - Formatted string representation.
+            """
+            return f"TBodyAtmosphereComposition(gas='{self.gas}', percentage={self.percentage})"
+
+    class TBodyParents(db.Entity):
+        """Parent-child relationships for celestial bodies.
+
+        Represents the hierarchical relationships between celestial bodies
+        within a star system, capturing parent-child associations for
+        orbital structures. This entity helps model the complex arrangements
+        of bodies orbiting stars, planets, and moons.
+        """
+
+        _table_: str = "body_parents"
+
+        # id = PrimaryKey(int, auto=True)
+        # Relationships Many-To-One
+        body = Required(TBodyFeatures)
+        parent_bodyid = Required(int, index=True)
+        parent_name = OptionalField(str, nullable=True)
+
+        def __repr__(self) -> str:
+            """String representation of BodyParents entity.
+
+            ### Returns:
+            str - Formatted string representation.
+            """
+            return f"TBodyParents(bodyid={self.body.bodyid}, parent_bodyid={self.parent_bodyid})"  # type: ignore
+
+    class TBodyComposition(db.Entity):
+        """Composition entity for celestial bodies.
+
+        Represents the elemental and material composition of celestial bodies,
+        capturing details about the types and proportions of elements and
+        compounds present. This entity is associated with bodies to provide
+        insights into their physical makeup and resource potential.
+        """
+
+        _table_: str = "body_composition"
+
+        # id = PrimaryKey(int, auto=True)
+        # Relationships Many-To-One
+        body = Required(TBodyFeatures)
+        element = Required(str)
+        percentage = Required(float, default=0.0)
+
+        def __repr__(self) -> str:
+            """String representation of BodyComposition entity.
+
+            ### Returns:
+            str - Formatted string representation.
+            """
+            return f"TBodyComposition(element='{self.element}', percentage={self.percentage})"
+
+    class TBodyMaterials(db.Entity):
+        """Materials entity for celestial bodies.
+
+        Represents the materials composition of celestial bodies, capturing
+        details about the types and quantities of materials present. This
+        entity is associated with bodies to provide insights into their
+        resource availability and mining potential.
+        """
+
+        _table_: str = "body_materials"
+
+        # id = PrimaryKey(int, auto=True)
+        # Relationships Many-To-One
+        body = Required(TBodyFeatures)
+        material = Required(str)
+        percentage = Required(float, default=0.0)
+
+        def __repr__(self) -> str:
+            """String representation of BodyMaterials entity.
+
+            ### Returns:
+            str - Formatted string representation.
+            """
+            return f"TBodyMaterials(material='{self.material}', percentage={self.percentage})"
+
+    class TBodyRings(db.Entity):
+        """Rings entity for celestial bodies with ring systems.
+
+        Represents the ring systems of celestial bodies, capturing details
+        such as ring class, mass, inner and outer radii. This entity is
+        associated with bodies that possess rings, providing additional
+        information about their physical characteristics.
+        """
+
+        _table_: str = "body_rings"
+
+        # id = PrimaryKey(int, auto=True)
+        # Relationships Many-To-One
+        body = Required(TBodyFeatures)
+        name = OptionalField(str)
+        ring_class = Required(str)
+        mass = OptionalField(float, nullable=True)
+        inner_radius = OptionalField(float, nullable=True)
+        outer_radius = OptionalField(float, nullable=True)
+
+        def __repr__(self) -> str:
+            """String representation of BodyRings entity.
+
+            ### Returns:
+            str - Formatted string representation.
+            """
+            return f"TBodyRings(ring_class='{self.ring_class}')"
+
 
     class TSignal(db.Entity):
         """Individual surface signal detected during detailed scans.
