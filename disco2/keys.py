@@ -1098,6 +1098,8 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.SCAN: True,
         EDEventNames.SCAN_BARY_CENTRE: True,
         EDEventNames.FSS_DISCOVERY_SCAN: True,
+        EDEventNames.CARRIER_JUMP_REQUEST: True,
+        EDEventNames.CARRIER_JUMP: True,
     }
 
     # Unwanted Event Filter
