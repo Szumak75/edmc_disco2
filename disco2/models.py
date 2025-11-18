@@ -403,7 +403,7 @@ def define_entities_star_system(db) -> Tuple:
         id = PrimaryKey(int, size=64, auto=True)
 
         # Relationships Many-To-One
-        body = Required(TBodyFeatures)
+        features = Required(TBodyFeatures)
 
         gas = Required(str)
         percentage = Required(float, default=0.0)
@@ -457,7 +457,7 @@ def define_entities_star_system(db) -> Tuple:
         id = PrimaryKey(int, size=64, auto=True)
 
         # Relationships Many-To-One
-        body = Required(TBodyFeatures)
+        features = Required(TBodyFeatures)
 
         element = Required(str)
         percentage = Required(float, default=0.0)
@@ -484,7 +484,7 @@ def define_entities_star_system(db) -> Tuple:
         id = PrimaryKey(int, size=64, auto=True)
 
         # Relationships Many-To-One
-        body = Required(TBodyFeatures)
+        features = Required(TBodyFeatures)
 
         material = Required(str)
         percentage = Required(float, default=0.0)

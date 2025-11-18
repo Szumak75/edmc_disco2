@@ -170,4 +170,5 @@ cython_debug/
 
 # edmc plugins
 data/*.db
+data/*.db-journal
 logs/*

@@ -78,6 +78,24 @@ class JournalImporter(LoggingComponentMixin):
                 self.logger.message_info = f"FSD Target: Name={name}, SystemAddress={system_address}, StarClass={star_class}, Timestamp={timestamp}"
                 # Here you would insert or update the star system in the database
                 self.db_manager.star_system_event_update(entry)
+            # CarrierJumpRequest
+            elif entry.get(EDKeys.EVENT) == EDEventNames.CARRIER_JUMP_REQUEST:
+                carrier_id = entry.get(EDKeys.CARRIER_ID, "Unknown")
+                system_name = entry.get(EDKeys.SYSTEM_NAME, "Unknown")
+                system_address = entry.get(EDKeys.SYSTEM_ADDRESS, 0)
+                timestamp = entry.get(EDKeys.TIMESTAMP, "")
+                self.logger.message_info = f"Carrier Jump Request: CarrierID={carrier_id}, Name={system_name}, SystemAddress={system_address}, Timestamp={timestamp}"
+                # Here you would insert or update the star system in the database
+                self.db_manager.star_system_event_update(entry)
+            # CarrierJump
+            elif entry.get(EDKeys.EVENT) == EDEventNames.CARRIER_JUMP:
+                carrier_id = entry.get(EDKeys.CARRIER_ID, "Unknown")
+                star_system = entry.get(EDKeys.STAR_SYSTEM, "Unknown")
+                system_address = entry.get(EDKeys.SYSTEM_ADDRESS, 0)
+                timestamp = entry.get(EDKeys.TIMESTAMP, "")
+                self.logger.message_info = f"Carrier Jump: CarrierID={carrier_id}, Name={star_system}, SystemAddress={system_address}, Timestamp={timestamp}"
+                # Here you would insert or update the star system in the database
+                self.db_manager.star_system_event_update(entry)
             # FSDJump
             elif entry.get(EDKeys.EVENT) == EDEventNames.FSD_JUMP:
                 star_system = entry.get(EDKeys.STAR_SYSTEM, "Unknown")

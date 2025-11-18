@@ -13,6 +13,7 @@ and DbProcessor for background database operations.
 from html import entities
 from inspect import currentframe
 from math import e
+from os import name
 from pathlib import Path
 import queue
 from queue import Queue
@@ -21,7 +22,7 @@ import threading
 import time
 
 from turtle import up
-from typing import TYPE_CHECKING, Any, Dict, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, cast
 
 from regex import E
 from disco2.jsktoolbox.basetool import BData
@@ -662,9 +663,17 @@ class DbManagerStarSystem(LoggingComponentMixin):
                     )
                     with db_session:
                         ESystem = self.entities.ESystem
+                        name = "Unknown"
+                        if event.get(EDKeys.NAME, None):
+                            name = event.get(EDKeys.NAME, None)
+                        elif event.get(EDKeys.SYSTEM_NAME, None):
+                            name = event.get(EDKeys.SYSTEM_NAME, None)
+                        elif event.get(EDKeys.STAR_SYSTEM, None):
+                            name = event.get(EDKeys.STAR_SYSTEM, None)
+
                         new_system = ESystem(
                             system_address=system_address,
-                            name=event.get(EDKeys.NAME, "Unknown"),
+                            name=name,
                             star_class=event.get(EDKeys.STAR_CLASS, ""),
                             timestamp=timestamp_formatter(
                                 event.get(EDKeys.TIMESTAMP, 0)
@@ -710,6 +719,11 @@ class DbManagerStarSystem(LoggingComponentMixin):
                 updated = True
 
                 name = event.get(EDKeys.NAME, None)
+                if not name and event.get(EDKeys.SYSTEM_NAME, None):
+                    name = event.get(EDKeys.SYSTEM_NAME, None)
+                if not name and event.get(EDKeys.STAR_SYSTEM, None):
+                    name = event.get(EDKeys.STAR_SYSTEM, None)
+
                 if name and name != star_system.name:
                     star_system.name = name
 
@@ -745,6 +759,10 @@ class DbManagerStarSystem(LoggingComponentMixin):
         if event.get(EDKeys.BODY, None):
             updated |= self.__star_system_update_bodies(event)
 
+        # update bodies (from Scan)
+        if event.get(EDKeys.EVENT, None) == EDEventNames.SCAN:
+            updated |= self.__star_system_update_bodies(event)
+
         return updated
 
     def __star_system_update_features(self, event: Dict) -> bool:
@@ -756,9 +774,6 @@ class DbManagerStarSystem(LoggingComponentMixin):
         updated = False
         with db_session:
             # Placeholder for actual feature update logic
-            self.logger.message_debug = (
-                f"Updating star system features from event: {event}"
-            )
             system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
             if system_address is None:
                 return updated
@@ -992,8 +1007,10 @@ class DbManagerStarSystem(LoggingComponentMixin):
 
                 if body_id is not None:
                     EBody = self.entities.EBody
+                    EFeatures = self.entities.EBody_Features
                     body = EBody.get(system=star_system, body_id=body_id)
                     if body:
+                        # update existing body
                         if body.timestamp <= timestamp_formatter(
                             event.get(EDKeys.TIMESTAMP, 0)
                         ):
@@ -1001,6 +1018,232 @@ class DbManagerStarSystem(LoggingComponentMixin):
                                 event.get(EDKeys.TIMESTAMP, 0)
                             )
                             updated = True
+                    else:
+                        # create new body
+                        body = EBody(
+                            system=star_system,
+                            body_id=body_id,
+                            body_name=body_name or "Unknown",
+                            timestamp=timestamp_formatter(
+                                event.get(EDKeys.TIMESTAMP, 0)
+                            ),
+                            create_timestamp=timestamp_formatter(
+                                event.get(EDKeys.TIMESTAMP, 0)
+                            ),
+                        )
+                        updated = True
+                    # Update body fields here based on scan data
+                    if updated:
+                        # TBody related properties
+                        if body_name and body.body_name != body_name:
+                            body.body_name = body_name
+                        if scan_type and body.scan_type != scan_type:
+                            body.scan_type = scan_type
+
+                        # Parents
+                        if parents:
+                            if body.parents:
+                                body.parents.clear()
+                            for item in parents:
+                                for parent_name, parent_body_id in item.items():
+                                    parent_body = self.entities.EBody_Parents(
+                                        body=body,
+                                        parent_body_id=parent_body_id,
+                                        parent_name=parent_name,
+                                    )
+                                self.db.commit()
+
+                        # Rings
+                        if rings:
+                            if body.rings:
+                                body.rings.clear()
+                            for ring_data in rings:
+                                ring = self.entities.EBody_Rings(
+                                    body=body,
+                                    name=ring_data.get(EDKeys.NAME, "Unknown"),
+                                    inner_radius=ring_data.get(EDKeys.INNER_RAD, 0.0),
+                                    outer_radius=ring_data.get(EDKeys.OUTER_RAD, 0.0),
+                                    mass=ring_data.get(EDKeys.MASS_MT, 0.0),
+                                    ring_class=ring_data.get(EDKeys.RING_CLASS, ""),
+                                )
+                                self.db.commit()
+
+                        # TBody_Features related properties
+                        features = body.features
+                        if not features:
+                            features = self.entities.EBody_Features(body=body)
+                        if (
+                            absolute_magnitude is not None
+                            and features.absolute_magnitude != absolute_magnitude
+                        ):
+                            features.absolute_magnitude = absolute_magnitude
+                        if age_my is not None and features.age_my != age_my:
+                            features.age_my = age_my
+                        if (
+                            ascending_node is not None
+                            and features.ascending_node != ascending_node
+                        ):
+                            features.ascending_node = ascending_node
+                        if atmosphere is not None and features.atmosphere != atmosphere:
+                            features.atmosphere = atmosphere
+                        if (
+                            atmosphere_type is not None
+                            and features.atmosphere_type != atmosphere_type
+                        ):
+                            features.atmosphere_type = atmosphere_type
+                        if axial_tilt is not None and features.axial_tilt != axial_tilt:
+                            features.axial_tilt = axial_tilt
+                        # if composition and features.composition != composition:
+                        #     features.composition = composition
+                        # body_type
+                        if (
+                            distance_from_arrival_ls is not None
+                            and features.distance_from_arrival_ls
+                            != distance_from_arrival_ls
+                        ):
+                            features.distance_from_arrival_ls = distance_from_arrival_ls
+                        if (
+                            eccentricity is not None
+                            and features.eccentricity != eccentricity
+                        ):
+                            features.eccentricity = eccentricity
+                        if landable is not None and features.landable != landable:
+                            features.landable = landable
+                        if luminosity is not None and features.luminosity != luminosity:
+                            features.luminosity = luminosity
+                        if mass_em is not None and features.mass_em != mass_em:
+                            features.mass_em = mass_em
+                        # if materials and features.materials != materials:
+                        #     features.materials = materials
+                        if (
+                            mean_anomaly is not None
+                            and features.mean_anomaly != mean_anomaly
+                        ):
+                            features.mean_anomaly = mean_anomaly
+                        if (
+                            orbital_inclination is not None
+                            and features.orbital_inclination != orbital_inclination
+                        ):
+                            features.orbital_inclination = orbital_inclination
+                        if (
+                            orbital_period is not None
+                            and features.orbital_period != orbital_period
+                        ):
+                            features.orbital_period = orbital_period
+                        # if parents and features.parents != parents:
+                        #     features.parents = parents
+                        if periapsis is not None and features.periapsis != periapsis:
+                            features.periapsis = periapsis
+                        if (
+                            planet_class is not None
+                            and features.planet_class != planet_class
+                        ):
+                            features.planet_class = planet_class
+                        if radius is not None and features.radius != radius:
+                            features.radius = radius
+                        if (
+                            reserve_level is not None
+                            and features.reserve_level != reserve_level
+                        ):
+                            features.reserve_level = reserve_level
+                        # if rings and features.rings != rings:
+                        #     features.rings = rings
+                        if (
+                            rotation_period is not None
+                            and features.rotation_period != rotation_period
+                        ):
+                            features.rotation_period = rotation_period
+                        if (
+                            semi_major_axis is not None
+                            and features.semi_major_axis != semi_major_axis
+                        ):
+                            features.semi_major_axis = semi_major_axis
+                        if star_type and features.star_type != star_type:
+                            features.star_type = star_type
+                        if (
+                            stellar_mass is not None
+                            and features.stellar_mass != stellar_mass
+                        ):
+                            features.stellar_mass = stellar_mass
+                        if sub_class is not None and features.sub_class != sub_class:
+                            features.sub_class = sub_class
+                        if (
+                            surface_gravity is not None
+                            and features.surface_gravity != surface_gravity
+                        ):
+                            features.surface_gravity = surface_gravity
+                        if (
+                            surface_pressure is not None
+                            and features.surface_pressure != surface_pressure
+                        ):
+                            features.surface_pressure = surface_pressure
+                        if (
+                            surface_temperature is not None
+                            and features.surface_temperature != surface_temperature
+                        ):
+                            features.surface_temperature = surface_temperature
+                        if (
+                            terraform_state is not None
+                            and features.terraform_state != terraform_state
+                        ):
+                            features.terraform_state = terraform_state
+                        if tidal_lock is not None and features.tidal_lock != tidal_lock:
+                            features.tidal_lock = tidal_lock
+                        if volcanism is not None and features.volcanism != volcanism:
+                            features.volcanism = volcanism
+                        if (
+                            was_discovered is not None
+                            and features.was_discovered != was_discovered
+                        ):
+                            features.was_discovered = was_discovered
+                        if (
+                            was_footfalled is not None
+                            and features.was_footfalled != was_footfalled
+                        ):
+                            features.was_footfalled = was_footfalled
+                        if was_mapped is not None and features.was_mapped != was_mapped:
+                            features.was_mapped = was_mapped
+
+                        # Commit changes before updating related entities
+                        self.db.commit()
+
+                        # Atmosphere Composition
+                        if atmosphere_composition:
+                            # Clear existing compositions
+                            if features.atmosphere_composition:
+                                features.atmosphere_composition.clear()
+                            for item in atmosphere_composition:
+                                self.entities.EBody_Atmosphere_Composition(
+                                    features=features,
+                                    gas=item.get(EDKeys.NAME, "Unknown"),
+                                    percentage=float(item.get(EDKeys.PERCENT, 0)),
+                                )
+                            self.db.commit()
+                        # Composition
+                        if composition:
+                            # Clear existing composition
+                            if features.composition:
+                                features.composition.clear()
+                            for element, percent in composition.items():
+                                self.entities.EBody_Composition(
+                                    features=features,
+                                    element=element,
+                                    percentage=float(percent),
+                                )
+                            self.db.commit()
+                        # Materials
+                        if materials:
+                            # Clear existing materials
+                            if features.materials:
+                                features.materials.clear()
+                            for item in materials:
+                                self.entities.EBody_Materials(
+                                    features=features,
+                                    material=item.get(EDKeys.NAME, "Unknown"),
+                                    percentage=float(item.get(EDKeys.PERCENT, 0)),
+                                )
+                            self.db.commit()
+
             if updated:
                 self.db.commit()
 
