@@ -630,7 +630,7 @@ class DbManagerStarSystem(LoggingComponentMixin):
         """
         ESystem = self.entities.ESystem
         with db_session:
-            star_system = ESystem.get(systemaddress=system_address)
+            star_system = ESystem.get(system_address=system_address)
             return star_system
 
     def star_system_event_update(self, event: Dict) -> None:
@@ -663,7 +663,7 @@ class DbManagerStarSystem(LoggingComponentMixin):
                     with db_session:
                         ESystem = self.entities.ESystem
                         new_system = ESystem(
-                            systemaddress=system_address,
+                            system_address=system_address,
                             name=event.get(EDKeys.NAME, "Unknown"),
                             star_class=event.get(EDKeys.STAR_CLASS, ""),
                             timestamp=timestamp_formatter(
@@ -673,13 +673,14 @@ class DbManagerStarSystem(LoggingComponentMixin):
                                 event.get(EDKeys.TIMESTAMP, 0)
                             ),
                         )
+                        self.db.commit()
                         self.logger.message_debug = f"Created new star system: {new_system.name} (Address: {system_address})"
-                    if self.__star_system_update(event):
-                        self.logger.message_debug = f"New star system updated: {new_system.name} (Address: {system_address})"
-                        self.logger.message_debug = f"Before update: {new_system}"
-                        self.logger.message_debug = (
-                            f"After update: {self.get_star_system(system_address)}"
-                        )
+                        if self.__star_system_update(event):
+                            self.logger.message_debug = f"New star system updated: {new_system.name} (Address: {system_address})"
+                            self.logger.message_debug = f"Before update: {new_system}"
+                            self.logger.message_debug = (
+                                f"After update: {self.get_star_system(system_address)}"
+                            )
 
     def __star_system_update(self, event: Dict) -> bool:
         """Internal method to update star system entity from event data.
@@ -694,7 +695,7 @@ class DbManagerStarSystem(LoggingComponentMixin):
             if system_address is None:
                 return updated
             ESystem = self.entities.ESystem
-            star_system = ESystem.get(systemaddress=system_address)
+            star_system = ESystem.get(system_address=system_address)
             if not star_system:
                 return updated
             # Update fields based on event data
@@ -723,15 +724,15 @@ class DbManagerStarSystem(LoggingComponentMixin):
                     star_system.pos_z = float(star_pos[2])
 
                 body_count = event.get(EDKeys.BODY_COUNT, None)
-                if body_count is not None and body_count != star_system.bodycount:
-                    star_system.bodycount = body_count
+                if body_count is not None and body_count != star_system.body_count:
+                    star_system.body_count = body_count
 
                 non_body_count = event.get(EDKeys.NON_BODY_COUNT, None)
                 if (
                     non_body_count is not None
-                    and non_body_count != star_system.nonbodycount
+                    and non_body_count != star_system.non_body_count
                 ):
-                    star_system.nonbodycount = non_body_count
+                    star_system.non_body_count = non_body_count
 
             if updated:
                 self.db.commit()
@@ -762,7 +763,7 @@ class DbManagerStarSystem(LoggingComponentMixin):
             if system_address is None:
                 return updated
             ESystem = self.entities.ESystem
-            star_system = ESystem.get(systemaddress=system_address)
+            star_system = ESystem.get(system_address=system_address)
             if not star_system:
                 return updated
             # Update features based on event data
@@ -865,7 +866,7 @@ class DbManagerStarSystem(LoggingComponentMixin):
             if system_address is None:
                 return updated
             ESystem = self.entities.ESystem
-            star_system = ESystem.get(systemaddress=system_address)
+            star_system = ESystem.get(system_address=system_address)
             if not star_system:
                 return updated
 
@@ -873,12 +874,12 @@ class DbManagerStarSystem(LoggingComponentMixin):
             body_name = event.get(EDKeys.BODY, None)
             if body_name:
                 EBody = self.entities.EBody
-                body = EBody.get(system=star_system, bodyid=0)
+                body = EBody.get(system=star_system, body_id=0)
                 if not body:
                     body = EBody(
                         system=star_system,
-                        bodyid=0,
-                        name=body_name,
+                        body_id=0,
+                        body_name=body_name,
                         timestamp=timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0)),
                         create_timestamp=timestamp_formatter(
                             event.get(EDKeys.TIMESTAMP, 0)
@@ -890,8 +891,8 @@ class DbManagerStarSystem(LoggingComponentMixin):
                     )
                     updated = True
                 else:
-                    if body.name != body_name:
-                        body.name = body_name
+                    if body.body_name != body_name:
+                        body.body_name = body_name
                         updated = True
                     if body.timestamp <= timestamp_formatter(
                         event.get(EDKeys.TIMESTAMP, 0)
@@ -991,7 +992,7 @@ class DbManagerStarSystem(LoggingComponentMixin):
 
                 if body_id is not None:
                     EBody = self.entities.EBody
-                    body = EBody.get(system=star_system, bodyid=body_id)
+                    body = EBody.get(system=star_system, body_id=body_id)
                     if body:
                         if body.timestamp <= timestamp_formatter(
                             event.get(EDKeys.TIMESTAMP, 0)

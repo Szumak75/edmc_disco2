@@ -107,15 +107,15 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "systems"
 
-        systemaddress = PrimaryKey(int, size=64)
+        system_address = PrimaryKey(int, size=64)
         name = Required(str)
         star_class = OptionalField(str, default="")
         # Coordinates (x, y, z) - optional
         pos_x = OptionalField(float, nullable=True)
         pos_y = OptionalField(float, nullable=True)
         pos_z = OptionalField(float, nullable=True)
-        bodycount = OptionalField(int, nullable=True)
-        nonbodycount = OptionalField(int, nullable=True)
+        body_count = OptionalField(int, nullable=True)
+        non_body_count = OptionalField(int, nullable=True)
         timestamp = Required(int, default=0)
         create_timestamp = Required(int)
 
@@ -147,7 +147,7 @@ def define_entities_star_system(db) -> Tuple:
             return (
                 f"TSystem(name='{self.name}', "
                 f"star_class='{self.star_class}', "
-                f"systemaddress={self.systemaddress}, "
+                f"system_address={self.system_address}, "
                 f"coords=[{self.pos_x}, {self.pos_y}, {self.pos_z}], "
                 f"timestamp={self.timestamp})"
             )
@@ -170,9 +170,9 @@ def define_entities_star_system(db) -> Tuple:
             ### Returns:
             Optional[int] - Total body count, or None if counts not available.
             """
-            if self.bodycount is None or self.nonbodycount is None:
+            if self.body_count is None or self.non_body_count is None:
                 return None
-            return cast(int, self.bodycount) + cast(int, self.nonbodycount)
+            return cast(int, self.body_count) + cast(int, self.non_body_count)
 
         @property
         def scanned_body_count(self) -> int:
@@ -198,9 +198,9 @@ def define_entities_star_system(db) -> Tuple:
             ### Returns:
             str - Progress formatted as "scanned/total".
             """
-            if self.bodycount is None:
+            if self.body_count is None:
                 return f"??/??"
-            return f"{self.scanned_body_count}/{self.bodycount}"
+            return f"{self.scanned_body_count}/{self.body_count}"
 
     class TSystemFeatures(db.Entity):
         """System features entity for political and security information.
@@ -213,6 +213,7 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "system_features"
 
+        id = PrimaryKey(int, size=64, auto=True)
         system = Required(TSystem, index=True)
         allegiance = OptionalField(str, default="")
         economy = OptionalField(str, default="")
@@ -254,6 +255,7 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "system_factions"
 
+        id = PrimaryKey(int, size=64, auto=True)
         features = Required(TSystemFeatures, index=True)
         name = Required(str)
         state = OptionalField(str, default="")
@@ -290,12 +292,14 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "bodies"
 
+        id = PrimaryKey(int, size=64, auto=True)
+
         # Relationships Many-To-One
         system = Required(TSystem)
         body_name = Required(str)
         body_id = Required(int, index=True)
-        timestamp = Required(int, default=0)
         scan_type = OptionalField(str, default="")
+        timestamp = Required(int, default=0)
         create_timestamp = Required(int)
 
         # Relationships One-To-One
@@ -303,6 +307,10 @@ def define_entities_star_system(db) -> Tuple:
         signals = OptionalField("TBodySignals")
         genuses = OptionalField("TBodyGenuses")
         codexes = OptionalField("TBodyCodexes")
+        # Parents: Relationships One-To-Many
+        parents = Set("TBodyParents")
+        # Rings: Relationships One-To-Many
+        rings = Set("TBodyRings")
 
         def __repr__(self) -> str:
             """String representation of Body entity.
@@ -310,7 +318,7 @@ def define_entities_star_system(db) -> Tuple:
             ### Returns:
             str - Formatted string representation.
             """
-            return f"TBody(name='{self.name}', bodyid={self.bodyid})"
+            return f"TBody(body_name='{self.body_name}', body_id={self.body_id})"
 
     class TBodyFeatures(db.Entity):
         """Detailed physical and orbital characteristics of celestial bodies.
@@ -325,6 +333,8 @@ def define_entities_star_system(db) -> Tuple:
         """
 
         _table_: str = "body_features"
+
+        id = PrimaryKey(int, size=64, auto=True)
 
         # Relationships Many-To-One
         body = Required(TBody)
@@ -350,14 +360,10 @@ def define_entities_star_system(db) -> Tuple:
         mean_anomaly = OptionalField(float, nullable=True)
         orbital_inclination = OptionalField(float, nullable=True)
         orbital_period = OptionalField(float, nullable=True)
-        # Parents: Relationships One-To-Many
-        parents = Set("TBodyParents")
         periapsis = OptionalField(float, nullable=True)
         planet_class = OptionalField(str, nullable=True)
         radius = OptionalField(float, nullable=True)
         reserve_level = OptionalField(str, nullable=True)
-        # Rings: Relationships One-To-Many
-        rings = Set("TBodyRings")
         rotation_period = OptionalField(float, nullable=True)
         semi_major_axis = OptionalField(float, nullable=True)
         star_type = OptionalField(str, nullable=True)
@@ -371,7 +377,7 @@ def define_entities_star_system(db) -> Tuple:
         volcanism = OptionalField(str, nullable=True)
         was_discovered = OptionalField(bool, nullable=True)
         was_discovered_first = Required(bool, default=False)
-        was_footfalled = OptionalField(bool, nullable=True) 
+        was_footfalled = OptionalField(bool, nullable=True)
         was_mapped = OptionalField(bool, nullable=True)
         was_mapped_first = Required(bool, default=False)
 
@@ -394,9 +400,11 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "body_atmosphere_composition"
 
-        # id = PrimaryKey(int, auto=True)
+        id = PrimaryKey(int, size=64, auto=True)
+
         # Relationships Many-To-One
         body = Required(TBodyFeatures)
+
         gas = Required(str)
         percentage = Required(float, default=0.0)
 
@@ -419,10 +427,12 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "body_parents"
 
-        # id = PrimaryKey(int, auto=True)
+        id = PrimaryKey(int, size=64, auto=True)
+
         # Relationships Many-To-One
-        body = Required(TBodyFeatures)
-        parent_bodyid = Required(int, index=True)
+        body = Required(TBody)
+
+        parent_body_id = Required(int, index=True)
         parent_name = OptionalField(str, nullable=True)
 
         def __repr__(self) -> str:
@@ -431,7 +441,7 @@ def define_entities_star_system(db) -> Tuple:
             ### Returns:
             str - Formatted string representation.
             """
-            return f"TBodyParents(bodyid={self.body.bodyid}, parent_bodyid={self.parent_bodyid})"  # type: ignore
+            return f"TBodyParents(body_id={self.body.body_id}, parent_body_id={self.parent_body_id})"  # type: ignore
 
     class TBodyComposition(db.Entity):
         """Composition entity for celestial bodies.
@@ -444,9 +454,11 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "body_composition"
 
-        # id = PrimaryKey(int, auto=True)
+        id = PrimaryKey(int, size=64, auto=True)
+
         # Relationships Many-To-One
         body = Required(TBodyFeatures)
+
         element = Required(str)
         percentage = Required(float, default=0.0)
 
@@ -469,9 +481,11 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "body_materials"
 
-        # id = PrimaryKey(int, auto=True)
+        id = PrimaryKey(int, size=64, auto=True)
+
         # Relationships Many-To-One
         body = Required(TBodyFeatures)
+
         material = Required(str)
         percentage = Required(float, default=0.0)
 
@@ -494,9 +508,11 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "body_rings"
 
-        # id = PrimaryKey(int, auto=True)
+        id = PrimaryKey(int, size=64, auto=True)
+
         # Relationships Many-To-One
-        body = Required(TBodyFeatures)
+        body = Required(TBody)
+
         name = OptionalField(str)
         ring_class = Required(str)
         mass = OptionalField(float, nullable=True)
@@ -511,7 +527,6 @@ def define_entities_star_system(db) -> Tuple:
             """
             return f"TBodyRings(ring_class='{self.ring_class}')"
 
-
     class TSignal(db.Entity):
         """Individual surface signal detected during detailed scans.
 
@@ -523,9 +538,11 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "signals"
 
-        # id = PrimaryKey(int, auto=True)
+        id = PrimaryKey(int, size=64, auto=True)
+
         # Relationships Many-To-One
         body_signals = Required("TBodySignals")
+
         type = Required(str)
         type_localised = OptionalField(str, nullable=True)
         count = Required(int, default=0)
@@ -549,8 +566,9 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "body_signals"
 
-        # id = PrimaryKey(int, auto=True)
+        id = PrimaryKey(int, size=64, auto=True)
         body = Required(TBody)
+
         # Relationships One-To-Many
         signals = Set(TSignal)
 
@@ -629,8 +647,11 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "genus_scan"
 
-        id = PrimaryKey(int, auto=True)
+        id = PrimaryKey(int, size=64, auto=True)
+
+        # Relationships Many-To-One
         genus = Required("TGenus")
+
         species = Required(str)
         species_localised = Required(str)
         variant = OptionalField(str, default="")
@@ -660,8 +681,11 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "genuses"
 
-        id = PrimaryKey(int, auto=True)
+        id = PrimaryKey(int, size=64, auto=True)
+
+        # Relationships Many-To-One
         body_genuses = Required("TBodyGenuses")
+
         genus = Required(str)
         genus_localised = Required(str)
         scans = Set(TGenusScan)
@@ -687,9 +711,11 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "body_genuses"
 
-        # id = PrimaryKey(int, auto=True)
+        id = PrimaryKey(int, size=64, auto=True)
+
         # Relationships Many-To-One
         body = Required(TBody)
+
         # Relationships One-To-Many
         genuses = Set(TGenus)
 
@@ -714,9 +740,11 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "codex"
 
-        # id = PrimaryKey(int, auto=True)
+        id = PrimaryKey(int, size=64, auto=True)
+
         # Relationships Many-To-One
         body_codexes = Required("TBodyCodexes")
+
         name = Required(str)
         name_localised = Required(str)
         subcategory = Required(str)
@@ -745,9 +773,11 @@ def define_entities_star_system(db) -> Tuple:
 
         _table_: str = "body_codexes"
 
-        # id = PrimaryKey(int, auto=True)
+        id = PrimaryKey(int, size=64, auto=True)
+
         # Relationships Many-To-One
         body = Required(TBody)
+
         # Relationships One-To-Many
         codexes = Set(TCodex)
 
