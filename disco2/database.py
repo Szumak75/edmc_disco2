@@ -763,6 +763,10 @@ class DbManagerStarSystem(LoggingComponentMixin):
         if event.get(EDKeys.EVENT, None) == EDEventNames.SCAN:
             updated |= self.__star_system_update_bodies(event)
 
+        # update bodies (from ScanBaryCentre)
+        if event.get(EDKeys.EVENT, None) == EDEventNames.SCAN_BARY_CENTRE:
+            updated |= self.__star_system_update_bodies(event)
+
         return updated
 
     def __star_system_update_features(self, event: Dict) -> bool:
@@ -917,8 +921,17 @@ class DbManagerStarSystem(LoggingComponentMixin):
                         )
                         updated = True
             # Scan data for bodies would be processed here if available
-            elif event.get(EDKeys.EVENT, None) == EDEventNames.SCAN:
-
+            elif event.get(EDKeys.EVENT, None) in (
+                EDEventNames.SCAN,
+                EDEventNames.SCAN_BARY_CENTRE,
+            ):
+                # BaryCentre
+                if event.get(EDKeys.EVENT, None) == EDEventNames.SCAN_BARY_CENTRE:
+                    body_name = event.get(EDKeys.BODY_NAME, "BaryCentre")
+                    body_type = "BaryCentre"
+                else:
+                    body_name = event.get(EDKeys.BODY_NAME, None)
+                    body_type = event.get(EDKeys.BODY_TYPE, None)
                 # Planets
                 ascending_node = event.get(EDKeys.ASCENDING_NODE, None)
                 atmosphere = event.get(EDKeys.ATMOSPHERE, None)
@@ -926,7 +939,6 @@ class DbManagerStarSystem(LoggingComponentMixin):
                 atmosphere_type = event.get(EDKeys.ATMOSPHERE_TYPE, None)
                 axial_tilt = event.get(EDKeys.AXIAL_TILT, None)
                 body_id = event.get(EDKeys.BODY_ID, None)
-                body_name = event.get(EDKeys.BODY_NAME, None)
                 composition = event.get(EDKeys.COMPOSITION, {})
                 distance_from_arrival_ls = event.get(
                     EDKeys.DISTANCE_FROM_ARRIVAL_LS, None
@@ -1051,7 +1063,7 @@ class DbManagerStarSystem(LoggingComponentMixin):
                                         parent_body_id=parent_body_id,
                                         parent_name=parent_name,
                                     )
-                                self.db.commit()
+                                # self.db.commit()
 
                         # Rings
                         if rings:
@@ -1066,7 +1078,7 @@ class DbManagerStarSystem(LoggingComponentMixin):
                                     mass=ring_data.get(EDKeys.MASS_MT, 0.0),
                                     ring_class=ring_data.get(EDKeys.RING_CLASS, ""),
                                 )
-                                self.db.commit()
+                                # self.db.commit()
 
                         # TBody_Features related properties
                         features = body.features
@@ -1096,6 +1108,8 @@ class DbManagerStarSystem(LoggingComponentMixin):
                         # if composition and features.composition != composition:
                         #     features.composition = composition
                         # body_type
+                        if body_type and features.body_type != body_type:
+                            features.body_type = body_type
                         if (
                             distance_from_arrival_ls is not None
                             and features.distance_from_arrival_ls
@@ -1204,8 +1218,8 @@ class DbManagerStarSystem(LoggingComponentMixin):
                         if was_mapped is not None and features.was_mapped != was_mapped:
                             features.was_mapped = was_mapped
 
-                        # Commit changes before updating related entities
-                        self.db.commit()
+                        # # Commit changes before updating related entities
+                        # self.db.commit()
 
                         # Atmosphere Composition
                         if atmosphere_composition:
@@ -1218,7 +1232,7 @@ class DbManagerStarSystem(LoggingComponentMixin):
                                     gas=item.get(EDKeys.NAME, "Unknown"),
                                     percentage=float(item.get(EDKeys.PERCENT, 0)),
                                 )
-                            self.db.commit()
+                            # self.db.commit()
                         # Composition
                         if composition:
                             # Clear existing composition
@@ -1230,7 +1244,7 @@ class DbManagerStarSystem(LoggingComponentMixin):
                                     element=element,
                                     percentage=float(percent),
                                 )
-                            self.db.commit()
+                            # self.db.commit()
                         # Materials
                         if materials:
                             # Clear existing materials
@@ -1242,7 +1256,7 @@ class DbManagerStarSystem(LoggingComponentMixin):
                                     material=item.get(EDKeys.NAME, "Unknown"),
                                     percentage=float(item.get(EDKeys.PERCENT, 0)),
                                 )
-                            self.db.commit()
+                            # self.db.commit()
 
             if updated:
                 self.db.commit()
