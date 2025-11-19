@@ -467,6 +467,8 @@ class Disco2Entities(BData):
 class DbManagerStarSystem(LoggingComponentMixin):
     """Database manager for initializing the database."""
 
+    __tmp: List[Any] = []
+
     def __init__(self, app: "App") -> None:
         """Initialize DatabaseManager.
 
@@ -653,31 +655,6 @@ class DbManagerStarSystem(LoggingComponentMixin):
             body = EBody.get(system=system, body_id=body_id)
             return body
 
-    def star_system_codex_update(self, event: Dict) -> None:
-        """Update star system codex data based on event.
-
-        ### Arguments:
-        * event: Dict - The event data containing star system information.
-        """
-        if event.get(EDKeys.EVENT) == EDEventNames.CODEX_ENTRY:
-            self.logger.message_debug = (
-                f"Updating star system codex data for event: {event.get(EDKeys.EVENT)}"
-            )
-            # Placeholder for actual update logic
-            system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
-            body_id = event.get(EDKeys.BODY_ID, None)
-            if system_address is not None and body_id is not None:
-                body = self.get_body(system_address, body_id)
-                if body:
-                    self.logger.message_debug = f"Body found: {body.body_name} (System Address: {system_address}, Body ID: {body_id})"
-                    # Update body codex fields here based on event data
-                    if self.__star_system_update_codex(event):
-                        self.logger.message_debug = f"Body codex updated: {body.body_name} (System Address: {system_address}, Body ID: {body_id})"
-                        self.logger.message_debug = f"Before update: {body}"
-                        self.logger.message_debug = (
-                            f"After update: {self.get_body(system_address, body_id)}"
-                        )
-
     def star_system_event_update(self, event: Dict) -> None:
         """Update star system data based on event.
 
@@ -735,20 +712,57 @@ class DbManagerStarSystem(LoggingComponentMixin):
                                 f"After update: {self.get_star_system(system_address)}"
                             )
 
-    def __star_system_update_codex(self, event: Dict) -> bool:
+    def star_system_codex_update(self, event: Dict) -> None:
+        """Update star system codex data based on event.
+
+        ### Arguments:
+        * event: Dict - The event data containing star system information.
+        """
+        if event.get(EDKeys.EVENT) == EDEventNames.CODEX_ENTRY:
+            self.logger.message_debug = (
+                f"Updating star system codex data for event: {event.get(EDKeys.EVENT)}"
+            )
+            # Placeholder for actual update logic
+            system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
+            body_id = event.get(EDKeys.BODY_ID, None)
+
+            if system_address is None or body_id is None:
+                # Store event temporarily if system address or body ID is missing
+                # Before SCAN event, CodexEntry may occur first
+                self.__tmp.append(event)
+                self.logger.message_debug = (
+                    f"Stored event temporarily for later processing: {event}"
+                )
+                return
+
+            if system_address is not None and body_id is not None:
+                body = self.get_body(system_address, body_id)
+                if body:
+                    self.logger.message_debug = f"Body found: {body.body_name} (System Address: {system_address}, Body ID: {body_id})"
+                    # Update body codex fields here based on event data
+                    if self.__star_system_update_codexes(event):
+                        self.logger.message_debug = f"Body codex updated: {body.body_name} (System Address: {system_address}, Body ID: {body_id})"
+                        self.logger.message_debug = f"Before update: {body}"
+                        self.logger.message_debug = (
+                            f"After update: {self.get_body(system_address, body_id)}"
+                        )
+
+    def __star_system_update_codexes(self, event: Dict) -> bool:
         """Internal method to update star system codex entity from event data.
 
         ### Arguments:
         * event: Dict - The event data containing star system information.
         """
         updated = False
+        system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
+        body_id = event.get(EDKeys.BODY_ID, None)
+
+        if system_address is None or body_id is None:
+            self.logger.message_debug = f"Insufficient data to update codex: System Address: {system_address}, Body ID: {body_id}"
+            self.logger.message_debug = f"Event data: {event}"
+            return updated
+
         with db_session:
-            system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
-            body_id = event.get(EDKeys.BODY_ID, None)
-            if system_address is None or body_id is None:
-                return updated
-            # EBody = self.entities.EBody
-            # body = EBody.get(system_address=system_address, body_id=body_id)
             body = self.get_body(system_address, body_id)
             if not body:
                 return updated
@@ -1409,6 +1423,27 @@ class DbManagerStarSystem(LoggingComponentMixin):
 
             if updated:
                 self.db.commit()
+
+            # Before SCAN event, CodexEntry may occur first
+            if (
+                len(self.__tmp) > 0
+                and event.get(EDKeys.EVENT, None) == EDEventNames.SCAN
+            ):
+                body_id = event.get(EDKeys.BODY_ID, None)
+                system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
+                if body_id is not None and system_address is not None:
+                    codex_event = self.__tmp.pop()
+                    if codex_event:
+                        codex_event[EDKeys.BODY_ID] = body_id
+                        if codex_event.get(EDKeys.SYSTEM_ADDRESS, None) is None:
+                            codex_event[EDKeys.SYSTEM_ADDRESS] = system_address
+                        updated |= self.__star_system_update_codexes(codex_event)
+                    if len(self.__tmp) > 0:
+                        self.logger.message_critical = f"CodexEntry temporary queue not empty after processing SCAN event for SystemAddress {system_address}, BodyID {body_id}"
+                        self.logger.message_critical = (
+                            f"Remaining entries: {len(self.__tmp)}"
+                        )
+                        self.__tmp.clear()
 
         return updated
 

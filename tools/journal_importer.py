@@ -68,7 +68,7 @@ class JournalImporter(LoggingComponentMixin):
         """
         # Placeholder for actual database insertion logic
         if entry.get(EDKeys.EVENT) in EDMCEventFilter.jump_and_scan_event_filter:
-            self.logger.message_info = f"----------------------\n"
+            self.logger.message_info = f"--------------------------------"
             # FSDTarget
             if entry.get(EDKeys.EVENT) == EDEventNames.FSD_TARGET:
                 name = entry.get(EDKeys.NAME, "Unknown")
