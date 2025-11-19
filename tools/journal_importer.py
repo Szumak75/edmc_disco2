@@ -145,7 +145,7 @@ class JournalImporter(LoggingComponentMixin):
                 timestamp = entry.get(EDKeys.TIMESTAMP, "")
                 self.logger.message_info = f"SAASignalsFound: BodyName={body_name}, SystemAddress={system_address}, Timestamp={timestamp}"
                 # Here you would insert or update the body in the database
-                # self.db_manager.star_system_event_update(entry)
+                self.db_manager.star_system_signals_update(entry)
             # CodexEntry (codexes)
             elif entry.get(EDKeys.EVENT) == EDEventNames.CODEX_ENTRY:
                 codex_name = entry.get(EDKeys.NAME, "Unknown")

@@ -1512,9 +1512,7 @@ class DbManagerStarSystem(LoggingComponentMixin):
 
                 for signal_data in signals:
                     signal_type = signal_data.get(EDKeys.TYPE, "Unknown")
-                    signal_type_localised = signal_data.get(
-                        EDKeys.TYPE_LOCALISED, "Unknown"
-                    )
+                    signal_type_localised = signal_data.get(EDKeys.TYPE_LOCALISED, None)
                     signal_count = signal_data.get(EDKeys.COUNT, 0)
                     signal = ESignal.get(
                         body_signals=body_signals,
@@ -1528,10 +1526,44 @@ class DbManagerStarSystem(LoggingComponentMixin):
                             count=signal_count,
                         )
                     else:
-                        if signal.type_localised != signal_type_localised:
+                        if (
+                            signal_type_localised
+                            and signal.type_localised != signal_type_localised
+                        ):
                             signal.type_localised = signal_type_localised
                         if signal.count != signal_count:
                             signal.count = signal_count
+
+                # check body genuses
+                genuses = event.get(EDKeys.GENUSES, [])
+                if genuses:
+                    EBody_Genuses = self.entities.EBody_Genuses
+                    # EGenus_Scan = self.entities.EGenus_Scan
+                    EGenus = self.entities.EGenus
+                    body_genuses = body_signals.genuses
+                    if not body_genuses:
+                        body_genuses = EBody_Genuses(body=body)
+                    for genus_data in genuses:
+                        genus = genus_data.get(EDKeys.GENUS, "Unknown")
+                        genus_localised = genus_data.get(
+                            EDKeys.GENUS_LOCALISED, "Unknown"
+                        )
+                        body_genus = EGenus.get(
+                            body_genuses=body_genuses,
+                            genus=genus,
+                        )
+                        if not body_genus:
+                            body_genus = EGenus(
+                                body_genuses=body_genuses,
+                                genus=genus,
+                                genus_localised=genus_localised,
+                            )
+                        else:
+                            if (
+                                genus_localised
+                                and body_genus.genus_localised != genus_localised
+                            ):
+                                body_genus.genus_localised = genus_localised
 
                 updated = True
 
