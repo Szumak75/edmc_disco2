@@ -336,7 +336,7 @@ def define_entities_star_system(db) -> Tuple:
 
         id = PrimaryKey(int, size=64, auto=True)
 
-        # Relationships Many-To-One
+        # Relationships One-To-One
         body = Required(TBody)
 
         absolute_magnitude = OptionalField(float, nullable=True)
@@ -745,14 +745,17 @@ def define_entities_star_system(db) -> Tuple:
         # Relationships Many-To-One
         body_codexes = Required("TBodyCodexes")
 
-        name = Required(str)
-        name_localised = Required(str)
-        subcategory = Required(str)
-        subcategory_localised = Required(str)
-        category = Required(str)
-        category_localised = Required(str)
+        entry_id = Required(int, index=True)
+        name = OptionalField(str)
+        name_localised = OptionalField(str)
+        category = OptionalField(str)
+        category_localised = OptionalField(str)
+        sub_category = OptionalField(str)
+        sub_category_localised = OptionalField(str)
         latitude = OptionalField(float, nullable=True)
         longitude = OptionalField(float, nullable=True)
+        is_new_entry = Required(bool, default=False)
+        voucher_amount = Required(int, default=0)
 
         def __repr__(self) -> str:
             """String representation of Codex entity.
@@ -774,6 +777,9 @@ def define_entities_star_system(db) -> Tuple:
         _table_: str = "body_codexes"
 
         id = PrimaryKey(int, size=64, auto=True)
+
+        region = OptionalField(str, default="")
+        region_localised = OptionalField(str, default="")
 
         # Relationships Many-To-One
         body = Required(TBody)

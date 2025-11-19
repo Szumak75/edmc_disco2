@@ -1102,6 +1102,14 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.SCAN_BARY_CENTRE: True,
     }
 
+    # Body Signals Event Filter
+    body_signals_event_filter: Dict[str, bool] = {
+        EDEventNames.FSS_BODY_SIGNALS: True,
+        EDEventNames.SAA_SIGNALS_FOUND: True,
+        EDEventNames.CODEX_ENTRY: True,
+        EDEventNames.SCAN_ORGANIC: True,
+    }
+
     # Unwanted Event Filter
     unwanted_event_filter: Dict[str, bool] = {
         EDEventNames.DOCKED: True,

@@ -128,6 +128,41 @@ class JournalImporter(LoggingComponentMixin):
                 self.logger.message_info = f"ScanBaryCentre: StarSystem={star_system}, SystemAddress={system_address}, Timestamp={timestamp}"
                 # Here you would insert or update the body in the database
                 self.db_manager.star_system_event_update(entry)
+        # Body Signals and Codexes
+        elif entry.get(EDKeys.EVENT) in EDMCEventFilter.body_signals_event_filter:
+            # FSSBodySignals (signals)
+            if entry.get(EDKeys.EVENT) == EDEventNames.FSS_BODY_SIGNALS:
+                body_name = entry.get(EDKeys.BODY_NAME, "Unknown")
+                system_address = entry.get(EDKeys.SYSTEM_ADDRESS, 0)
+                timestamp = entry.get(EDKeys.TIMESTAMP, "")
+                self.logger.message_info = f"FSSBodySignals: BodyName={body_name}, SystemAddress={system_address}, Timestamp={timestamp}"
+                # Here you would insert or update the body in the database
+                # self.db_manager.star_system_event_update(entry)
+            # SAASignalsFound (signals, genuses)
+            elif entry.get(EDKeys.EVENT) == EDEventNames.SAA_SIGNALS_FOUND:
+                body_name = entry.get(EDKeys.BODY_NAME, "Unknown")
+                system_address = entry.get(EDKeys.SYSTEM_ADDRESS, 0)
+                timestamp = entry.get(EDKeys.TIMESTAMP, "")
+                self.logger.message_info = f"SAASignalsFound: BodyName={body_name}, SystemAddress={system_address}, Timestamp={timestamp}"
+                # Here you would insert or update the body in the database
+                # self.db_manager.star_system_event_update(entry)
+            # CodexEntry (codexes)
+            elif entry.get(EDKeys.EVENT) == EDEventNames.CODEX_ENTRY:
+                codex_name = entry.get(EDKeys.NAME, "Unknown")
+                timestamp = entry.get(EDKeys.TIMESTAMP, "")
+                self.logger.message_info = (
+                    f"CodexEntry: Name={codex_name}, Timestamp={timestamp}"
+                )
+                # Here you would insert or update the body in the database
+                self.db_manager.star_system_codex_update(entry)
+            # ScanOrganic (genus scan)
+            elif entry.get(EDKeys.EVENT) == EDEventNames.SCAN_ORGANIC:
+                body_name = entry.get(EDKeys.BODY_NAME, "Unknown")
+                system_address = entry.get(EDKeys.SYSTEM_ADDRESS, 0)
+                timestamp = entry.get(EDKeys.TIMESTAMP, "")
+                self.logger.message_info = f"ScanOrganic: BodyName={body_name}, SystemAddress={system_address}, Timestamp={timestamp}"
+                # Here you would insert or update the body in the database
+                # self.db_manager.star_system_event_update(entry)
 
 
 if __name__ == "__main__":
