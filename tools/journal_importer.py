@@ -66,6 +66,14 @@ class JournalImporter(LoggingComponentMixin):
         ### Arguments:
         * entry: dict - The journal entry to process.
         """
+        # Update Star System data container
+        if (
+            entry.get(EDKeys.EVENT)
+            in EDMCEventFilter.star_system_data_container_event_filter
+        ):
+            self.logger.message_info = f"StarSystem Event: {entry.get(EDKeys.EVENT)}"
+            self.db_manager.star_system_data_update(entry)
+
         # Placeholder for actual database insertion logic
         if entry.get(EDKeys.EVENT) in EDMCEventFilter.jump_and_scan_event_filter:
             self.logger.message_info = f"--------------------------------"

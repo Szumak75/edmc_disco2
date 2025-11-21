@@ -123,6 +123,7 @@ def define_entities_star_system(db) -> Tuple:
         features = OptionalField("TSystemFeatures")
         # Relationships One-To-Many
         bodies = Set("TBody")
+        codexes = Set("TSystemCodex")
 
         def get_body(self, body_id: int) -> Optional["TBody"]:
             """Get body by BodyID.
@@ -306,9 +307,10 @@ def define_entities_star_system(db) -> Tuple:
         features = OptionalField("TBodyFeatures")
         signals = OptionalField("TBodySignals")
         genuses = OptionalField("TBodyGenuses")
-        codexes = OptionalField("TBodyCodexes")
         # Parents: Relationships One-To-Many
         parents = Set("TBodyParents")
+        # Codex: Relationships One-To-Many
+        codexes = Set("TBodyCodex")
         # Rings: Relationships One-To-Many
         rings = Set("TBodyRings")
 
@@ -729,73 +731,58 @@ def define_entities_star_system(db) -> Tuple:
                 f"TBodyGenuses(genuses_count={len(cast(List[TGenus], self.genuses))})"
             )
 
-    class TCodex(db.Entity):
-        """Individual codex discovery entry with classification and location.
+    class TSystemCodex(db.Entity):
 
-        Represents a specific codex discovery including its name, category
-        classification (biological, geological, etc.), and optional surface
-        coordinates. Codex entries document notable phenomena and discoveries
-        worthy of inclusion in the galactic knowledge database.
-        """
-
-        _table_: str = "codex"
+        _table_: str = "system_codex"
 
         id = PrimaryKey(int, size=64, auto=True)
 
-        # Relationships Many-To-One
-        body_codexes = Required("TBodyCodexes")
-
-        entry_id = Required(int, index=True)
-        name = OptionalField(str)
-        name_localised = OptionalField(str)
         category = OptionalField(str)
         category_localised = OptionalField(str)
-        sub_category = OptionalField(str)
-        sub_category_localised = OptionalField(str)
+        entry_id = Required(int, index=True)
+        is_new_entry = Required(bool, default=False)
         latitude = OptionalField(float, nullable=True)
         longitude = OptionalField(float, nullable=True)
-        is_new_entry = Required(bool, default=False)
+        name = Required(str)
+        name_localised = OptionalField(str, nullable=True)
+        nearest_destination = OptionalField(str, nullable=True)
+        nearest_destination_localised = OptionalField(str, nullable=True)
+        region = OptionalField(str, nullable=True)
+        region_localised = OptionalField(str, nullable=True)
+        sub_category = OptionalField(str, nullable=True)
+        sub_category_localised = OptionalField(str, nullable=True)
         voucher_amount = Required(int, default=0)
+        # Check:
+        # "Traits":[ "o_l_turn01_idle", "o_l_turn01_observe" ]
+        # NewTraitsDiscovered:true/false
 
-        def __repr__(self) -> str:
-            """String representation of Codex entity.
+        # Relationships Many-To-One
+        system = Required(TSystem)
 
-            ### Returns:
-            str - Formatted string representation.
-            """
-            return f"TCodex(name='{self.name_localised}')"
+    class TBodyCodex(db.Entity):
 
-    class TBodyCodexes(db.Entity):
-        """Codex discovery entries aggregation for celestial bodies.
-
-        Aggregates all codex entries discovered on or related to a specific
-        celestial body. Codex entries represent notable discoveries including
-        geological formations, biological phenomena, and other significant
-        features worth documenting in the galactic database.
-        """
-
-        _table_: str = "body_codexes"
+        _table_: str = "body_codex"
 
         id = PrimaryKey(int, size=64, auto=True)
 
-        region = OptionalField(str, default="")
-        region_localised = OptionalField(str, default="")
+        category = OptionalField(str)
+        category_localised = OptionalField(str)
+        entry_id = Required(int, index=True)
+        is_new_entry = Required(bool, default=False)
+        latitude = OptionalField(float, nullable=True)
+        longitude = OptionalField(float, nullable=True)
+        name = Required(str)
+        name_localised = OptionalField(str, nullable=True)
+        nearest_destination = OptionalField(str, nullable=True)
+        nearest_destination_localised = OptionalField(str, nullable=True)
+        region = OptionalField(str, nullable=True)
+        region_localised = OptionalField(str, nullable=True)
+        sub_category = OptionalField(str, nullable=True)
+        sub_category_localised = OptionalField(str, nullable=True)
+        voucher_amount = Required(int, default=0)
 
         # Relationships Many-To-One
         body = Required(TBody)
-
-        # Relationships One-To-Many
-        codexes = Set(TCodex)
-
-        def __repr__(self) -> str:
-            """String representation of BodyCodexes entity.
-
-            ### Returns:
-            str - Formatted string representation.
-            """
-            return (
-                f"TBodyCodexes(codexes_count={len(cast(List[TCodex], self.codexes))})"
-            )
 
     return (
         TSystem,
@@ -808,13 +795,13 @@ def define_entities_star_system(db) -> Tuple:
         TGenusScan,
         TGenus,
         TBodyGenuses,
-        TCodex,
-        TBodyCodexes,
         TBodyRings,
         TBodyMaterials,
         TBodyParents,
         TBodyComposition,
         TBodyAtmosphereComposition,
+        TSystemCodex,
+        TBodyCodex,
     )
 
 

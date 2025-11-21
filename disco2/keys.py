@@ -1091,6 +1091,21 @@ class EDScanOrganicTypes(object, metaclass=ReadOnlyClass):
 class EDMCEventFilter(object, metaclass=ReadOnlyClass):
     """EDMC unwanted events filter definitions."""
 
+    # StarSystem Data Container Event Filter
+    star_system_data_container_event_filter: Dict[str, bool] = {
+        # EDEventNames.LOCATION: True,
+        EDEventNames.FSD_JUMP: True,
+        EDEventNames.CARRIER_JUMP: True,
+        # EDEventNames.SUPERCRUISE_ENTRY: True,
+        EDEventNames.SUPERCRUISE_EXIT: True,
+        # EDEventNames.SUPERCRUISE_DESTINATION_DROP: True,
+        EDEventNames.APPROACH_BODY: True,
+        EDEventNames.LEAVE_BODY: True,
+        EDEventNames.APPROACH_SETTLEMENT: True,
+        EDEventNames.EMBARK: True,
+        EDEventNames.DISEMBARK: True,
+    }
+
     # Jump & Scan Event Filter
     jump_and_scan_event_filter: Dict[str, bool] = {
         EDEventNames.CARRIER_JUMP: True,

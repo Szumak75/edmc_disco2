@@ -25,6 +25,7 @@ from turtle import up
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, cast
 
 from regex import E
+from disco2.data import StarSystem
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
@@ -83,6 +84,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
     VARIANT: str = "__variant__"
 
     SCAN_ORGANIC: str = "__scan_organic__"
+    STAR_SYSTEM: str = "__star_system__"
 
 
 class _DEntities_Keys(object, metaclass=ReadOnlyClass):
@@ -94,17 +96,17 @@ class _DEntities_Keys(object, metaclass=ReadOnlyClass):
     EBody: str = "EBody"
     EBody_Features: str = "EBody_Features"
     EBody_Genuses: str = "EBody_Genuses"
-    EBody_Codexes: str = "EBody_Codexes"
     ESignal: str = "ESignal"
     EBody_Signals: str = "EBody_Signals"
     EGenus: str = "EGenus"
     EGenus_Scan: str = "EGenus_Scan"
-    ECodex: str = "ECodex"
     EBody_Parents: str = "EBody_Parents"
     EBody_Atmosphere_Composition: str = "EBody_Atmosphere_Composition"
     EBody_Rings: str = "EBody_Rings"
     EBody_Materials: str = "EBody_Materials"
     EBody_Composition: str = "EBody_Composition"
+    ESystem_Codex: str = "ESystem_Codex"
+    EBody_Codex: str = "EBody_Codex"
 
 
 class ScanOrganic(BData):
@@ -470,28 +472,6 @@ class Disco2Entities(BData):
         )
 
     @property
-    def EBody_Codexes(self) -> Any:
-        """Get EBody_Codexes entity.
-
-        ### Returns:
-        Any - The EBody_Codexes entity class.
-        """
-        return self._get_data(key=_DEntities_Keys.EBody_Codexes)
-
-    @EBody_Codexes.setter
-    def EBody_Codexes(self, value: Any) -> None:
-        """Set EBody_Codexes entity.
-
-        ### Arguments:
-        * value: Any - The EBody_Codexes entity class.
-        """
-        self._set_data(
-            key=_DEntities_Keys.EBody_Codexes,
-            value=value,
-            set_default_type=type(value),
-        )
-
-    @property
     def ESignal(self) -> Any:
         """Get ESignal entity.
 
@@ -571,26 +551,6 @@ class Disco2Entities(BData):
         """
         self._set_data(
             key=_DEntities_Keys.EGenus_Scan, value=value, set_default_type=type(value)
-        )
-
-    @property
-    def ECodex(self) -> Any:
-        """Get ECodex entity.
-
-        ### Returns:
-        Any - The ECodex entity class.
-        """
-        return self._get_data(key=_DEntities_Keys.ECodex)
-
-    @ECodex.setter
-    def ECodex(self, value: Any) -> None:
-        """Set ECodex entity.
-
-        ### Arguments:
-        * value: Any - The ECodex entity class.
-        """
-        self._set_data(
-            key=_DEntities_Keys.ECodex, value=value, set_default_type=type(value)
         )
 
     @property
@@ -703,11 +663,53 @@ class Disco2Entities(BData):
             set_default_type=type(value),
         )
 
+    @property
+    def ESystem_Codex(self) -> Any:
+        """Get ESystem_Codex entity.
+
+        ### Returns:
+        Any - The ESystem_Codex entity class.
+        """
+        return self._get_data(key=_DEntities_Keys.ESystem_Codex)
+
+    @ESystem_Codex.setter
+    def ESystem_Codex(self, value: Any) -> None:
+        """Set ESystem_Codex entity.
+
+        ### Arguments:
+        * value: Any - The ESystem_Codex entity class.
+        """
+        self._set_data(
+            key=_DEntities_Keys.ESystem_Codex,
+            value=value,
+            set_default_type=type(value),
+        )
+
+    @property
+    def EBody_Codex(self) -> Any:
+        """Get EBody_Codex entity.
+
+        ### Returns:
+        Any - The EBody_Codex entity class.
+        """
+        return self._get_data(key=_DEntities_Keys.EBody_Codex)
+
+    @EBody_Codex.setter
+    def EBody_Codex(self, value: Any) -> None:
+        """Set EBody_Codex entity.
+
+        ### Arguments:
+        * value: Any - The EBody_Codex entity class.
+        """
+        self._set_data(
+            key=_DEntities_Keys.EBody_Codex,
+            value=value,
+            set_default_type=type(value),
+        )
+
 
 class DbManagerStarSystem(LoggingComponentMixin):
     """Database manager for initializing the database."""
-
-    __tmp: List[Any] = []
 
     def __init__(self, app: "App") -> None:
         """Initialize DatabaseManager.
@@ -727,6 +729,11 @@ class DbManagerStarSystem(LoggingComponentMixin):
             key=_Keys.ENTITIES, value=Disco2Entities(), set_default_type=Disco2Entities
         )
 
+        #
+        self._set_data(
+            key=_Keys.STAR_SYSTEM, value=StarSystem(), set_default_type=StarSystem
+        )
+
         # Initialize ScanOrganic container
         self._set_data(
             key=_Keys.SCAN_ORGANIC, value=ScanOrganic(), set_default_type=ScanOrganic
@@ -743,6 +750,25 @@ class DbManagerStarSystem(LoggingComponentMixin):
     def __del__(self) -> None:
         """Destructor to ensure database connection is closed."""
         self.close()
+
+    @property
+    def star_system(self) -> StarSystem:
+        """Get the StarSystem container.
+
+        ### Returns:
+        StarSystem - The StarSystem container instance.
+        """
+        star_system: Optional[StarSystem] = self._get_data(
+            key=_Keys.STAR_SYSTEM, default=None
+        )
+        if not star_system:
+            raise Raise.error(
+                "StarSystem container is not set.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return star_system
 
     @property
     def scan_organic(self) -> ScanOrganic:
@@ -805,13 +831,13 @@ class DbManagerStarSystem(LoggingComponentMixin):
             EGenus_Scan,
             EGenus,
             EBody_Genuses,
-            ECodex,
-            EBody_Codexes,
             EBody_Rings,
             EBody_Materials,
             EBody_Parents,
             EBody_Composition,
             EBody_Atmosphere_Composition,
+            ESystem_Codex,
+            EBody_Codex,
         ) = define_entities_star_system(db)
 
         # Store entity classes in entities container
@@ -826,13 +852,13 @@ class DbManagerStarSystem(LoggingComponentMixin):
         entities.EGenus = EGenus
         entities.EGenus_Scan = EGenus_Scan
         entities.EBody_Genuses = EBody_Genuses
-        entities.ECodex = ECodex
-        entities.EBody_Codexes = EBody_Codexes
         entities.EBody_Rings = EBody_Rings
         entities.EBody_Materials = EBody_Materials
         entities.EBody_Parents = EBody_Parents
         entities.EBody_Composition = EBody_Composition
         entities.EBody_Atmosphere_Composition = EBody_Atmosphere_Composition
+        entities.ESystem_Codex = ESystem_Codex
+        entities.EBody_Codex = EBody_Codex
 
         # Bind database to SQLite
         db.bind(provider="sqlite", filename=self.db_path, create_db=True)
@@ -919,6 +945,23 @@ class DbManagerStarSystem(LoggingComponentMixin):
             body = EBody.get(system=system, body_id=body_id)
             return body
 
+    def star_system_data_update(self, event: Dict) -> None:
+        """Update star system data based on event.
+
+        ### Arguments:
+        * event: Dict - The event data containing star system information.
+        """
+        if (
+            event.get(EDKeys.EVENT)
+            in EDMCEventFilter.star_system_data_container_event_filter
+        ):
+            self.logger.message_debug = (
+                f"Updating star system data for event: {event.get(EDKeys.EVENT)}"
+            )
+
+            # Update StarSystem data container
+            self.star_system.update_from_event(event)
+
     def star_system_event_update(self, event: Dict) -> None:
         """Update star system data based on event.
 
@@ -929,6 +972,10 @@ class DbManagerStarSystem(LoggingComponentMixin):
             self.logger.message_debug = (
                 f"Updating star system data for event: {event.get(EDKeys.EVENT)}"
             )
+
+            # Update StarSystem data container
+            # self.star_system.update_from_event(event)
+
             # Placeholder for actual update logic
             system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
             if system_address:
@@ -1546,169 +1593,6 @@ class DbManagerStarSystem(LoggingComponentMixin):
             if updated:
                 self.db.commit()
 
-            # Before SCAN event, CodexEntry may occur first
-            if (
-                len(self.__tmp) > 0
-                and event.get(EDKeys.EVENT, None) == EDEventNames.SCAN
-            ):
-                body_id = event.get(EDKeys.BODY_ID, None)
-                system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
-                if body_id is not None and system_address is not None:
-                    codex_event = self.__tmp.pop()
-                    if codex_event:
-                        codex_event[EDKeys.BODY_ID] = body_id
-                        if codex_event.get(EDKeys.SYSTEM_ADDRESS, None) is None:
-                            codex_event[EDKeys.SYSTEM_ADDRESS] = system_address
-                        updated |= self.__star_system_update_codexes(codex_event)
-                    if len(self.__tmp) > 0:
-                        self.logger.message_critical = f"CodexEntry temporary queue not empty after processing SCAN event for SystemAddress {system_address}, BodyID {body_id}"
-                        self.logger.message_critical = (
-                            f"Remaining entries: {len(self.__tmp)}"
-                        )
-                        self.__tmp.clear()
-
-        return updated
-
-    def star_system_codex_update(self, event: Dict) -> None:
-        """Update star system codex data based on event.
-
-        ### Arguments:
-        * event: Dict - The event data containing star system information.
-        """
-        if event.get(EDKeys.EVENT) == EDEventNames.CODEX_ENTRY:
-            self.logger.message_debug = (
-                f"Updating star system codex data for event: {event.get(EDKeys.EVENT)}"
-            )
-            # Placeholder for actual update logic
-            system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
-            body_id = event.get(EDKeys.BODY_ID, None)
-
-            if system_address is None or body_id is None:
-                # Store event temporarily if system address or body ID is missing
-                # Before SCAN event, CodexEntry may occur first
-                self.__tmp.append(event)
-                self.logger.message_debug = (
-                    f"Stored event temporarily for later processing: {event}"
-                )
-                return
-
-            if system_address is not None and body_id is not None:
-                body = self.get_body(system_address, body_id)
-                if body:
-                    self.logger.message_debug = f"Body found: {body.body_name} (System Address: {system_address}, Body ID: {body_id})"
-                    # Update body codex fields here based on event data
-                    if self.__star_system_update_codexes(event):
-                        self.logger.message_debug = f"Body codex updated: {body.body_name} (System Address: {system_address}, Body ID: {body_id})"
-                        self.logger.message_debug = f"Before update: {body}"
-                        self.logger.message_debug = (
-                            f"After update: {self.get_body(system_address, body_id)}"
-                        )
-
-    def __star_system_update_codexes(self, event: Dict) -> bool:
-        """Internal method to update star system codex entity from event data.
-
-        ### Arguments:
-        * event: Dict - The event data containing star system information.
-        """
-        updated = False
-        system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
-        body_id = event.get(EDKeys.BODY_ID, None)
-
-        if system_address is None or body_id is None:
-            self.logger.message_debug = f"Insufficient data to update codex: System Address: {system_address}, Body ID: {body_id}"
-            self.logger.message_debug = f"Event data: {event}"
-            return updated
-
-        with db_session:
-            body = self.get_body(system_address, body_id)
-            if not body:
-                return updated
-            # Update codex fields based on event data
-            if EDKeys.TIMESTAMP in event and body.timestamp <= timestamp_formatter(
-                event.get(EDKeys.TIMESTAMP, 0)
-            ):
-                body.timestamp = timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
-                updated = True
-
-                entry_id = event.get(EDKeys.ENTRY_ID, None)
-                name = event.get(EDKeys.NAME, None)
-                name_localised = event.get(EDKeys.NAME_LOCALISED, None)
-                category = event.get(EDKeys.CATEGORY, None)
-                category_localised = event.get(EDKeys.CATEGORY_LOCALISED, None)
-                sub_category = event.get(EDKeys.SUB_CATEGORY, None)
-                sub_category_localised = event.get(EDKeys.SUB_CATEGORY_LOCALISED, None)
-                latitude = event.get(EDKeys.LATITUDE, None)
-                longitude = event.get(EDKeys.LONGITUDE, None)
-                region = event.get(EDKeys.REGION, None)
-                region_localised = event.get(EDKeys.REGION_LOCALISED, None)
-                is_new_entry = event.get(EDKeys.IS_NEW_ENTRY, None)
-                voucher_amount = event.get(EDKeys.VOUCHER_AMOUNT, None)
-
-                # check BodyCodexes
-                EBody_Codexes = self.entities.EBody_Codexes
-                body_codexes = EBody_Codexes.get(body=body)
-                if not body_codexes:
-                    body_codexes = EBody_Codexes(body=body)
-                if region is not None and body_codexes.region != region:
-                    body_codexes.region = region
-                if (
-                    region_localised is not None
-                    and body_codexes.region_localised != region_localised
-                ):
-                    body_codexes.region_localised = region_localised
-                # check codex entry
-                if entry_id is not None:
-                    ECodex = self.entities.ECodex
-                    codex_entry = ECodex.get(
-                        entry_id=entry_id, body_codexes=body_codexes
-                    )
-                    if not codex_entry:
-                        codex_entry = ECodex(
-                            entry_id=entry_id,
-                            body_codexes=body_codexes,
-                        )
-                    if name is not None and codex_entry.name != name:
-                        codex_entry.name = name
-                    if (
-                        name_localised is not None
-                        and codex_entry.name_localised != name_localised
-                    ):
-                        codex_entry.name_localised = name_localised
-                    if category is not None and codex_entry.category != category:
-                        codex_entry.category = category
-                    if (
-                        category_localised is not None
-                        and codex_entry.category_localised != category_localised
-                    ):
-                        codex_entry.category_localised = category_localised
-                    if (
-                        sub_category is not None
-                        and codex_entry.sub_category != sub_category
-                    ):
-                        codex_entry.sub_category = sub_category
-                    if (
-                        sub_category_localised is not None
-                        and codex_entry.sub_category_localised != sub_category_localised
-                    ):
-                        codex_entry.sub_category_localised = sub_category_localised
-                    if latitude is not None and codex_entry.latitude != latitude:
-                        codex_entry.latitude = latitude
-                    if longitude is not None and codex_entry.longitude != longitude:
-                        codex_entry.longitude = longitude
-                    if (
-                        is_new_entry is not None
-                        and codex_entry.is_new_entry != is_new_entry
-                    ):
-                        codex_entry.is_new_entry = is_new_entry
-                    if (
-                        voucher_amount is not None
-                        and codex_entry.voucher_amount != voucher_amount
-                    ):
-                        codex_entry.voucher_amount = voucher_amount
-
-            if updated:
-                self.db.commit()
-
         return updated
 
     def star_system_signals_update(self, event: Dict) -> None:
@@ -2084,6 +1968,330 @@ class DbManagerStarSystem(LoggingComponentMixin):
                     )
                     self.logger.message_error = f"{self.scan_organic}"
         self.scan_organic.clear()
+
+    def star_system_codex_update(self, event: Dict) -> None:
+        """Update star system codex data based on event.
+
+        ### Arguments:
+        * event: Dict - The event data containing star system information.
+        """
+        if event.get(EDKeys.EVENT) == EDEventNames.CODEX_ENTRY:
+            self.logger.message_debug = (
+                f"Updating star system codex data for event: {event.get(EDKeys.EVENT)}"
+            )
+            # Placeholder for actual update logic
+            codex_name = event.get(EDKeys.NAME, None)
+            timestamp = event.get(EDKeys.TIMESTAMP, None)
+
+            if codex_name is None or timestamp is None:
+                self.logger.message_debug = f"Insufficient data to update codex entry: Name: {codex_name}, Timestamp: {timestamp}"
+                self.logger.message_debug = f"Event data: {event}"
+                return
+
+            if self.star_system.body_id is None:
+                self.logger.message_debug = f"Update codex entry for Star System: {self.star_system.star_system}, System Address: {self.star_system.system_address}"
+                self.__star_system_update_codex(event)
+            else:
+                self.logger.message_debug = f"Update codex entry for Body Name: {self.star_system.body_name}, Body ID: {self.star_system.body_id}, System Address: {self.star_system.system_address}"
+                self.__star_system_update_body_codex(event)
+
+    def __star_system_update_codex(self, event: Dict) -> bool:
+        """Internal method to update star system codex entity from event data.
+
+        ### Arguments:
+        * event: Dict - The event data containing star system information.
+        """
+        updated = False
+        entry_id = event.get(EDKeys.ENTRY_ID, None)
+        name = event.get(EDKeys.NAME, None)
+        name_localised = event.get(EDKeys.NAME_LOCALISED, None)
+        category = event.get(EDKeys.CATEGORY, None)
+        category_localised = event.get(EDKeys.CATEGORY_LOCALISED, None)
+        sub_category = event.get(EDKeys.SUB_CATEGORY, None)
+        sub_category_localised = event.get(EDKeys.SUB_CATEGORY_LOCALISED, None)
+        region = event.get(EDKeys.REGION, None)
+        region_localised = event.get(EDKeys.REGION_LOCALISED, None)
+        system = event.get(EDKeys.SYSTEM, None)
+        system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
+        nearest_destination = event.get(EDKeys.NEAREST_DESTINATION, None)
+        nearest_destination_localised = event.get(
+            EDKeys.NEAREST_DESTINATION_LOCALISED, None
+        )
+        longitude = event.get(EDKeys.LONGITUDE, None)
+        latitude = event.get(EDKeys.LATITUDE, None)
+        is_new_entry = event.get(EDKeys.IS_NEW_ENTRY, None)
+        voucher_amount = event.get(EDKeys.VOUCHER_AMOUNT, None)
+        timestamp = event.get(EDKeys.TIMESTAMP, None)
+
+        if name is None or timestamp is None:
+            self.logger.message_debug = f"Insufficient data to update codex entry: Name: {name}, Timestamp: {timestamp}"
+            self.logger.message_debug = f"Event data: {event}"
+            return updated
+
+        if system and system != self.star_system.star_system:
+            self.logger.message_warning = f"[WARNING]: Codex entry system '{system}' does not match current star system '{self.star_system.star_system}'. Skipping update."
+            return updated
+
+        if system_address and system_address != self.star_system.system_address:
+            self.logger.message_warning = f"[WARNING]: Codex entry system address '{system_address}' does not match current system address '{self.star_system.system_address}'. Skipping update."
+            return updated
+
+        with db_session:
+            # Placeholder for actual codex update logic
+            ESystem = self.entities.ESystem
+            ESystem_Codex = self.entities.ESystem_Codex
+
+            entry_system = ESystem.get(
+                system_address=self.star_system.system_address,
+            )
+
+            if not entry_system:
+                self.logger.message_warning = f"[WARNING]: Star system with system address '{self.star_system.system_address}' not found. Skipping body codex update."
+                return updated
+
+            if name is not None and entry_id is not None:
+
+                codex_entry = ESystem_Codex.get(
+                    system=entry_system,
+                    entry_id=entry_id,
+                    name=name,
+                )
+                if not codex_entry:
+                    codex_entry = ESystem_Codex(
+                        system=entry_system,
+                        entry_id=entry_id,
+                        name=name,
+                    )
+                    updated = True
+
+                if name_localised and codex_entry.name_localised != name_localised:
+                    codex_entry.name_localised = name_localised
+                    updated = True
+                if category and codex_entry.category != category:
+                    codex_entry.category = category
+                    updated = True
+                if (
+                    category_localised
+                    and codex_entry.category_localised != category_localised
+                ):
+                    codex_entry.category_localised = category_localised
+                    updated = True
+                if sub_category and codex_entry.sub_category != sub_category:
+                    codex_entry.sub_category = sub_category
+                    updated = True
+                if (
+                    sub_category_localised
+                    and codex_entry.sub_category_localised != sub_category_localised
+                ):
+                    codex_entry.sub_category_localised = sub_category_localised
+                    updated = True
+                if region and codex_entry.region != region:
+                    codex_entry.region = region
+                    updated = True
+                if (
+                    region_localised
+                    and codex_entry.region_localised != region_localised
+                ):
+                    codex_entry.region_localised = region_localised
+                    updated = True
+                if (
+                    nearest_destination
+                    and codex_entry.nearest_destination != nearest_destination
+                ):
+                    codex_entry.nearest_destination = nearest_destination
+                    updated = True
+                if (
+                    nearest_destination_localised
+                    and codex_entry.nearest_destination_localised
+                    != nearest_destination_localised
+                ):
+                    codex_entry.nearest_destination_localised = (
+                        nearest_destination_localised
+                    )
+                    updated = True
+                if longitude is not None and codex_entry.longitude != longitude:
+                    codex_entry.longitude = longitude
+                    updated = True
+                if latitude is not None and codex_entry.latitude != latitude:
+                    codex_entry.latitude = latitude
+                    updated = True
+                if (
+                    is_new_entry is not None
+                    and codex_entry.is_new_entry != is_new_entry
+                ):
+                    codex_entry.is_new_entry = is_new_entry
+                    updated = True
+                if (
+                    voucher_amount is not None
+                    and codex_entry.voucher_amount != voucher_amount
+                ):
+                    codex_entry.voucher_amount = voucher_amount
+                    updated = True
+
+            if updated:
+                entry_system.timestamp = timestamp_formatter(timestamp)
+                self.db.commit()
+
+        return updated
+
+    def __star_system_update_body_codex(self, event: Dict) -> bool:
+        """Internal method to update star system body codex entity from event data.
+
+        ### Arguments:
+        * event: Dict - The event data containing star system information.
+        """
+        updated = False
+        entry_id = event.get(EDKeys.ENTRY_ID, None)
+        body_id = event.get(EDKeys.BODY_ID, None)
+        name = event.get(EDKeys.NAME, None)
+        name_localised = event.get(EDKeys.NAME_LOCALISED, None)
+        category = event.get(EDKeys.CATEGORY, None)
+        category_localised = event.get(EDKeys.CATEGORY_LOCALISED, None)
+        sub_category = event.get(EDKeys.SUB_CATEGORY, None)
+        sub_category_localised = event.get(EDKeys.SUB_CATEGORY_LOCALISED, None)
+        region = event.get(EDKeys.REGION, None)
+        region_localised = event.get(EDKeys.REGION_LOCALISED, None)
+        system = event.get(EDKeys.SYSTEM, None)
+        system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
+        nearest_destination = event.get(EDKeys.NEAREST_DESTINATION, None)
+        nearest_destination_localised = event.get(
+            EDKeys.NEAREST_DESTINATION_LOCALISED, None
+        )
+        longitude = event.get(EDKeys.LONGITUDE, None)
+        latitude = event.get(EDKeys.LATITUDE, None)
+        is_new_entry = event.get(EDKeys.IS_NEW_ENTRY, None)
+        voucher_amount = event.get(EDKeys.VOUCHER_AMOUNT, None)
+        timestamp = event.get(EDKeys.TIMESTAMP, None)
+
+        if name is None or timestamp is None:
+            self.logger.message_debug = f"Insufficient data to update body codex entry: Name: {name}, Timestamp: {timestamp}"
+            self.logger.message_debug = f"Event data: {event}"
+            return updated
+
+        if system and system != self.star_system.star_system:
+            self.logger.message_warning = f"[WARNING]: Body codex entry system '{system}' does not match current star system '{self.star_system.star_system}'. Skipping update."
+            return updated
+
+        if system_address and system_address != self.star_system.system_address:
+            self.logger.message_warning = f"[WARNING]: Body codex entry system address '{system_address}' does not match current system address '{self.star_system.system_address}'. Skipping update."
+            return updated
+
+        if body_id and body_id != self.star_system.body_id:
+            self.logger.message_warning = f"[WARNING]: Body codex entry body ID '{body_id}' does not match current body ID '{self.star_system.body_id}'. Skipping update."
+            return updated
+
+        with db_session:
+            # Placeholder for actual body codex update logic
+            ESystem = self.entities.ESystem
+            EBody_Codex = self.entities.EBody_Codex
+            EBody = self.entities.EBody
+
+            entry_system = ESystem.get(system_address=self.star_system.system_address)
+
+            if not entry_system:
+                self.logger.message_warning = f"[WARNING]: Star system with system address '{self.star_system.system_address}' not found. Skipping body codex update."
+                return updated
+
+            body = EBody.get(system=entry_system, body_id=self.star_system.body_id)
+
+            if not body:
+                self.logger.message_warning = f"[WARNING]: Body with Body ID '{self.star_system.body_id}' and System Address '{self.star_system.system_address}' not found. Create empty one."
+                body = EBody(
+                    system=entry_system,
+                    body_id=self.star_system.body_id,
+                    body_name=(
+                        self.star_system.body_name
+                        if self.star_system.body_name
+                        else f"Unknown"
+                    ),
+                    create_timestamp=timestamp_formatter(timestamp),
+                    timestamp=timestamp_formatter(timestamp),
+                )
+
+            if name is not None and entry_id is not None:
+
+                codex_entry = EBody_Codex.get(
+                    body=body,
+                    entry_id=entry_id,
+                    name=name,
+                )
+                if not codex_entry:
+                    codex_entry = EBody_Codex(
+                        body=body,
+                        entry_id=entry_id,
+                        name=name,
+                    )
+                    updated = True
+
+                if name_localised and codex_entry.name_localised != name_localised:
+                    codex_entry.name_localised = name_localised
+                    updated = True
+                if category and codex_entry.category != category:
+                    codex_entry.category = category
+                    updated = True
+                if (
+                    category_localised
+                    and codex_entry.category_localised != category_localised
+                ):
+                    codex_entry.category_localised = category_localised
+                    updated = True
+                if sub_category and codex_entry.sub_category != sub_category:
+                    codex_entry.sub_category = sub_category
+                    updated = True
+                if (
+                    sub_category_localised
+                    and codex_entry.sub_category_localised != sub_category_localised
+                ):
+                    codex_entry.sub_category_localised = sub_category_localised
+                    updated = True
+                if region and codex_entry.region != region:
+                    codex_entry.region = region
+                    updated = True
+                if (
+                    region_localised
+                    and codex_entry.region_localised != region_localised
+                ):
+                    codex_entry.region_localised = region_localised
+                    updated = True
+                if (
+                    nearest_destination
+                    and codex_entry.nearest_destination != nearest_destination
+                ):
+                    codex_entry.nearest_destination = nearest_destination
+                    updated = True
+                if (
+                    nearest_destination_localised
+                    and codex_entry.nearest_destination_localised
+                    != nearest_destination_localised
+                ):
+                    codex_entry.nearest_destination_localised = (
+                        nearest_destination_localised
+                    )
+                    updated = True
+                if longitude is not None and codex_entry.longitude != longitude:
+                    codex_entry.longitude = longitude
+                    updated = True
+                if latitude is not None and codex_entry.latitude != latitude:
+                    codex_entry.latitude = latitude
+                    updated = True
+                if (
+                    is_new_entry is not None
+                    and codex_entry.is_new_entry != is_new_entry
+                ):
+                    codex_entry.is_new_entry = is_new_entry
+                    updated = True
+                if (
+                    voucher_amount is not None
+                    and codex_entry.voucher_amount != voucher_amount
+                ):
+                    codex_entry.voucher_amount = voucher_amount
+                    updated = True
+
+            if updated:
+                entry_system.timestamp = timestamp_formatter(timestamp)
+                self.db.commit()
+
+        return updated
 
 
 class DbProcessor(ThBaseObject, LoggingComponentMixin):
