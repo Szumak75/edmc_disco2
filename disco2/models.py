@@ -687,7 +687,7 @@ def define_entities_star_system(db) -> Tuple:
         body_genuses = Required("TBodyGenuses")
 
         genus = Required(str)
-        genus_localised = Required(str)
+        genus_localised = OptionalField(str)
         scans = Set(TGenusScan)
 
         def __repr__(self) -> str:
