@@ -1929,8 +1929,13 @@ class DbManagerStarSystem(LoggingComponentMixin):
                         genus=genus,
                     )
                     if not body_genus:
-                        self.logger.message_warning = f"Body genus '{genus}' not found for Body ID: {body_id}, System Address: {system_address}. Timestamp: {event.get(EDKeys.TIMESTAMP, 0)}"
-                        return False
+                        self.logger.message_warning = f"WARNING: Body genus '{genus}' not found for Body ID: {body_id}, System Address: {system_address}. Timestamp: {event.get(EDKeys.TIMESTAMP, 0)}"
+                        self.logger.message_warning = f"Creating new body genus entry."
+                        body_genus = EGenus(
+                            body_genuses=body_genuses,
+                            genus=genus,
+                            genus_localised=genus_localised,
+                        )
                     scans = body_genus.scans
                     if not scans:
                         scans = EGenus_Scan(
