@@ -1083,9 +1083,9 @@ class EDScanTypes(object, metaclass=ReadOnlyClass):
 class EDScanOrganicTypes(object, metaclass=ReadOnlyClass):
     """ED standard scan organic types definitions."""
 
-    ANALYSE: str = "Analyse"
-    LOG: str = "Log"
-    SAMPLE: str = "Sample"
+    ANALYSE: str = "Analyse"  # last occurrence
+    LOG: str = "Log"  # first occurrence
+    SAMPLE: str = "Sample"  # second occurrence
 
 
 class EDMCEventFilter(object, metaclass=ReadOnlyClass):

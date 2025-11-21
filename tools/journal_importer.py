@@ -157,12 +157,13 @@ class JournalImporter(LoggingComponentMixin):
                 self.db_manager.star_system_codex_update(entry)
             # ScanOrganic (genus scan)
             elif entry.get(EDKeys.EVENT) == EDEventNames.SCAN_ORGANIC:
-                body_name = entry.get(EDKeys.BODY_NAME, "Unknown")
+                body_id = entry.get(EDKeys.BODY, "Unknown")
                 system_address = entry.get(EDKeys.SYSTEM_ADDRESS, 0)
                 timestamp = entry.get(EDKeys.TIMESTAMP, "")
-                self.logger.message_info = f"ScanOrganic: BodyName={body_name}, SystemAddress={system_address}, Timestamp={timestamp}"
+                scan_type = entry.get(EDKeys.SCAN_TYPE, "Unknown")
+                self.logger.message_info = f"ScanOrganic: ScanType={scan_type}, BodyID={body_id}, SystemAddress={system_address}, Timestamp={timestamp}"
                 # Here you would insert or update the body in the database
-                # self.db_manager.star_system_event_update(entry)
+                self.db_manager.star_system_event_scan_organic_update(entry)
 
 
 if __name__ == "__main__":

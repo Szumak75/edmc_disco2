@@ -30,7 +30,7 @@ from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin, LoggingServer
 from disco2.jsktoolbox.basetool.threads import ThBaseObject
-from disco2.keys import EDKeys, EDEventNames, EDMCEventFilter
+from disco2.keys import EDKeys, EDEventNames, EDMCEventFilter, EDScanOrganicTypes
 from disco2.models import timestamp_formatter
 
 
@@ -75,6 +75,14 @@ class _Keys(object, metaclass=ReadOnlyClass):
     DB_MANAGER_STAR_SYSTEM: str = "__database_manager_star_system__"
     ENTITIES: str = "__database_entities__"
 
+    SYSTEM_ADDRESS: str = "__system_address__"
+    BODY_ID: str = "__body_id__"
+    SCAN_TYPE: str = "__scan_type__"
+    GENUS: str = "__genus__"
+    VARIANT: str = "__variant__"
+
+    SCAN_ORGANIC: str = "__scan_organic__"
+
 
 class _DEntities_Keys(object, metaclass=ReadOnlyClass):
     """Disco2 database entity keys class."""
@@ -96,6 +104,191 @@ class _DEntities_Keys(object, metaclass=ReadOnlyClass):
     EBody_Rings: str = "EBody_Rings"
     EBody_Materials: str = "EBody_Materials"
     EBody_Composition: str = "EBody_Composition"
+
+
+class ScanOrganic(BData):
+    """ScanOrganic data class."""
+
+    def __init__(self) -> None:
+        """Initialize ScanOrganic."""
+        self._set_data(key=_Keys.BODY_ID, value=-1, set_default_type=int)
+        self._set_data(key=_Keys.SYSTEM_ADDRESS, value=-1, set_default_type=int)
+        self._set_data(key=_Keys.SCAN_TYPE, value="", set_default_type=str)
+        self._set_data(key=_Keys.GENUS, value="", set_default_type=str)
+        self._set_data(key=_Keys.VARIANT, value="", set_default_type=str)
+
+    def clear(self) -> None:
+        """Clear ScanOrganic data."""
+        self.body_id = -1
+        self.system_address = -1
+        self.scan_type = ""
+        self.genus = ""
+        self.variant = ""
+
+    @property
+    def body_id(self) -> int:
+        """Get body ID.
+
+        ### Returns:
+        int - The body ID.
+        """
+        body_id = self._get_data(key=_Keys.BODY_ID, default_value=None)
+        if body_id is None:
+            raise Raise.error(
+                "Body ID is not set.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return body_id
+
+    @body_id.setter
+    def body_id(self, value: int) -> None:
+        """Set body ID.
+
+        ### Arguments:
+        * value: int - The body ID.
+        """
+        if not isinstance(value, int):
+            raise Raise.error(
+                f"Expected int for body_id, got {type(value).__name__}",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        self._set_data(key=_Keys.BODY_ID, value=value)
+
+    @property
+    def system_address(self) -> int:
+        """Get system address.
+
+        ### Returns:
+        int - The system address.
+        """
+        system_address = self._get_data(key=_Keys.SYSTEM_ADDRESS, default_value=None)
+        if system_address is None:
+            raise Raise.error(
+                "System address is not set.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return system_address
+
+    @system_address.setter
+    def system_address(self, value: int) -> None:
+        """Set system address.
+
+        ### Arguments:
+        * value: int - The system address.
+        """
+        if not isinstance(value, int):
+            raise Raise.error(
+                f"Expected int for system_address, got {type(value).__name__}",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        self._set_data(key=_Keys.SYSTEM_ADDRESS, value=value)
+
+    @property
+    def scan_type(self) -> str:
+        """Get scan type.
+
+        ### Returns:
+        str - The scan type.
+        """
+        scan_type = self._get_data(key=_Keys.SCAN_TYPE, default_value=None)
+        if scan_type is None:
+            raise Raise.error(
+                "Scan type is not set.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return scan_type
+
+    @scan_type.setter
+    def scan_type(self, value: str) -> None:
+        """Set scan type.
+
+        ### Arguments:
+        * value: str - The scan type.
+        """
+        if not isinstance(value, str):
+            raise Raise.error(
+                f"Expected str for scan_type, got {type(value).__name__}",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        self._set_data(key=_Keys.SCAN_TYPE, value=value)
+
+    @property
+    def genus(self) -> str:
+        """Get genus.
+
+        ### Returns:
+        str - The genus.
+        """
+        genus = self._get_data(key=_Keys.GENUS, default_value=None)
+        if genus is None:
+            raise Raise.error(
+                "Genus is not set.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return genus
+
+    @genus.setter
+    def genus(self, value: str) -> None:
+        """Set genus.
+
+        ### Arguments:
+        * value: str - The genus.
+        """
+        if not isinstance(value, str):
+            raise Raise.error(
+                f"Expected str for genus, got {type(value).__name__}",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        self._set_data(key=_Keys.GENUS, value=value)
+
+    @property
+    def variant(self) -> str:
+        """Get variant.
+
+        ### Returns:
+        str - The variant.
+        """
+        variant = self._get_data(key=_Keys.VARIANT, default_value=None)
+        if variant is None:
+            raise Raise.error(
+                "Variant is not set.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return variant
+
+    @variant.setter
+    def variant(self, value: str) -> None:
+        """Set variant.
+
+        ### Arguments:
+        * value: str - The variant.
+        """
+        if not isinstance(value, str):
+            raise Raise.error(
+                f"Expected str for variant, got {type(value).__name__}",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        self._set_data(key=_Keys.VARIANT, value=value)
 
 
 class Disco2Entities(BData):
@@ -487,6 +680,11 @@ class DbManagerStarSystem(LoggingComponentMixin):
             key=_Keys.ENTITIES, value=Disco2Entities(), set_default_type=Disco2Entities
         )
 
+        # Initialize ScanOrganic container
+        self._set_data(
+            key=_Keys.SCAN_ORGANIC, value=ScanOrganic(), set_default_type=ScanOrganic
+        )
+
         # Initialize database connection
         self._set_data(
             key=_Keys.DB, value=self.__create_database(), set_default_type=Database
@@ -498,6 +696,25 @@ class DbManagerStarSystem(LoggingComponentMixin):
     def __del__(self) -> None:
         """Destructor to ensure database connection is closed."""
         self.close()
+
+    @property
+    def scan_organic(self) -> ScanOrganic:
+        """Get the ScanOrganic container.
+
+        ### Returns:
+        ScanOrganic - The ScanOrganic container instance.
+        """
+        scan_organic: Optional[ScanOrganic] = self._get_data(
+            key=_Keys.SCAN_ORGANIC, default=None
+        )
+        if not scan_organic:
+            raise Raise.error(
+                "ScanOrganic container is not set.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return scan_organic
 
     @property
     def entities(self) -> Disco2Entities:
@@ -1540,7 +1757,7 @@ class DbManagerStarSystem(LoggingComponentMixin):
                     EBody_Genuses = self.entities.EBody_Genuses
                     # EGenus_Scan = self.entities.EGenus_Scan
                     EGenus = self.entities.EGenus
-                    body_genuses = body_signals.genuses
+                    body_genuses = body.genuses
                     if not body_genuses:
                         body_genuses = EBody_Genuses(body=body)
                     for genus_data in genuses:
@@ -1571,6 +1788,224 @@ class DbManagerStarSystem(LoggingComponentMixin):
                 self.db.commit()
 
         return updated
+
+    def star_system_event_scan_organic_update(self, event: Dict) -> None:
+        """Update star system body organic scan data based on event.
+
+        ### Arguments:
+        * event: Dict - The event data containing star system information.
+        """
+        if event.get(EDKeys.EVENT) == EDEventNames.SCAN_ORGANIC:
+            self.logger.message_debug = f"Updating star system body organic scan data for event: {event.get(EDKeys.EVENT)}"
+            # Placeholder for actual update logic
+            system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
+            body_id = event.get(EDKeys.BODY, None)
+
+            if system_address is None or body_id is None:
+                self.logger.message_debug = f"Insufficient data to update body organic scan: System Address: {system_address}, Body ID: {body_id}"
+                self.logger.message_debug = f"Event data: {event}"
+                return
+
+            body = self.get_body(system_address, body_id)
+            if body:
+                self.logger.message_debug = f"Body found: {body.body_name} (System Address: {system_address}, Body ID: {body_id})"
+                # Update body organic scan fields here based on event data
+                if self.__star_system_update_organic(event):
+                    self.logger.message_debug = f"Body organic scan updated: {body.body_name} (System Address: {system_address}, Body ID: {body_id})"
+                    self.logger.message_debug = f"Before update: {body}"
+                    self.logger.message_debug = (
+                        f"After update: {self.get_body(system_address, body_id)}"
+                    )
+
+    def __star_system_update_organic(self, event: Dict) -> bool:
+        """Internal method to update star system body organic scan entity from event data.
+
+        ### Arguments:
+        * event: Dict - The event data containing star system information.
+        """
+        updated = False
+        system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
+        body_id = event.get(EDKeys.BODY, None)
+
+        if system_address is None or body_id is None:
+            self.logger.message_debug = f"Insufficient data to update body organic scan: System Address: {system_address}, Body ID: {body_id}"
+            self.logger.message_debug = f"Event data: {event}"
+            return updated
+
+        with db_session:
+            body = self.get_body(system_address, body_id)
+            if not body:
+                return updated
+            # Update organic scan fields based on event data
+            if EDKeys.TIMESTAMP in event and body.timestamp <= timestamp_formatter(
+                event.get(EDKeys.TIMESTAMP, 0)
+            ):
+
+                scan_type = event.get(EDKeys.SCAN_TYPE, None)
+                genus = event.get(EDKeys.GENUS, None)
+                genus_localised = event.get(EDKeys.GENUS_LOCALISED, None)
+                species = event.get(EDKeys.SPECIES, None)
+                species_localised = event.get(EDKeys.SPECIES_LOCALISED, None)
+                variant = event.get(EDKeys.VARIANT, None)
+                variant_localised = event.get(EDKeys.VARIANT_LOCALISED, None)
+
+                if scan_type is None or genus is None or variant is None:
+                    return updated
+
+                EBody_Genuses = self.entities.EBody_Genuses
+                EGenus = self.entities.EGenus
+                EGenus_Scan = self.entities.EGenus_Scan
+
+                body.timestamp = timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
+                updated = True
+
+                if scan_type == EDScanOrganicTypes.LOG:
+                    # check ScanOrganic
+                    if self.scan_organic.body_id != -1:
+                        # Remove previous scan organic data
+                        self.__remove_scan_organic_data()
+
+                    self.scan_organic.body_id = body_id
+                    self.scan_organic.system_address = system_address
+                    self.scan_organic.scan_type = scan_type
+                    self.scan_organic.genus = genus
+                    self.scan_organic.variant = variant
+
+                    # add scan organic data
+                    body_genuses = body.genuses
+                    if not body_genuses:
+                        self.logger.message_warning = f"Body genuses not found for Body ID: {body_id}, System Address: {system_address}."
+                        return False
+                    body_genus = EGenus.get(
+                        body_genuses=body_genuses,
+                        genus=genus,
+                    )
+                    if not body_genus:
+                        self.logger.message_warning = f"Body genus '{genus}' not found for Body ID: {body_id}, System Address: {system_address}."
+                        return False
+                    scans = body_genus.scans
+                    if not scans:
+                        scans = EGenus_Scan(
+                            genus=body_genus,
+                            species=species,
+                            species_localised=species_localised,
+                            variant=variant,
+                            variant_localised=variant_localised,
+                            count=1,
+                        )
+                    else:
+                        scan = EGenus_Scan.get(
+                            genus=body_genus,
+                            species=species,
+                            variant=variant,
+                        )
+                        if not scan:
+                            scan = EGenus_Scan(
+                                genus=body_genus,
+                                species=species,
+                                species_localised=species_localised,
+                                variant=variant,
+                                variant_localised=variant_localised,
+                                count=1,
+                            )
+                        else:
+                            if not scan.done:
+                                scan.count = 1
+                elif scan_type == EDScanOrganicTypes.SAMPLE:
+                    if (
+                        self.scan_organic.body_id == body_id
+                        and self.scan_organic.system_address == system_address
+                        and self.scan_organic.scan_type
+                        in [EDScanOrganicTypes.LOG, EDScanOrganicTypes.SAMPLE]
+                    ):
+                        self.scan_organic.scan_type = scan_type
+                    else:
+                        self.logger.message_warning = f"ScanOrganic analyse event does not match previous scan organic log/sample for Body ID: {body_id}, System Address: {system_address}."
+                        self.logger.message_warning = f"Event data: {event}"
+                        return False
+                    # update genus scan count
+                    body_genuses = body.genuses
+                    if not body_genuses:
+                        self.logger.message_warning = f"Body genuses not found for Body ID: {body_id}, System Address: {system_address}."
+                        return False
+                    body_genus = EGenus.get(
+                        body_genuses=body_genuses,
+                        genus=genus,
+                    )
+                    if not body_genus:
+                        self.logger.message_warning = f"Body genus '{genus}' not found for Body ID: {body_id}, System Address: {system_address}."
+                        return False
+                    scan = EGenus_Scan.get(
+                        genus=body_genus,
+                        species=species,
+                        variant=variant,
+                    )
+                    if scan and not scan.done:
+                        scan.count += 1
+                elif scan_type == EDScanOrganicTypes.ANALYSE:
+                    if (
+                        self.scan_organic.body_id == body_id
+                        and self.scan_organic.system_address == system_address
+                        and self.scan_organic.scan_type == EDScanOrganicTypes.SAMPLE
+                    ):
+                        self.scan_organic.clear()
+                    else:
+                        self.logger.message_warning = f"ScanOrganic analyse event does not match previous scan organic sample for Body ID: {body_id}, System Address: {system_address}."
+                        self.logger.message_warning = f"Event data: {event}"
+                        self.scan_organic.clear()
+                    # mark genus scan as done
+                    body_genuses = body.genuses
+                    if not body_genuses:
+                        self.logger.message_warning = f"Body genuses not found for Body ID: {body_id}, System Address: {system_address}."
+                        return False
+                    body_genus = EGenus.get(
+                        body_genuses=body_genuses,
+                        genus=genus,
+                    )
+                    if not body_genus:
+                        self.logger.message_warning = f"Body genus '{genus}' not found for Body ID: {body_id}, System Address: {system_address}."
+                        return False
+                    scan = EGenus_Scan.get(
+                        genus=body_genus,
+                        species=species,
+                        variant=variant,
+                    )
+                    if scan and not scan.done:
+                        scan.count = 3
+                        scan.done = True
+                    elif not scan:
+                        scan = EGenus_Scan(
+                            genus=body_genus,
+                            species=species,
+                            species_localised=species_localised,
+                            variant=variant,
+                            variant_localised=variant_localised,
+                            count=3,
+                            done=True,
+                        )
+
+            if updated:
+                self.db.commit()
+
+        return updated
+
+    def __remove_scan_organic_data(self) -> None:
+        """Internal method to remove previous scan organic data."""
+        with db_session:
+            if self.scan_organic.body_id != -1:
+                self.logger.message_debug = f"Removing previous ScanOrganic data for Body ID: {self.scan_organic.body_id}, System Address: {self.scan_organic.system_address}"
+                EGenusScan = self.entities.EGenus_Scan
+                genus_scans = EGenusScan.select(
+                    lambda gs: gs.body_id == self.scan_organic.body_id
+                    and gs.system_address == self.scan_organic.system_address
+                    and gs.genus == self.scan_organic.genus
+                    and gs.variant == self.scan_organic.variant
+                )
+                for genus_scan in genus_scans:
+                    self.logger.message_debug = f"Deleting GenusScan: {genus_scan.genus} for Body ID: {self.scan_organic.body_id}, System Address: {self.scan_organic.system_address}"
+                    genus_scan.delete()
+                self.db.commit()
+        self.scan_organic.clear()
 
 
 class DbProcessor(ThBaseObject, LoggingComponentMixin):
