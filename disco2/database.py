@@ -2350,6 +2350,19 @@ class DbProcessor(ThBaseObject, LoggingComponentMixin):
             self._thread.join()
             time.sleep(0.2)  # Allow thread to stop
 
+    @property
+    def __db_manager(self) -> DbManagerStarSystem:
+        """Get the database manager for star system operations."""
+        dbm: Optional[DbManagerStarSystem] = self._get_data(key=_Keys.DB_MANAGER_STAR_SYSTEM, default_value=None)
+        if not dbm:
+            raise Raise.error(
+                f"Database manager for star system not initialized.",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return dbm
+
     def _process_entry(self, cmdr: str, journal: Any) -> None:
         """Process a single journal entry.
 
@@ -2357,7 +2370,110 @@ class DbProcessor(ThBaseObject, LoggingComponentMixin):
         * cmdr: str - The commander ID.
         * journal: Any - The journal entry data.
         """
-        pass
+        # Update Star System data container
+        if (
+            journal.get(EDKeys.EVENT)
+            in EDMCEventFilter.star_system_data_container_event_filter
+        ):
+            self.logger.message_info = f"StarSystem Event: {journal.get(EDKeys.EVENT)}"
+            self.__db_manager.star_system_data_update(journal)
+        # Placeholder for actual database insertion logic
+        if journal.get(EDKeys.EVENT) in EDMCEventFilter.jump_and_scan_event_filter:
+            # FSDTarget
+            if journal.get(EDKeys.EVENT) == EDEventNames.FSD_TARGET:
+                name = journal.get(EDKeys.NAME, "Unknown")
+                system_address = journal.get(EDKeys.SYSTEM_ADDRESS, 0)
+                star_class = journal.get(EDKeys.STAR_CLASS, "Unknown")
+                timestamp = journal.get(EDKeys.TIMESTAMP, "")
+                self.logger.message_info = f"FSD Target: Name={name}, SystemAddress={system_address}, StarClass={star_class}, Timestamp={timestamp}"
+                # Here you would insert or update the star system in the database
+                self.__db_manager.star_system_event_update(journal)
+            # CarrierJumpRequest
+            elif journal.get(EDKeys.EVENT) == EDEventNames.CARRIER_JUMP_REQUEST:
+                carrier_id = journal.get(EDKeys.CARRIER_ID, "Unknown")
+                system_name = journal.get(EDKeys.SYSTEM_NAME, "Unknown")
+                system_address = journal.get(EDKeys.SYSTEM_ADDRESS, 0)
+                timestamp = journal.get(EDKeys.TIMESTAMP, "")
+                self.logger.message_info = f"Carrier Jump Request: CarrierID={carrier_id}, Name={system_name}, SystemAddress={system_address}, Timestamp={timestamp}"
+                # Here you would insert or update the star system in the database
+                self.__db_manager.star_system_event_update(journal)
+            # CarrierJump
+            elif journal.get(EDKeys.EVENT) == EDEventNames.CARRIER_JUMP:
+                carrier_id = journal.get(EDKeys.CARRIER_ID, "Unknown")
+                star_system = journal.get(EDKeys.STAR_SYSTEM, "Unknown")
+                system_address = journal.get(EDKeys.SYSTEM_ADDRESS, 0)
+                timestamp = journal.get(EDKeys.TIMESTAMP, "")
+                self.logger.message_info = f"Carrier Jump: CarrierID={carrier_id}, Name={star_system}, SystemAddress={system_address}, Timestamp={timestamp}"
+                # Here you would insert or update the star system in the database
+                self.__db_manager.star_system_event_update(journal)
+            # FSDJump
+            elif journal.get(EDKeys.EVENT) == EDEventNames.FSD_JUMP:
+                star_system = journal.get(EDKeys.STAR_SYSTEM, "Unknown")
+                system_address = journal.get(EDKeys.SYSTEM_ADDRESS, 0)
+                timestamp = journal.get(EDKeys.TIMESTAMP, "")
+                self.logger.message_info = f"FSD Jump: Name={star_system}, SystemAddress={system_address}, Timestamp={timestamp}"
+                # Here you would insert or update the star system in the database
+                self.__db_manager.star_system_event_update(journal)
+            # FSSDiscoveryScan
+            elif journal.get(EDKeys.EVENT) == EDEventNames.FSS_DISCOVERY_SCAN:
+                system_name = journal.get(EDKeys.SYSTEM_NAME, "Unknown")
+                system_address = journal.get(EDKeys.SYSTEM_ADDRESS, 0)
+                timestamp = journal.get(EDKeys.TIMESTAMP, "")
+                self.logger.message_info = f"FSD Discovery Scan: SystemName={system_name}, SystemAddress={system_address}, Timestamp={timestamp}"
+                # Here you would insert or update the body in the database
+                self.__db_manager.star_system_event_update(journal)
+            # Scan
+            elif journal.get(EDKeys.EVENT) == EDEventNames.SCAN:
+                body_name = journal.get(EDKeys.BODY_NAME, "Unknown")
+                system_address = journal.get(EDKeys.SYSTEM_ADDRESS, 0)
+                timestamp = journal.get(EDKeys.TIMESTAMP, "")
+                self.logger.message_info = f"Scan: BodyName={body_name}, SystemAddress={system_address}, Timestamp={timestamp}"
+                # Here you would insert or update the body in the database
+                self.__db_manager.star_system_event_update(journal)
+            # ScanBaryCentre
+            elif journal.get(EDKeys.EVENT) == EDEventNames.SCAN_BARY_CENTRE:
+                star_system = journal.get(EDKeys.STAR_SYSTEM, "Unknown")
+                system_address = journal.get(EDKeys.SYSTEM_ADDRESS, 0)
+                timestamp = journal.get(EDKeys.TIMESTAMP, "")
+                self.logger.message_info = f"ScanBaryCentre: StarSystem={star_system}, SystemAddress={system_address}, Timestamp={timestamp}"
+                # Here you would insert or update the body in the database
+                self.__db_manager.star_system_event_update(journal)
+        # Body Signals and Codexes
+        elif journal.get(EDKeys.EVENT) in EDMCEventFilter.body_signals_event_filter:
+            # FSSBodySignals (signals)
+            if journal.get(EDKeys.EVENT) == EDEventNames.FSS_BODY_SIGNALS:
+                body_name = journal.get(EDKeys.BODY_NAME, "Unknown")
+                system_address = journal.get(EDKeys.SYSTEM_ADDRESS, 0)
+                timestamp = journal.get(EDKeys.TIMESTAMP, "")
+                self.logger.message_info = f"FSSBodySignals: BodyName={body_name}, SystemAddress={system_address}, Timestamp={timestamp}"
+                # Here you would insert or update the body in the database
+                self.__db_manager.star_system_signals_update(journal)
+            # SAASignalsFound (signals, genuses)
+            elif journal.get(EDKeys.EVENT) == EDEventNames.SAA_SIGNALS_FOUND:
+                body_name = journal.get(EDKeys.BODY_NAME, "Unknown")
+                system_address = journal.get(EDKeys.SYSTEM_ADDRESS, 0)
+                timestamp = journal.get(EDKeys.TIMESTAMP, "")
+                self.logger.message_info = f"SAASignalsFound: BodyName={body_name}, SystemAddress={system_address}, Timestamp={timestamp}"
+                # Here you would insert or update the body in the database
+                self.__db_manager.star_system_signals_update(journal)
+            # CodexEntry (codexes)
+            elif journal.get(EDKeys.EVENT) == EDEventNames.CODEX_ENTRY:
+                codex_name = journal.get(EDKeys.NAME, "Unknown")
+                timestamp = journal.get(EDKeys.TIMESTAMP, "")
+                self.logger.message_info = (
+                    f"CodexEntry: Name={codex_name}, Timestamp={timestamp}"
+                )
+                # Here you would insert or update the body in the database
+                self.__db_manager.star_system_codex_update(journal)
+            # ScanOrganic (genus scan)
+            elif journal.get(EDKeys.EVENT) == EDEventNames.SCAN_ORGANIC:
+                body_id = journal.get(EDKeys.BODY, "Unknown")
+                system_address = journal.get(EDKeys.SYSTEM_ADDRESS, 0)
+                timestamp = journal.get(EDKeys.TIMESTAMP, "")
+                scan_type = journal.get(EDKeys.SCAN_TYPE, "Unknown")
+                self.logger.message_info = f"ScanOrganic: ScanType={scan_type}, BodyID={body_id}, SystemAddress={system_address}, Timestamp={timestamp}"
+                # Here you would insert or update the body in the database
+                self.__db_manager.star_system_event_scan_organic_update(journal)
 
     def _run(self) -> None:
         """Run loop for background worker thread.
@@ -2374,7 +2490,6 @@ class DbProcessor(ThBaseObject, LoggingComponentMixin):
         while not self.stopped:
             try:
                 cmdr, journal = self.__database_dispatch_queue.get(timeout=0.2)
-
             except queue.Empty:
                 continue
             self._process_entry(cmdr, journal)
@@ -2415,25 +2530,6 @@ class DbProcessor(ThBaseObject, LoggingComponentMixin):
             key=_Keys.DB_QUEUE,
             value=value,
         )
-
-    @property
-    def __dbm_star_system(self) -> DbManagerStarSystem:
-        """Get database manager for star system.
-
-        ### Returns:
-        DbManagerStarSystem - The database manager instance.
-        """
-        db_manager: Optional[DbManagerStarSystem] = self._get_data(
-            key=_Keys.DB_MANAGER_STAR_SYSTEM
-        )
-        if not db_manager:
-            raise Raise.error(
-                "Database manager is not properly initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return db_manager
 
 
 # #[EOF]#######################################################################

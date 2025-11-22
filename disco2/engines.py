@@ -27,6 +27,7 @@ from typing import Dict, Any, Tuple, Optional
 from queue import Queue
 
 from disco2.core import App
+from disco2.keys import EDEventNames, EDMCEventFilter, EDKeys
 
 from .jsktoolbox.attribtool import ReadOnlyClass
 from .jsktoolbox.edmctool.ed_keys import EDKeys
@@ -176,6 +177,15 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
         self.logger.message_debug = (
             f"Processing journal entry for cmdr '{cmdr}': {journal}"
         )
+
+        # Database Processor Placeholder
+        if journal.get(EDKeys.EVENT) in (
+            list(EDMCEventFilter.jump_and_scan_event_filter.keys())
+            + list(EDMCEventFilter.body_signals_event_filter.keys())
+            + list(EDMCEventFilter.star_system_data_container_event_filter.keys())
+        ):
+            self.logger.message_debug = f"Queuing database operation for journal event: {journal.get(EDKeys.EVENT)}"
+            self.database_dispatch_queue.put((cmdr, journal))
 
     def _run(self) -> None:
         """Run loop for background worker thread.
