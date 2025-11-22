@@ -721,7 +721,7 @@ class DbManagerStarSystem(LoggingComponentMixin):
         # Attach logger
         self.attach_logger(server=app.logging_server, name=self._c_name)
 
-        db_path = f"{app.plugin_dir}/data/disco2_star_system.db"
+        db_path: str = f"{app.plugin_dir}/data/disco2_star_system.db"
         self._set_data(key=_Keys.DB_PATH, value=db_path, set_default_type=str)
 
         # Initialize entities container
@@ -746,10 +746,6 @@ class DbManagerStarSystem(LoggingComponentMixin):
 
         # Generate mappings and create tables if needed
         self.__generate_mappings()
-
-    def __del__(self) -> None:
-        """Destructor to ensure database connection is closed."""
-        self.close()
 
     @property
     def star_system(self) -> StarSystem:
@@ -904,13 +900,6 @@ class DbManagerStarSystem(LoggingComponentMixin):
                 currentframe=currentframe(),
             )
         return db_path
-
-    def close(self) -> None:
-        """Close the database connection."""
-        db: Database = self.db
-        with db_session:
-            db.flush()
-        db.disconnect()
 
     def get_star_system(self, system_address: int) -> Optional[Any]:
         """Retrieve star system by system address.
@@ -2353,7 +2342,9 @@ class DbProcessor(ThBaseObject, LoggingComponentMixin):
     @property
     def __db_manager(self) -> DbManagerStarSystem:
         """Get the database manager for star system operations."""
-        dbm: Optional[DbManagerStarSystem] = self._get_data(key=_Keys.DB_MANAGER_STAR_SYSTEM, default_value=None)
+        dbm: Optional[DbManagerStarSystem] = self._get_data(
+            key=_Keys.DB_MANAGER_STAR_SYSTEM, default_value=None
+        )
         if not dbm:
             raise Raise.error(
                 f"Database manager for star system not initialized.",
