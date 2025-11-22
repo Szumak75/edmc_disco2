@@ -1988,7 +1988,7 @@ class DbManagerStarSystem(LoggingComponentMixin):
                 self.logger.message_debug = f"Event data: {event}"
                 return
 
-            if self.star_system.body_id is None:
+            if event.get(EDKeys.BODY_ID, None) is None:
                 self.logger.message_debug = f"Update codex entry for Star System: {self.star_system.star_system}, System Address: {self.star_system.system_address}"
                 self.__star_system_update_codex(event)
             else:
