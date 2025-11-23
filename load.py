@@ -23,6 +23,7 @@ from disco2.core import App
 from disco2.core import Disco2
 from disco2.jsktoolbox.raisetool import Raise
 import myNotebook as nb
+from theme import theme
 
 from disco2.keys import EDMCEventFilter, EDKeys
 from disco2.jsktoolbox.tktool.widgets import CreateToolTip
@@ -59,6 +60,7 @@ def plugin_prefs(
     nb.Label(frame, text="Hello").grid()
     nb.Label(frame, text="Commander").grid()
     nb.Checkbutton(frame, text="My Setting", variable=my_setting).grid()
+    theme.update(frame)
 
     return frame
 
@@ -126,12 +128,11 @@ def plugin_stop() -> None:
         app.stop()
 
 
-def plugin_app(parent: tk.Frame) -> ttk.Button:
+def plugin_app(parent: nb.Frame) -> nb.Button:
     """Create a pair of TK widgets for the EDMarketConnector main window.
 
     ### Arguments:
-    * parent: tk.Frame - The root EDMarketConnector window.
-
+    * parent: nb.Frame - The root EDMarketConnector window.
     ### Returns:
     * ttk.Button - A widget to add to the main window.
     """
@@ -143,8 +144,9 @@ def plugin_app(parent: tk.Frame) -> ttk.Button:
             RuntimeError,
             currentframe=currentframe(),
         )
-    btn = ttk.Button(parent, text=app.plugin_name, command=btn_clicked)
+    btn = nb.Button(parent, text=app.plugin_name, command=btn_clicked)
     CreateToolTip(btn, f"{app.plugin_name} plugin")
+    theme.update(btn)
     return btn
 
 
