@@ -26,11 +26,12 @@ import myNotebook as nb
 from theme import theme
 
 from disco2.keys import EDMCEventFilter, EDKeys
+from disco2.data import Configuration
 from disco2.jsktoolbox.tktool.widgets import CreateToolTip
 
 
 # #[Plugin global variables]###################################################
-my_setting: Optional[tk.IntVar] = None
+disco_settings = Configuration()
 status: Optional[tk.Label]
 
 app = App()
@@ -52,14 +53,14 @@ def plugin_prefs(
     ### Returns:
     * Optional[Union[tk.Frame, nb.Frame]] - A TK Frame for the settings dialog.
     """
-    global my_setting
-    my_setting = tk.IntVar(
+    global disco_settings
+    disco_settings.my_settings = tk.IntVar(
         value=config.get_int("MyPluginSetting")
     )  # Retrieve saved value from config
     frame = nb.Frame(parent)
     nb.Label(frame, text="Hello").grid()
     nb.Label(frame, text="Commander").grid()
-    nb.Checkbutton(frame, text="My Setting", variable=my_setting).grid()
+    nb.Checkbutton(frame, text="My Setting", variable=disco_settings.my_settings).grid()
     theme.update(frame)
 
     return frame
@@ -72,7 +73,10 @@ def prefs_changed(cmdr: str, is_beta: bool) -> None:
     * cmdr: str - The current commander.
     * is_beta: bool - If the game is currently a beta version.
     """
-    # config.set("MyPluginSetting", my_setting.get())  # Store new value in config
+    global disco_settings
+    config.set(
+        "MyPluginSetting", disco_settings.my_settings.get()
+    )  # Store new value in config
 
 
 def plugin_start3(plugin_dir: str) -> str:

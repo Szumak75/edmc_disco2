@@ -10,9 +10,14 @@ Reserved for future data model implementations, including journal event
 parsing structures, discovery data models, and exploration statistics.
 """
 
+from inspect import currentframe
 from typing import Dict, Optional
+
+import tkinter as tk
+
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
+from disco2.jsktoolbox.raisetool import Raise
 from disco2.keys import EDKeys, EDEventNames
 
 
@@ -25,6 +30,78 @@ class _Keys(object, metaclass=ReadOnlyClass):
 
     BODY_ID: str = "__body_id__"
     BODY_NAME: str = "__body_name__"
+
+    CONF_EXAMPLE_SETTINGS: str = "__conf_example_settings__"
+    CONF_MY_SETTINGS: str = "__conf_my_settings__"
+
+
+class Configuration(BData):
+    """Data structure representing plugin configuration."""
+
+    def __init__(self) -> None:
+        """Initialize the Configuration data structure."""
+        # Set default values
+        # Example setting
+        self._set_data(
+            key=_Keys.CONF_EXAMPLE_SETTINGS, value=False, set_default_type=bool
+        )
+        self._set_data(
+            key=_Keys.CONF_MY_SETTINGS, value=tk.IntVar(), set_default_type=tk.IntVar
+        )
+
+    @property
+    def my_settings(self) -> tk.IntVar:
+        """Get the my_settings IntVar."""
+        data: Optional[tk.IntVar] = self._get_data(
+            key=_Keys.CONF_MY_SETTINGS, default_value=None
+        )
+        if data is None:
+            raise Raise.error(
+                f"Configuration.my_settings is None, expected tk.IntVar.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return data
+
+    @my_settings.setter
+    def my_settings(self, value: tk.IntVar) -> None:
+        """Set the my_settings IntVar."""
+        if not isinstance(value, tk.IntVar):
+            raise Raise.error(
+                f"Configuration.my_settings expected tk.IntVar, got {type(value)}.",
+                TypeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        self._set_data(key=_Keys.CONF_MY_SETTINGS, value=value)
+
+    @property
+    def example_setting(self) -> bool:
+        """Get the example setting."""
+        data: Optional[bool] = self._get_data(
+            key=_Keys.CONF_EXAMPLE_SETTINGS, default_value=None
+        )
+        if data is None:
+            raise Raise.error(
+                f"Configuration.example_setting is None, expected bool.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return data
+
+    @example_setting.setter
+    def example_setting(self, value: bool) -> None:
+        """Set the example setting."""
+        if not isinstance(value, bool):
+            raise Raise.error(
+                f"Configuration.example_setting expected bool, got {type(value)}.",
+                TypeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        self._set_data(key=_Keys.CONF_EXAMPLE_SETTINGS, value=value)
 
 
 class StarSystem(BData):

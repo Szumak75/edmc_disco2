@@ -14,6 +14,7 @@ App (lifecycle) → Disco2 (controller) → EdJournalDispatcher (worker).
 
 import time
 from disco2 import __author__, __author_email__, __plugin_name__, __version_string__
+from disco2.data import Configuration
 from disco2.database import DbProcessor
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool.data import BData
@@ -45,6 +46,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
     LOG_SRV: str = "__logging_server__"
     PLUGIN_DIR: str = "__plugin_directory__"
     DBP: str = "__database_processor__"
+    CONF: str = "__configuration__"
 
 
 class App(BData):
@@ -337,13 +339,20 @@ class Disco2(LoggingComponentMixin):
         disco.journal_dispatcher(cmdr, journal_entry)
     """
 
-    def __init__(self, app: App) -> None:
+    def __init__(self, app: App, config: Configuration) -> None:
         """Initialize Disco2 object.
 
         ### Arguments:
         * app: App - Application instance providing logging server and configuration.
         """
         from disco2.engines import EdJournalDispatcher
+
+        # Initialize configuration data structure
+        self._set_data(
+            key=_Keys.CONF,
+            value=config,
+            set_default_type=Configuration,
+        )
 
         # Attach logger
         self.attach_logger(server=app.logging_server, name=self._c_name)
