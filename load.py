@@ -88,7 +88,7 @@ def plugin_start3(plugin_dir: str) -> str:
     ### Returns:
     * str - The name you want to be used for your plugin internally.
     """
-    global disco, app
+    global disco, app, disco_settings
 
     # Initialize app if needed
     if app is None:
@@ -112,7 +112,7 @@ def plugin_start3(plugin_dir: str) -> str:
 
     app.commit()  # Commit app initialization
     app.start()  # Start application services
-    disco = Disco2(app)
+    disco = Disco2(app, disco_settings)
     disco.logger.message_info = "Disco2 plugin started"
     disco.logger.message_alert = "Disco2 plugin alert test"
     disco.logger.message_warning = "Disco2 plugin warning test"
