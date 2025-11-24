@@ -32,6 +32,7 @@ from disco2.jsktoolbox.tktool.widgets import CreateToolTip
 # #[Plugin global variables]###################################################
 disco_settings: Configuration = Configuration()
 status: Optional[tk.Label] = None
+app_button: Optional[tk.Button] = None
 
 app: App = App()
 app.debug = True
@@ -66,16 +67,24 @@ def plugin_prefs(
 
 
 def prefs_changed(cmdr: str, is_beta: bool) -> None:
-    """Save settings.
+    """Save settings and refresh UI theme.
+
+    Called when settings dialog closes. Saves plugin configuration
+    and updates widget themes to match current EDMC theme selection
+    (light/dark mode changes).
 
     ### Arguments:
     * cmdr: str - The current commander.
     * is_beta: bool - If the game is currently a beta version.
     """
-    global disco_settings
+    global disco_settings, app_button
     config.set(
         "MyPluginSetting", disco_settings.my_settings.get()
     )  # Store new value in config
+
+    # Refresh theme for main window button when theme changes
+    if app_button:
+        theme.update(app_button)
 
 
 def plugin_start3(plugin_dir: str) -> str:
@@ -149,34 +158,40 @@ def plugin_stop() -> None:
         app.stop()
 
 
-def plugin_app(parent: nb.Frame) -> nb.Button:
+def plugin_app(parent: nb.Frame) -> tk.Button:
     """Create plugin UI button for the EDMarketConnector main window.
 
     Creates a clickable button that provides access to plugin functionality.
     The button includes a tooltip with plugin information and is styled
     according to the current EDMC theme.
 
+    Uses tk.Button instead of nb.Button (ttk.Button) because EDMC's theme
+    system only supports tk widgets, not ttk widgets. ttk widgets use style
+    system which is not compatible with theme.update() mechanism.
+
     ### Arguments:
     * parent: nb.Frame - The root EDMarketConnector window frame.
 
     ### Returns:
-    nb.Button - A button widget to be added to the main window.
+    tk.Button - A button widget to be added to the main window.
 
     ### Raises:
     * RuntimeError: If Disco2 plugin is not properly initialized.
     """
     # TODO: Firing Disco2 functionality on button click
-    global disco, app
+    global disco, app, app_button
     if not disco:
         raise Raise.error(
             "Disco2 plugin is not initialized",
             RuntimeError,
             currentframe=currentframe(),
         )
-    btn = nb.Button(parent, text=app.plugin_name, command=btn_clicked)
-    CreateToolTip(btn, f"{app.plugin_name} plugin")
-    theme.update(btn)
-    return btn
+    # Use tk.Button instead of nb.Button (ttk.Button) for theme compatibility
+    button = tk.Button(parent, text=app.plugin_name, command=btn_clicked)
+    CreateToolTip(button, f"{app.plugin_name} plugin")
+    theme.update(button)
+    app_button = button
+    return app_button
 
 
 def btn_clicked() -> None:
