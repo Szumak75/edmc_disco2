@@ -11,7 +11,7 @@ Purpose:
 from inspect import currentframe
 import tkinter as tk
 from tkinter import ttk
-from typing import Dict, Optional, Union, Any
+from typing import Callable, Dict, List, Optional, Tuple, Union, Any
 
 from disco2.jsktoolbox.raisetool import Raise
 import myNotebook as nb
@@ -28,10 +28,18 @@ from disco2.jsktoolbox.attribtool import ReadOnlyClass
 
 # #[Classes]###################################################################
 class _Keys(object, metaclass=ReadOnlyClass):
-    """Internal keys for LabeledEntry widget storage."""
+    """Internal keys for widget storage."""
 
     LABEL: str = "__label__"
     ENTRY: str = "__entry__"
+    TABS: str = "__tabs__"
+    CALLBACKS: str = "__callbacks__"
+    METADATA: str = "__metadata__"
+    HISTORY: str = "__history__"
+    CAPACITY: str = "__capacity__"
+    DIRECTION: str = "__direction__"
+    DISPLAY_LABEL: str = "__display_label__"
+    STRING_VAR: str = "__string_var__"
 
 
 class LabeledEntry(tk.Frame, TkBase, BData):
@@ -79,7 +87,7 @@ class LabeledEntry(tk.Frame, TkBase, BData):
         label_text: str,
         entry_width: int = 20,
         *args: Any,
-        **kwargs: Any
+        **kwargs: Any,
     ) -> None:
         """Initialize the LabeledEntry widget.
 
@@ -141,6 +149,772 @@ class LabeledEntry(tk.Frame, TkBase, BData):
         """
         self.entry.delete(0, tk.END)
         self.entry.insert(0, text)
+
+
+class TabbedForm(ttk.Notebook, TkBase, BData):
+    """A tabbed form widget using ttk.Notebook for multi-page interfaces.
+
+    This widget provides a tabbed interface for organizing multiple sections
+    of a form within a single container. Each tab contains an independent
+    tk.Frame for placing widgets. The class demonstrates proper BData usage
+    for maintaining type-safe storage of tab references.
+
+    ### Architecture:
+    * Inherits from ttk.Notebook, TkBase, and BData
+    * Uses BData to store list of tab frames with type constraint
+    * Provides comprehensive API for tab management
+    * Supports Unicode and special characters in tab titles
+    * Independent tab content frames with isolated widget hierarchies
+
+    ### BData Pattern:
+    Tab frames are stored in a List using BData with type registration:
+    ```python
+    self._set_data(key=_Keys.TABS, value=[], set_default_type=List)
+    tabs = self._get_data(key=_Keys.TABS)
+    tabs.append(frame)
+    ```
+
+    The List type constraint ensures type safety while allowing dynamic
+    tab additions. Each tab frame is a tk.Frame instance stored at its
+    index position in the list.
+
+    ### Error Handling:
+    * IndexError raised for invalid tab indices (negative or >= count)
+    * RuntimeError raised if internal BData storage is corrupted
+    * All errors use Raise.error() with proper context tracking
+
+    ### Usage Example:
+    ```python
+    # Create tabbed interface
+    tabbed_form = TabbedForm(parent)
+
+    # Add tabs and get their content frames
+    idx1, frame1 = tabbed_form.add_tab("Personal Info")
+    idx2, frame2 = tabbed_form.add_tab("Settings")
+
+    # Populate tab 1
+    tk.Label(frame1, text="Name:").pack()
+    tk.Entry(frame1).pack()
+
+    # Populate tab 2
+    tk.Checkbutton(frame2, text="Enable feature").pack()
+    tk.Button(frame2, text="Apply").pack()
+
+    # Query tab information
+    count = tabbed_form.get_tab_count()  # Returns: 2
+    titles = tabbed_form.get_tab_titles()  # Returns: ["Personal Info", "Settings"]
+
+    # Access tab by index
+    settings_frame = tabbed_form.get_tab_frame(idx2)
+    ```
+
+    ### Thread Safety:
+    Not thread-safe. All operations should be performed from the main
+    Tkinter thread. Use TkBase._f_name and _c_name for debugging.
+    """
+
+    def __init__(
+        self, parent: Union[tk.Frame, tk.Tk], *args: Any, **kwargs: Any
+    ) -> None:
+        """Initialize the TabbedForm widget.
+
+        Creates a ttk.Notebook for organizing tabs.
+
+        ### Arguments:
+        * parent: Union[tk.Frame, tk.Tk] - The parent widget.
+        * args, **kwargs: Additional arguments passed to ttk.Notebook.
+        """
+        # Initialize Notebook first
+        ttk.Notebook.__init__(self, parent, *args, **kwargs)
+
+        self._set_data(key=_Keys.TABS, value=[], set_default_type=List)
+        self._set_data(key=_Keys.CALLBACKS, value=[], set_default_type=List)
+        self._set_data(key=_Keys.METADATA, value=[], set_default_type=List)
+
+        # Bind tab change event
+        self.bind("<<NotebookTabChanged>>", self._on_tab_changed)
+
+    def add_tab(
+        self, title: str, metadata: Optional[Dict[str, Any]] = None
+    ) -> Tuple[int, tk.Frame]:
+        """Add a new tab to the notebook.
+
+        ### Arguments:
+        * title: str - The title of the new tab.
+        * metadata: Optional[Dict[str, Any]] - Custom metadata for the tab.
+
+        ### Returns:
+        Tuple[int, tk.Frame] - (tab_index, content_frame)
+        """
+        frame = tk.Frame(self)
+        tabs = self._get_data(key=_Keys.TABS)
+        metadata_list = self._get_data(key=_Keys.METADATA)
+        if tabs is None or not isinstance(tabs, List):
+            raise Raise.error(
+                f"TabbedForm internal tabs storage is None, expected List.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        if metadata_list is None or not isinstance(metadata_list, List):
+            raise Raise.error(
+                f"TabbedForm internal metadata storage is None, expected List.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        idx: int = len(tabs)
+        tabs.append(frame)
+        metadata_list.append(metadata or {})
+        self.add(frame, text=title)
+        return idx, frame
+
+    def get_tab_frame(self, index: int) -> tk.Frame:
+        """Retrieve the content frame of a tab by its index.
+
+        ### Arguments:
+        * index: int - The index of the tab.
+
+        ### Returns:
+        tk.Frame - The content frame of the specified tab.
+        """
+        tabs = self._get_data(key=_Keys.TABS)
+        if tabs is None or not isinstance(tabs, List):
+            raise Raise.error(
+                f"TabbedForm internal tabs storage is None, expected List.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        if index < 0 or index >= len(tabs):
+            raise Raise.error(
+                f"TabbedForm tab index {index} out of range.",
+                IndexError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return tabs[index]
+
+    def get_tab_count(self) -> int:
+        """Get the number of tabs in the notebook.
+
+        ### Returns:
+        int - The number of tabs.
+        """
+        tabs = self._get_data(key=_Keys.TABS)
+        if tabs is None or not isinstance(tabs, List):
+            raise Raise.error(
+                f"TabbedForm internal tabs storage is None, expected List.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return len(tabs)
+
+    def get_tab_titles(self) -> List[str]:
+        """Get the titles of all tabs in the notebook.
+
+        ### Returns:
+        List[str] - The list of tab titles.
+        """
+        titles: List[str] = []
+        for idx in range(self.get_tab_count()):
+            titles.append(self.tab(idx, option="text"))
+        return titles
+
+    def select_tab(self, index: int) -> None:
+        """Programmatically select a tab by index.
+
+        ### Arguments:
+        * index: int - The index of the tab to select.
+
+        ### Raises:
+        * IndexError: If index is out of range.
+        """
+        if index < 0 or index >= self.get_tab_count():
+            raise Raise.error(
+                f"TabbedForm tab index {index} out of range.",
+                IndexError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        self.select(index)
+
+    def get_selected_tab_index(self) -> int:
+        """Get the index of the currently selected tab.
+
+        ### Returns:
+        int - The index of the selected tab, or -1 if no tab selected.
+        """
+        try:
+            selected = self.index(self.select())
+            return selected
+        except tk.TclError:
+            return -1
+
+    def set_tab_state(self, index: int, state: str) -> None:
+        """Set the state of a tab (normal/disabled).
+
+        ### Arguments:
+        * index: int - The index of the tab.
+        * state: str - "normal" or "disabled".
+
+        ### Raises:
+        * IndexError: If index is out of range.
+        * ValueError: If state is invalid.
+        """
+        if state not in ("normal", "disabled"):
+            raise Raise.error(
+                f"Invalid tab state '{state}', expected 'normal' or 'disabled'.",
+                ValueError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        if index < 0 or index >= self.get_tab_count():
+            raise Raise.error(
+                f"TabbedForm tab index {index} out of range.",
+                IndexError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        self.tab(index, state=state)
+
+    def is_tab_enabled(self, index: int) -> bool:
+        """Check if a tab is enabled.
+
+        ### Arguments:
+        * index: int - The index of the tab.
+
+        ### Returns:
+        bool - True if tab is enabled, False if disabled.
+
+        ### Raises:
+        * IndexError: If index is out of range.
+        """
+        if index < 0 or index >= self.get_tab_count():
+            raise Raise.error(
+                f"TabbedForm tab index {index} out of range.",
+                IndexError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        state = self.tab(index, option="state")
+        return state == "normal"
+
+    def set_tab_title(self, index: int, title: str) -> None:
+        """Update the title of an existing tab.
+
+        ### Arguments:
+        * index: int - The index of the tab.
+        * title: str - The new title for the tab.
+
+        ### Raises:
+        * IndexError: If index is out of range.
+        """
+        if index < 0 or index >= self.get_tab_count():
+            raise Raise.error(
+                f"TabbedForm tab index {index} out of range.",
+                IndexError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        self.tab(index, text=title)
+
+    def get_tab_title(self, index: int) -> str:
+        """Get the title of a specific tab.
+
+        ### Arguments:
+        * index: int - The index of the tab.
+
+        ### Returns:
+        str - The title of the tab.
+
+        ### Raises:
+        * IndexError: If index is out of range.
+        """
+        if index < 0 or index >= self.get_tab_count():
+            raise Raise.error(
+                f"TabbedForm tab index {index} out of range.",
+                IndexError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return self.tab(index, option="text")
+
+    def remove_tab(self, index: int) -> None:
+        """Remove a tab by its index.
+
+        ### Arguments:
+        * index: int - The index of the tab to remove.
+
+        ### Raises:
+        * IndexError: If index is out of range.
+        """
+        tabs = self._get_data(key=_Keys.TABS)
+        metadata_list = self._get_data(key=_Keys.METADATA)
+        if tabs is None or not isinstance(tabs, List):
+            raise Raise.error(
+                f"TabbedForm internal tabs storage is None, expected List.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        if metadata_list is None or not isinstance(metadata_list, List):
+            raise Raise.error(
+                f"TabbedForm internal metadata storage is None, expected List.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        if index < 0 or index >= len(tabs):
+            raise Raise.error(
+                f"TabbedForm tab index {index} out of range.",
+                IndexError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+
+        # Remove from ttk.Notebook
+        self.forget(index)
+
+        # Remove from BData storage
+        del tabs[index]
+        del metadata_list[index]
+
+    def on_tab_change(self, callback: Callable[[int], None]) -> None:
+        """Register a callback for tab change events.
+
+        ### Arguments:
+        * callback: Callable[[int], None] - Function called with tab index when tab changes.
+        """
+        callbacks = self._get_data(key=_Keys.CALLBACKS)
+        if callbacks is None or not isinstance(callbacks, List):
+            raise Raise.error(
+                f"TabbedForm internal callbacks storage is None, expected List.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        callbacks.append(callback)
+
+    def _on_tab_changed(self, event: Any) -> None:
+        """Internal handler for tab change events.
+
+        ### Arguments:
+        * event: Any - The Tkinter event object.
+        """
+        callbacks = self._get_data(key=_Keys.CALLBACKS)
+        if callbacks is None or not isinstance(callbacks, List):
+            return
+
+        current_index = self.get_selected_tab_index()
+
+        for callback in callbacks:
+            try:
+                callback(current_index)
+            except Exception:
+                # Log error but don't crash UI
+                pass
+
+    def get_tab_metadata(self, index: int) -> Dict[str, Any]:
+        """Get metadata associated with a tab.
+
+        ### Arguments:
+        * index: int - The index of the tab.
+
+        ### Returns:
+        Dict[str, Any] - The metadata dictionary for the tab.
+
+        ### Raises:
+        * IndexError: If index is out of range.
+        """
+        metadata_list = self._get_data(key=_Keys.METADATA)
+        if metadata_list is None or not isinstance(metadata_list, List):
+            raise Raise.error(
+                f"TabbedForm internal metadata storage is None, expected List.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        if index < 0 or index >= len(metadata_list):
+            raise Raise.error(
+                f"TabbedForm tab index {index} out of range.",
+                IndexError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return metadata_list[index]
+
+    def set_tab_metadata(self, index: int, key: str, value: Any) -> None:
+        """Set a metadata value for a tab.
+
+        ### Arguments:
+        * index: int - The index of the tab.
+        * key: str - The metadata key.
+        * value: Any - The metadata value.
+
+        ### Raises:
+        * IndexError: If index is out of range.
+        """
+        metadata = self.get_tab_metadata(index)
+        metadata[key] = value
+
+
+class RotatingLabel(tk.Frame, TkBase, BData):
+    """A label widget that displays rotating string history with configurable direction.
+
+    This widget maintains a history of strings and displays them in a Label,
+    with new strings causing the display to rotate according to the configured
+    direction. Supports both direct string assignment and tk.StringVar binding.
+
+    ### Architecture:
+    * Inherits from tk.Frame, TkBase, and BData
+    * Uses BData for type-safe storage of history, capacity, and display state
+    * Supports FIFO (newest first) and LIFO (oldest first) rotation modes
+    * Dynamic capacity adjustment with automatic history trimming
+    * tk.StringVar integration for reactive updates
+
+    ### BData Pattern:
+    Internal state stored using BData with type constraints:
+    ```python
+    self._set_data(key=_Keys.HISTORY, value=[], set_default_type=List)
+    self._set_data(key=_Keys.CAPACITY, value=capacity, set_default_type=int)
+    self._set_data(key=_Keys.DIRECTION, value=direction, set_default_type=str)
+    ```
+
+    ### Rotation Directions:
+    * "newest_first" (FIFO): New strings appear at the beginning, oldest removed from end
+    * "oldest_first" (LIFO): New strings appear at the end, newest removed from beginning
+
+    ### Usage Example:
+    ```python
+    # Basic usage with string
+    rotating = RotatingLabel(parent, capacity=5, direction="newest_first")
+    rotating.set("First message")
+    rotating.set("Second message")
+    rotating.pack()
+
+    # Using StringVar for reactive updates
+    var = tk.StringVar()
+    rotating = RotatingLabel(parent, capacity=3, textvariable=var)
+    var.set("Auto-update message")
+
+    # Dynamic capacity adjustment
+    rotating.capacity = 10  # Increase history size
+
+    # Change rotation direction
+    rotating.direction = "oldest_first"
+
+    # Get current history
+    history = rotating.get_history()  # Returns: ["First message", "Second message"]
+    ```
+
+    ### Thread Safety:
+    Not thread-safe. All operations should be performed from the main
+    Tkinter thread.
+    """
+
+    class Direction:
+        """Rotation direction constants."""
+
+        NEWEST_FIRST: str = "newest_first"  # FIFO - new items at start
+        OLDEST_FIRST: str = "oldest_first"  # LIFO - new items at end
+
+    def __init__(
+        self,
+        parent: Union[tk.Frame, tk.Tk],
+        capacity: int = 5,
+        direction: str = "newest_first",
+        textvariable: Optional[tk.StringVar] = None,
+        *args: Any,
+        **kwargs: Any,
+    ) -> None:
+        """Initialize the RotatingLabel widget.
+
+        Creates a label that displays rotating string history with configurable
+        capacity and rotation direction.
+
+        ### Arguments:
+        * parent: Union[tk.Frame, tk.Tk] - The parent widget.
+        * capacity: int - Maximum number of strings to remember (default: 5).
+        * direction: str - Rotation direction: "newest_first" or "oldest_first" (default: "newest_first").
+        * textvariable: Optional[tk.StringVar] - StringVar for automatic updates (default: None).
+        * args, **kwargs: Additional arguments passed to tk.Frame.
+
+        ### Raises:
+        * ValueError: If capacity < 1 or invalid direction.
+        """
+        # Validate parameters
+        if capacity < 1:
+            raise Raise.error(
+                f"Capacity must be at least 1, got {capacity}.",
+                ValueError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        if direction not in (self.Direction.NEWEST_FIRST, self.Direction.OLDEST_FIRST):
+            raise Raise.error(
+                f"Invalid direction '{direction}', expected 'newest_first' or 'oldest_first'.",
+                ValueError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+
+        # Initialize Frame first
+        tk.Frame.__init__(self, parent, *args, **kwargs)
+
+        # Initialize BData storage
+        self._set_data(key=_Keys.HISTORY, value=[], set_default_type=List)
+        self._set_data(key=_Keys.CAPACITY, value=capacity, set_default_type=int)
+        self._set_data(key=_Keys.DIRECTION, value=direction, set_default_type=str)
+
+        # Create display label
+        label = tk.Label(self, text="")
+        self._set_data(key=_Keys.DISPLAY_LABEL, value=label, set_default_type=tk.Label)
+        label.pack(fill=tk.BOTH, expand=True)
+
+        # Setup StringVar binding if provided
+        if textvariable:
+            self._set_data(
+                key=_Keys.STRING_VAR, value=textvariable, set_default_type=tk.StringVar
+            )
+            # Add trace callback for automatic updates
+            textvariable.trace_add("write", self._on_stringvar_changed)
+        else:
+            self._set_data(
+                key=_Keys.STRING_VAR,
+                value=None,
+                set_default_type=Optional[tk.StringVar],
+            )
+
+    def _on_stringvar_changed(self, *args: Any) -> None:
+        """Internal callback for StringVar changes.
+
+        ### Arguments:
+        * args: Any - Tkinter trace callback arguments (unused).
+        """
+        string_var = self._get_data(key=_Keys.STRING_VAR)
+        if string_var and isinstance(string_var, tk.StringVar):
+            value = string_var.get()
+            if value:  # Only add non-empty strings
+                self.set(value)
+
+    def _update_display(self) -> None:
+        """Update the display label with current history content."""
+        history = self._get_data(key=_Keys.HISTORY)
+        label = self._get_data(key=_Keys.DISPLAY_LABEL)
+
+        if history is None or not isinstance(history, List):
+            raise Raise.error(
+                f"RotatingLabel internal history storage is None, expected List.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+
+        if label is None or not isinstance(label, tk.Label):
+            raise Raise.error(
+                f"RotatingLabel internal label storage is None, expected tk.Label.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+
+        # Join history with newlines for display
+        display_text = "\n".join(history) if history else ""
+        label.config(text=display_text)
+
+    def _trim_history(self) -> None:
+        """Trim history to fit current capacity."""
+        history = self._get_data(key=_Keys.HISTORY)
+        capacity = self._get_data(key=_Keys.CAPACITY)
+        direction = self._get_data(key=_Keys.DIRECTION)
+
+        if history is None or not isinstance(history, List):
+            raise Raise.error(
+                f"RotatingLabel internal history storage is None, expected List.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        if capacity is None or not isinstance(capacity, int):
+            raise Raise.error(
+                f"RotatingLabel internal capacity storage is None, expected int.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+
+        if len(history) > capacity:
+            if direction == self.Direction.NEWEST_FIRST:
+                # Keep newest items (from beginning)
+                history[:] = history[:capacity]
+            else:  # OLDEST_FIRST
+                # Keep oldest items (from end)
+                history[:] = history[-capacity:]
+
+    @property
+    def capacity(self) -> int:
+        """Get the current capacity (maximum history size).
+
+        ### Returns:
+        int - The current capacity value.
+        """
+        return self._get_data(key=_Keys.CAPACITY)  # type: ignore
+
+    @capacity.setter
+    def capacity(self, value: int) -> None:
+        """Set the capacity and trim history if needed.
+
+        ### Arguments:
+        * value: int - New capacity value (must be >= 1).
+
+        ### Raises:
+        * ValueError: If value < 1.
+        """
+        if value < 1:
+            raise Raise.error(
+                f"Capacity must be at least 1, got {value}.",
+                ValueError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+
+        self._set_data(key=_Keys.CAPACITY, value=value)
+        self._trim_history()
+        self._update_display()
+
+    @property
+    def direction(self) -> str:
+        """Get the current rotation direction.
+
+        ### Returns:
+        str - Current direction: "newest_first" or "oldest_first".
+        """
+        return self._get_data(key=_Keys.DIRECTION)  # type: ignore
+
+    @direction.setter
+    def direction(self, value: str) -> None:
+        """Set the rotation direction.
+
+        ### Arguments:
+        * value: str - Direction: "newest_first" or "oldest_first".
+
+        ### Raises:
+        * ValueError: If invalid direction value.
+        """
+        if value not in (self.Direction.NEWEST_FIRST, self.Direction.OLDEST_FIRST):
+            raise Raise.error(
+                f"Invalid direction '{value}', expected 'newest_first' or 'oldest_first'.",
+                ValueError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+
+        self._set_data(key=_Keys.DIRECTION, value=value)
+        # Note: Changing direction doesn't reorder existing history,
+        # only affects future additions
+
+    @property
+    def label(self) -> tk.Label:
+        """Get the internal display label widget.
+
+        ### Returns:
+        tk.Label - The label widget displaying the history.
+        """
+        return self._get_data(key=_Keys.DISPLAY_LABEL)  # type: ignore
+
+    def set(self, value: Union[str, tk.StringVar]) -> None:
+        """Add a new string to the history and update display.
+
+        ### Arguments:
+        * value: Union[str, tk.StringVar] - String to add or StringVar containing string.
+        """
+        # Extract string value
+        if isinstance(value, tk.StringVar):
+            text = value.get()
+        else:
+            text = str(value)
+
+        if not text:  # Skip empty strings
+            return
+
+        history = self._get_data(key=_Keys.HISTORY)
+        capacity = self._get_data(key=_Keys.CAPACITY)
+        direction = self._get_data(key=_Keys.DIRECTION)
+
+        if history is None or not isinstance(history, List):
+            raise Raise.error(
+                f"RotatingLabel internal history storage is None, expected List.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+
+        # Add string according to direction
+        if direction == self.Direction.NEWEST_FIRST:
+            # Add at beginning
+            history.insert(0, text)
+        else:  # OLDEST_FIRST
+            # Add at end
+            history.append(text)
+
+        # Trim to capacity
+        self._trim_history()
+
+        # Update display
+        self._update_display()
+
+    def get_history(self) -> List[str]:
+        """Get a copy of the current history.
+
+        ### Returns:
+        List[str] - Copy of the history list.
+        """
+        history = self._get_data(key=_Keys.HISTORY)
+
+        if history is None or not isinstance(history, List):
+            raise Raise.error(
+                f"RotatingLabel internal history storage is None, expected List.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+
+        return history.copy()
+
+    def clear(self) -> None:
+        """Clear all history and update display."""
+        history = self._get_data(key=_Keys.HISTORY)
+
+        if history is None or not isinstance(history, List):
+            raise Raise.error(
+                f"RotatingLabel internal history storage is None, expected List.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+
+        history.clear()
+        self._update_display()
+
+    def get_current_text(self) -> str:
+        """Get the current display text.
+
+        ### Returns:
+        str - The text currently displayed in the label.
+        """
+        label = self._get_data(key=_Keys.DISPLAY_LABEL)
+
+        if label is None or not isinstance(label, tk.Label):
+            raise Raise.error(
+                f"RotatingLabel internal label storage is None, expected tk.Label.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+
+        return label.cget("text")
 
 
 # #[EOF]#######################################################################
