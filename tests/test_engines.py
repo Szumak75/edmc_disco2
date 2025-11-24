@@ -17,6 +17,7 @@ from pathlib import Path
 from unittest.mock import MagicMock, patch, PropertyMock
 
 from disco2.core import App, Disco2
+from disco2.data import Configuration
 from disco2.engines import EdJournalDispatcher, _Keys
 from disco2.jsktoolbox.edmctool.logs2 import LoggingServer
 
@@ -119,6 +120,9 @@ class TestDisco2(unittest.TestCase):
         self.app.commit()
         self.app.start()
 
+        # Create Configuration instance
+        self.config = Configuration()
+
     def tearDown(self) -> None:
         """Clean up test fixtures."""
         # Stop app
@@ -131,7 +135,7 @@ class TestDisco2(unittest.TestCase):
 
     def test_disco2_initialization(self) -> None:
         """Test Disco2 object initialization."""
-        disco = Disco2(app=self.app)
+        disco = Disco2(app=self.app, config=self.config)
 
         # Check that logger is attached
         self.assertIsNotNone(disco.logger)
@@ -139,7 +143,7 @@ class TestDisco2(unittest.TestCase):
     def test_journal_dispatcher_puts_item_on_queue(self) -> None:
         """Test if journal_dispatcher correctly adds an item to the queue."""
         # Setup
-        disco = Disco2(app=self.app)
+        disco = Disco2(app=self.app, config=self.config)
         dispatcher: EdJournalDispatcher = disco._journal_dispatcher
 
         self.assertEqual(dispatcher.journal_dispatch_queue.qsize(), 0)
@@ -157,7 +161,7 @@ class TestDisco2(unittest.TestCase):
 
     def test_journal_dispatcher_multiple_entries(self) -> None:
         """Test journal_dispatcher with multiple entries."""
-        disco = Disco2(app=self.app)
+        disco = Disco2(app=self.app, config=self.config)
         dispatcher: EdJournalDispatcher = disco._journal_dispatcher
 
         entries = [
@@ -295,7 +299,8 @@ class TestIntegration(unittest.TestCase):
         app.start()
 
         # Create Disco2 instance
-        disco = Disco2(app=app)
+        config = Configuration()
+        disco = Disco2(app=app, config=config)
 
         # Use journal dispatcher
         disco.journal_dispatcher("TestCmdr", {"event": "FSDJump"})

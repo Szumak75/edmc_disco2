@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 """
-database.py
 Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2025-10-19
 
@@ -10,21 +9,14 @@ Provides database infrastructure using Pony ORM for persistent storage
 of exploration data. Includes DatabaseManager for connection management
 and DbProcessor for background database operations.
 """
-from html import entities
 from inspect import currentframe
-from math import e
-from os import name
 from pathlib import Path
 import queue
 from queue import Queue
 import sys
 import threading
 import time
-
-from turtle import up
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, cast
-
-from regex import E
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, cast
 from disco2.data import StarSystem
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.raisetool import Raise

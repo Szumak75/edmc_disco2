@@ -19,33 +19,19 @@ journal event processing with comprehensive logging capabilities.
 # #[Modules]###################################################################
 
 from inspect import currentframe
-from os import path
 import queue
 import threading
 import time
-from typing import Dict, Any, Tuple, Optional
+from typing import Any, Dict, Optional, Tuple
 from queue import Queue
 
 from disco2.core import App
 from disco2.keys import EDEventNames, EDMCEventFilter, EDKeys
 
 from .jsktoolbox.attribtool import ReadOnlyClass
-from .jsktoolbox.edmctool.ed_keys import EDKeys
-from .jsktoolbox.edmctool.edsm_keys import EdsmKeys
-from .jsktoolbox.tktool.base import TkBase
-from .jsktoolbox.tktool.widgets import CreateToolTip
-from .jsktoolbox.tktool.widgets import (
-    VerticalScrolledTkFrame,
-    VerticalScrolledTtkFrame,
-)
-from .jsktoolbox.tktool.widgets import StatusBarTkFrame, StatusBarTtkFrame
 from .jsktoolbox.raisetool import Raise
 from .jsktoolbox.basetool.threads import ThBaseObject
-
-from .jsktoolbox.edmctool.logs2 import (
-    LoggingServer,
-    LoggingComponentMixin,
-)
+from .jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 
 
 # #[Classes]###################################################################
@@ -56,6 +42,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
 
     JOURNAL_QUEUE_IDENTIFIER: str = "__ed_journal_dispatcher_queue__"
     DATABASE_QUEUE_IDENTIFIER: str = "__ed_database_dispatcher_queue__"
+    THREAD: str = "__thread__"
 
 
 class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
@@ -73,20 +60,22 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
     implement custom journal event processing logic.
     """
 
-    _thread: Optional[threading.Thread] = None
-
     def __init__(self, app: App) -> None:
         """Initialize EDJournalDispatcher object.
 
         ### Arguments:
         * app: App - Application instance providing logging server and configuration.
         """
-
+        # Initialize thread control - use properties from ThBaseObject
         self._stop_event = threading.Event()
-        self._thread = None
-        self._debug = False
-        if app.debug:
-            self._debug = True
+        self._debug = app.debug
+
+        # Initialize thread storage
+        self._set_data(
+            key=_Keys.THREAD,
+            value=None,
+            set_default_type=Optional[threading.Thread],
+        )
 
         # Attach logger
         self.attach_logger(server=app.logging_server, name=self._c_name)
@@ -107,23 +96,26 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
 
     def start(self) -> None:
         """Start the background worker thread."""
-        if self._thread and self._thread.is_alive():
+        thread: Optional[threading.Thread] = self._get_data(key=_Keys.THREAD)
+        if thread and thread.is_alive():
             return
 
         self.logger.message_info = "Starting ED Journal Dispatcher"
-        self._thread = threading.Thread(
+        thread = threading.Thread(
             target=self._run, name="EdJournalDispatcherThread", daemon=False
         )
-        self._thread.start()
+        self._set_data(key=_Keys.THREAD, value=thread)
+        thread.start()
 
     def stop(self) -> None:
         """Stop the background worker thread."""
-        if self._thread and self._thread.is_alive():
+        thread: Optional[threading.Thread] = self._get_data(key=_Keys.THREAD)
+        if thread and thread.is_alive():
             self.logger.message_info = "Stopping ED Journal Dispatcher"
+            # Use property from ThBaseObject
             if self._stop_event:
                 self._stop_event.set()
-                # self.queue.put((None, None))  # Unblock queue.get()
-            self._thread.join()
+            thread.join()
             time.sleep(0.2)  # Allow thread to stop
 
     @property

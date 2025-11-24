@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 """
-core.py
 Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2025-03-22
 

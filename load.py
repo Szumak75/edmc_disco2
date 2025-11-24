@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 """
-load.py
 Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2025-03-22
 
@@ -31,18 +30,18 @@ from disco2.jsktoolbox.tktool.widgets import CreateToolTip
 
 
 # #[Plugin global variables]###################################################
-disco_settings = Configuration()
-status: Optional[tk.Label]
+disco_settings: Configuration = Configuration()
+status: Optional[tk.Label] = None
 
-app = App()
+app: App = App()
 app.debug = True
-disco = None
+disco: Optional[Disco2] = None
 
 
 # #[Functions]#################################################################
 def plugin_prefs(
     parent: nb.Notebook, cmdr: str, is_beta: bool
-) -> Optional[Union[tk.Frame, nb.Frame]]:
+) -> Union[tk.Frame, nb.Frame]:
     """Return a TK Frame for adding to the EDMarketConnector settings dialog.
 
     ### Arguments:
@@ -51,7 +50,7 @@ def plugin_prefs(
     * is_beta: bool - If the game is currently a beta version.
 
     ### Returns:
-    * Optional[Union[tk.Frame, nb.Frame]] - A TK Frame for the settings dialog.
+    Union[tk.Frame, nb.Frame] - A TK Frame for the settings dialog.
     """
     global disco_settings
     disco_settings.my_settings = tk.IntVar(
@@ -80,13 +79,22 @@ def prefs_changed(cmdr: str, is_beta: bool) -> None:
 
 
 def plugin_start3(plugin_dir: str) -> str:
-    """Load this plugin into EDMarketConnector.
+    """Load and initialize the Disco2 plugin into EDMarketConnector.
+
+    Performs complete plugin initialization including:
+    - App lifecycle manager setup with logging configuration
+    - Disco2 controller initialization with journal dispatcher
+    - Database processor initialization
+    - Background worker thread startup
+
+    This function is called by EDMC during plugin load and must complete
+    successfully for the plugin to become active.
 
     ### Arguments:
     * plugin_dir: str - The directory that your plugin is located in.
 
     ### Returns:
-    * str - The name you want to be used for your plugin internally.
+    str - The plugin name to be displayed in EDMC interface.
     """
     global disco, app, disco_settings
 
@@ -123,7 +131,16 @@ def plugin_start3(plugin_dir: str) -> str:
 
 
 def plugin_stop() -> None:
-    """Stop plugin if EDMC is closing."""
+    """Clean shutdown of Disco2 plugin when EDMC is closing.
+
+    Performs orderly shutdown of all plugin components:
+    - Stops journal dispatcher and database processor threads
+    - Flushes pending log messages
+    - Closes database connections
+    - Releases all resources
+
+    This function is called by EDMC during application shutdown.
+    """
     global disco, app
     if disco:
         disco.logger.message_info = "Stopping Disco2 plugin"
@@ -133,12 +150,20 @@ def plugin_stop() -> None:
 
 
 def plugin_app(parent: nb.Frame) -> nb.Button:
-    """Create a pair of TK widgets for the EDMarketConnector main window.
+    """Create plugin UI button for the EDMarketConnector main window.
+
+    Creates a clickable button that provides access to plugin functionality.
+    The button includes a tooltip with plugin information and is styled
+    according to the current EDMC theme.
 
     ### Arguments:
-    * parent: nb.Frame - The root EDMarketConnector window.
+    * parent: nb.Frame - The root EDMarketConnector window frame.
+
     ### Returns:
-    * ttk.Button - A widget to add to the main window.
+    nb.Button - A button widget to be added to the main window.
+
+    ### Raises:
+    * RuntimeError: If Disco2 plugin is not properly initialized.
     """
     # TODO: Firing Disco2 functionality on button click
     global disco, app
@@ -155,7 +180,16 @@ def plugin_app(parent: nb.Frame) -> nb.Button:
 
 
 def btn_clicked() -> None:
-    """Handle button click event."""
+    """Handle plugin button click event.
+
+    Called when the user clicks the plugin button in EDMC main window.
+    Currently logs the click event for debugging purposes.
+
+    Future implementation will open plugin UI or trigger plugin actions.
+
+    ### Raises:
+    * RuntimeError: If Disco2 plugin is not properly initialized.
+    """
     global disco
     if not disco:
         raise Raise.error(
@@ -188,18 +222,30 @@ def journal_entry(
     entry: Dict[str, Any],
     state: Dict[str, Any],
 ) -> Optional[str]:
-    """Get new entry in the game's journal.
+    """Process new journal event from Elite Dangerous.
+
+    Called by EDMC whenever a new event is written to the game journal.
+    Events are filtered and dispatched to background processor for
+    non-blocking handling. Unwanted events (like Music, Friends) are
+    filtered out before processing.
+
+    The journal event is queued for background processing to avoid
+    blocking the EDMC main thread. The actual processing happens in
+    EdJournalDispatcher worker thread.
 
     ### Arguments:
-    * cmdr: str - The current commander.
-    * is_beta: bool - If the game is currently a beta version.
-    * system: Optional[str] - Current system, if known.
-    * station: Optional[str] - Current station, if any.
-    * entry: Dict[str, Any] - The journal event.
-    * state: Dict[str, Any] - More info about the commander, their ship, and their cargo.
+    * cmdr: str - The current commander name.
+    * is_beta: bool - True if the game is running in beta mode.
+    * system: Optional[str] - Current star system name, if known.
+    * station: Optional[str] - Current station name, if docked.
+    * entry: Dict[str, Any] - The journal event data dictionary.
+    * state: Dict[str, Any] - Current game state including commander, ship, and cargo info.
 
     ### Returns:
-    * Optional[str] - Always returns None.
+    None - This function always returns None per EDMC plugin API.
+
+    ### Raises:
+    * RuntimeError: If Disco2 plugin is not properly initialized.
     """
     global disco
     if not disco:
