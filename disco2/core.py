@@ -27,6 +27,11 @@ from disco2.jsktoolbox.raisetool import Raise
 
 from inspect import currentframe
 from typing import Any, Dict, Optional, cast, TYPE_CHECKING
+import tkinter as tk
+from disco2.jsktoolbox.tktool import CreateToolTip
+from theme import theme
+import myNotebook as nb
+
 
 from disco2.jsktoolbox.systemtool import Path, PathChecker
 
@@ -446,3 +451,34 @@ class Disco2(LoggingComponentMixin):
                 currentframe(),
             )
         return dbp
+
+    def edmc_plugin_panel(self, parent: nb.Frame) -> tk.Frame:
+        """Get EDMC plugin panel.
+
+        ### Returns:
+        None - Placeholder for EDMC plugin panel method.
+        """
+        frame = tk.Frame(parent)
+
+        # Panel UI setup goes here
+        button = tk.Button(
+            frame,
+            text="Disco2 Plugin Panel Button",
+            command=self.__edmc_plugin_panel_action,
+        )
+        button.pack(padx=10, pady=10)
+        CreateToolTip(button, "Disco2 Plugin Panel Button")
+
+        theme.update(frame)
+        return frame
+
+    def __edmc_plugin_panel_action(self) -> None:
+        """Get EDMC plugin panel action.
+
+        ### Returns:
+        None - Placeholder for EDMC plugin panel method.
+        """
+        self.logger.message_info = "EDMC plugin panel action invoked"
+
+
+# #[EOF]#######################################################################

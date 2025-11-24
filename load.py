@@ -158,7 +158,7 @@ def plugin_stop() -> None:
         app.stop()
 
 
-def plugin_app(parent: nb.Frame) -> tk.Button:
+def plugin_app(parent: nb.Frame) -> tk.Frame:
     """Create plugin UI button for the EDMarketConnector main window.
 
     Creates a clickable button that provides access to plugin functionality.
@@ -178,33 +178,6 @@ def plugin_app(parent: nb.Frame) -> tk.Button:
     ### Raises:
     * RuntimeError: If Disco2 plugin is not properly initialized.
     """
-    # TODO: Firing Disco2 functionality on button click
-    global disco, app, app_button
-    if not disco:
-        raise Raise.error(
-            "Disco2 plugin is not initialized",
-            RuntimeError,
-            currentframe=currentframe(),
-        )
-    # Use tk.Button instead of nb.Button (ttk.Button) for theme compatibility
-    button = tk.Button(parent, text=app.plugin_name, command=btn_clicked)
-    CreateToolTip(button, f"{app.plugin_name} plugin")
-    theme.update(button)
-    app_button = button
-    return app_button
-
-
-def btn_clicked() -> None:
-    """Handle plugin button click event.
-
-    Called when the user clicks the plugin button in EDMC main window.
-    Currently logs the click event for debugging purposes.
-
-    Future implementation will open plugin UI or trigger plugin actions.
-
-    ### Raises:
-    * RuntimeError: If Disco2 plugin is not properly initialized.
-    """
     global disco
     if not disco:
         raise Raise.error(
@@ -212,21 +185,8 @@ def btn_clicked() -> None:
             RuntimeError,
             currentframe=currentframe(),
         )
-    disco.logger.message_info = "Disco2 button clicked"
-
-
-# def plugin_app(parent: tk.Frame) -> Tuple[tk.Label, tk.Label]:
-#     """
-#     Create a pair of TK widgets for the EDMarketConnector main window
-#     """
-#     global status
-#     label = tk.Label(
-#         parent, text="Status:"
-#     )  # By default widgets inherit the current theme's colors
-#     status = tk.Label(
-#         parent, text="", foreground="yellow"
-#     )  # Override theme's foreground color
-#     return label, status
+    frame: tk.Frame = disco.edmc_plugin_panel(parent)
+    return frame
 
 
 def journal_entry(
