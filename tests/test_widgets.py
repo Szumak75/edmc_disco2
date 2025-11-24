@@ -1,0 +1,209 @@
+# -*- coding: utf-8 -*-
+"""
+test_widgets.py
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: 2024-11-24
+
+Purpose: Unit tests for disco2.widgets module.
+"""
+
+import sys
+import unittest
+import tkinter as tk
+from typing import Optional
+from unittest.mock import MagicMock
+
+# Mock EDMC modules before importing disco2.widgets
+sys.modules["myNotebook"] = MagicMock()
+sys.modules["theme"] = MagicMock()
+
+from disco2.widgets import LabeledEntry
+
+
+class TestLabeledEntry(unittest.TestCase):
+    """Test suite for LabeledEntry widget."""
+
+    def setUp(self) -> None:
+        """Set up test fixtures before each test method."""
+        try:
+            self.root = tk.Tk()
+            self.root.withdraw()  # Hide the root window
+        except tk.TclError:
+            self.root = None  # type: ignore
+            # Skip tests if no display is available
+            self.skipTest("No display available for Tkinter tests")
+
+    def tearDown(self) -> None:
+        """Clean up after each test method."""
+        if self.root:
+            try:
+                self.root.destroy()
+            except tk.TclError:
+                pass
+
+    def test_initialization(self) -> None:
+        """Test LabeledEntry widget initialization."""
+        widget = LabeledEntry(self.root, label_text="Test Label", entry_width=30)
+
+        # Verify widget is created
+        self.assertIsNotNone(widget)
+        self.assertIsInstance(widget, tk.Frame)
+
+    def test_label_property(self) -> None:
+        """Test label property returns tk.Label widget."""
+        widget = LabeledEntry(self.root, label_text="Username:")
+
+        # Verify label property
+        self.assertIsNotNone(widget.label)
+        self.assertIsInstance(widget.label, tk.Label)
+        self.assertEqual(widget.label["text"], "Username:")
+
+    def test_entry_property(self) -> None:
+        """Test entry property returns tk.Entry widget."""
+        widget = LabeledEntry(self.root, label_text="Password:", entry_width=25)
+
+        # Verify entry property
+        self.assertIsNotNone(widget.entry)
+        self.assertIsInstance(widget.entry, tk.Entry)
+        self.assertEqual(widget.entry["width"], 25)
+
+    def test_get_method_empty(self) -> None:
+        """Test get() method returns empty string on empty entry."""
+        widget = LabeledEntry(self.root, label_text="Input:")
+
+        # Entry should be empty initially
+        result = widget.get()
+        self.assertEqual(result, "")
+        self.assertIsInstance(result, str)
+
+    def test_set_method(self) -> None:
+        """Test set() method sets entry text correctly."""
+        widget = LabeledEntry(self.root, label_text="Name:")
+
+        # Set text
+        test_text = "John Doe"
+        widget.set(test_text)
+
+        # Verify text is set
+        self.assertEqual(widget.get(), test_text)
+
+    def test_set_and_get_roundtrip(self) -> None:
+        """Test set() and get() methods work together correctly."""
+        widget = LabeledEntry(self.root, label_text="Email:")
+
+        # Test multiple set/get cycles
+        test_values = [
+            "user@example.com",
+            "another@test.org",
+            "",
+            "third@domain.net",
+        ]
+
+        for value in test_values:
+            widget.set(value)
+            self.assertEqual(widget.get(), value)
+
+    def test_set_overwrites_existing_text(self) -> None:
+        """Test set() overwrites existing entry text."""
+        widget = LabeledEntry(self.root, label_text="City:")
+
+        # Set initial text
+        widget.set("New York")
+        self.assertEqual(widget.get(), "New York")
+
+        # Overwrite with new text
+        widget.set("Los Angeles")
+        self.assertEqual(widget.get(), "Los Angeles")
+
+    def test_entry_width_parameter(self) -> None:
+        """Test entry_width parameter sets entry widget width."""
+        # Test default width
+        widget1 = LabeledEntry(self.root, label_text="Default:")
+        self.assertEqual(widget1.entry["width"], 20)
+
+        # Test custom width
+        widget2 = LabeledEntry(self.root, label_text="Custom:", entry_width=50)
+        self.assertEqual(widget2.entry["width"], 50)
+
+    def test_multiple_instances_independent(self) -> None:
+        """Test multiple LabeledEntry instances are independent."""
+        widget1 = LabeledEntry(self.root, label_text="Widget 1:")
+        widget2 = LabeledEntry(self.root, label_text="Widget 2:")
+
+        # Set different values
+        widget1.set("Value 1")
+        widget2.set("Value 2")
+
+        # Verify independence
+        self.assertEqual(widget1.get(), "Value 1")
+        self.assertEqual(widget2.get(), "Value 2")
+
+        # Verify labels are different
+        self.assertEqual(widget1.label["text"], "Widget 1:")
+        self.assertEqual(widget2.label["text"], "Widget 2:")
+
+    def test_bdata_storage(self) -> None:
+        """Test BData properly stores widget references."""
+        widget = LabeledEntry(self.root, label_text="Test:")
+
+        # Verify widgets are stored in BData
+        # Access via property should return same instance
+        label1 = widget.label
+        label2 = widget.label
+        self.assertIs(label1, label2)
+
+        entry1 = widget.entry
+        entry2 = widget.entry
+        self.assertIs(entry1, entry2)
+
+    def test_widget_hierarchy(self) -> None:
+        """Test widget parent-child hierarchy is correct."""
+        widget = LabeledEntry(self.root, label_text="Parent Test:")
+
+        # Verify widget is child of root
+        self.assertEqual(widget.master, self.root)
+
+        # Verify label and entry are children of widget
+        self.assertEqual(widget.label.master, widget)
+        self.assertEqual(widget.entry.master, widget)
+
+    def test_special_characters_in_text(self) -> None:
+        """Test set()/get() handles special characters correctly."""
+        widget = LabeledEntry(self.root, label_text="Special:")
+
+        # Test special characters
+        special_texts = [
+            "Hello, World!",
+            "Test@#$%^&*()",
+            "Unicode: ąćęłńóśźż",
+            "Newline\nTab\tTest",
+            'Quote\'s and "Quotes"',
+        ]
+
+        for text in special_texts:
+            widget.set(text)
+            self.assertEqual(widget.get(), text)
+
+    def test_empty_label_text(self) -> None:
+        """Test widget creation with empty label text."""
+        widget = LabeledEntry(self.root, label_text="")
+
+        self.assertIsNotNone(widget.label)
+        self.assertEqual(widget.label["text"], "")
+
+    def test_frame_kwargs_passed_through(self) -> None:
+        """Test additional kwargs are passed to tk.Frame."""
+        widget = LabeledEntry(
+            self.root, label_text="Test:", entry_width=20, relief=tk.RAISED, bd=2
+        )
+
+        # Verify Frame attributes
+        self.assertEqual(widget["relief"], tk.RAISED)
+        self.assertEqual(widget["bd"], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+# #[EOF]#######################################################################
