@@ -185,7 +185,7 @@ def plugin_app(parent: nb.Frame) -> tk.Frame:
             RuntimeError,
             currentframe=currentframe(),
         )
-    frame: tk.Frame = disco.edmc_plugin_panel(parent)
+    frame: tk.Frame = disco.edmc_plugin_app(parent)
     return frame
 
 

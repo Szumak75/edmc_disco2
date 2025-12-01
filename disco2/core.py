@@ -452,7 +452,7 @@ class Disco2(LoggingComponentMixin):
             )
         return dbp
 
-    def edmc_plugin_panel(self, parent: nb.Frame) -> tk.Frame:
+    def edmc_plugin_app(self, parent: nb.Frame) -> tk.Frame:
         """Get EDMC plugin panel.
 
         ### Returns:
@@ -464,7 +464,7 @@ class Disco2(LoggingComponentMixin):
         button = tk.Button(
             frame,
             text="Disco2 Plugin Panel Button",
-            command=self.__edmc_plugin_panel_action,
+            command=self.__edmc_plugin_app_action,
         )
         button.pack(padx=10, pady=10)
         CreateToolTip(button, "Disco2 Plugin Panel Button")
@@ -472,13 +472,13 @@ class Disco2(LoggingComponentMixin):
         theme.update(frame)
         return frame
 
-    def __edmc_plugin_panel_action(self) -> None:
-        """Get EDMC plugin panel action.
+    def __edmc_plugin_app_action(self) -> None:
+        """Get EDMC plugin app action.
 
         ### Returns:
-        None - Placeholder for EDMC plugin panel method.
+        None - Placeholder for EDMC plugin app method.
         """
-        self.logger.message_info = "EDMC plugin panel action invoked"
+        self.logger.message_info = "EDMC plugin app action invoked"
 
 
 # #[EOF]#######################################################################
