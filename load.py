@@ -18,6 +18,8 @@ from tkinter import ttk
 from typing import Dict, Optional, Union, Any
 
 from config import config
+from companion import CAPIData, SERVER_LIVE, SERVER_LEGACY, SERVER_BETA
+
 from disco2.core import App
 from disco2.core import Disco2
 from disco2.jsktoolbox.raisetool import Raise
@@ -236,6 +238,58 @@ def journal_entry(
     # Dispatch journal entry to Disco2
     disco.journal_dispatcher(cmdr, entry)
     return None
+
+
+def capi_fleetcarrier(data) -> None:
+    """Process Fleet Carrier API data.
+
+    Called by EDMC when Fleet Carrier data is available.
+    Currently a placeholder function.
+
+    ### Arguments:
+    * data: Dict[str, Any] - The Fleet Carrier API data.
+
+    ### Returns:
+    None
+    """
+    if config.get_int("capi_fleetcarrier") == 0:
+        return
+    # Placeholder for future Fleet Carrier data processing
+    print(f"FC DATA: {data}")
+
+    # Determining source galaxy for the data
+    if data.source_host == SERVER_LIVE:
+        pass
+
+    elif data.source_host == SERVER_BETA:
+        pass
+
+    elif data.source_host == SERVER_LEGACY:
+        pass
+
+
+def cmdr_data(data, is_beta) -> None:
+    """Process Commander Data API information.
+
+    Called by EDMC when Commander Data API information is available.
+    Currently a placeholder function.
+
+    ### Arguments:
+    * data: Dict[str, Any] - The Commander Data API information.
+
+    ### Returns:
+    None
+    """
+    print(f"CMDR DATA: {data}")
+
+    if data.source_host == SERVER_LIVE:
+        pass
+
+    elif data.source_host == SERVER_BETA:
+        pass
+
+    elif data.source_host == SERVER_LEGACY:
+        pass
 
 
 # #[EOF]#######################################################################
