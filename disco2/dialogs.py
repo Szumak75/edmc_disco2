@@ -1,0 +1,237 @@
+# -*- coding: utf-8 -*-
+"""
+dialogs.py
+Author : Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: 6.02.2026, 22:03:15
+
+Purpose:
+"""
+
+import time
+from disco2 import __author__, __author_email__, __plugin_name__, __version_string__
+from disco2.data import Configuration
+from disco2.database import DbProcessor
+from disco2.jsktoolbox.attribtool import ReadOnlyClass
+from disco2.jsktoolbox.basetool.data import BData
+from disco2.jsktoolbox.edmctool.logs2 import (
+    LoggerEngineConfig,
+    LoggingComponentMixin,
+    LoggingServer,
+)
+from disco2.jsktoolbox.raisetool import Raise
+
+
+from inspect import currentframe
+from typing import Any, Dict, Optional, Tuple, cast, TYPE_CHECKING
+import tkinter as tk
+from disco2.jsktoolbox.tktool import CreateToolTip, TkBase, StatusBarTkFrame
+from theme import theme
+import myNotebook as nb
+
+
+from disco2.jsktoolbox.systemtool import Path, PathChecker
+
+from disco2.widgets import LabeledEntry, TabbedForm, RotatingLabel
+
+if TYPE_CHECKING:
+    from disco2.engines import EdJournalDispatcher
+
+
+class _Keys(object, metaclass=ReadOnlyClass):
+    """Class for holding constant keys used in dialogs."""
+
+    STATUS_BAR: str = "__status_bar__"
+    TAB_FORM: str = "__tabbed_form__"
+    ROT_LABEL: str = "__rotating_label__"
+
+    # tabbed forms
+    STAR_SYSTEM_TAB: str = "__star_system_tab__"
+    LOGS_TAB: str = "__logs_tab__"
+
+
+class FormContainer(BData):
+    """Container for holding references to dialog forms and widgets."""
+
+    def __init__(self, idx_form_tuple: Tuple[int, tk.Frame]) -> None:
+        """Initialize the FormContainer.
+
+        ### Arguments:
+        * idx: int - The index of the form in the tabbed interface.
+        * form: tk.Frame - The frame widget representing the form.
+        """
+        idx, form = idx_form_tuple
+        self._set_data(key="__idx__", value=idx, set_default_type=int)
+        self._set_data(key="__form__", value=form, set_default_type=tk.Frame)
+
+    @property
+    def idx(self) -> int:
+        """Get the index of the form."""
+        data: Optional[int] = self._get_data(key="__idx__", default_value=None)
+        if data is None:
+            raise Raise.error(
+                f"FormContainer idx is None, expected int.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return data
+
+    @property
+    def form(self) -> tk.Frame:
+        """Get the form frame widget."""
+        data: Optional[tk.Frame] = self._get_data(key="__form__", default_value=None)
+        if data is None:
+            raise Raise.error(
+                f"FormContainer form is None, expected tk.Frame.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return data
+
+
+class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
+    """Main dialog for the Disco2 plugin."""
+
+    def __init__(self, master=None) -> None:
+        """Initialize the main dialog.
+
+        Creates a hidden window that can be shown later with show() method.
+
+        ### Arguments:
+        * master: Optional[tk.Widget] - Parent widget. Defaults to None.
+        """
+        super().__init__(master=master)
+
+        self._setup_ui()
+        self.withdraw()
+
+    def _setup_ui(self) -> None:
+        """Set up the user interface components."""
+        self.title(f"{__plugin_name__} v{__version_string__}")
+        self.minsize(640, 480)
+
+        screen_width: int = self.winfo_screenwidth()
+        screen_height: int = self.winfo_screenheight()
+        self.maxsize(screen_width, screen_height)
+
+        self.protocol("WM_DELETE_WINDOW", self.hide)
+
+        # Create TabbedForm for main content
+        tabbed_form = TabbedForm(self)
+        tabbed_form.pack(expand=True, fill=tk.BOTH)
+        self._set_data(
+            key=_Keys.TAB_FORM, value=tabbed_form, set_default_type=TabbedForm
+        )
+
+        # Create tabs and store references in FormContainer
+        self._set_data(
+            key=_Keys.STAR_SYSTEM_TAB,
+            value=FormContainer(self.tabbed_form.add_tab("Star System")),
+            set_default_type=FormContainer,
+        )
+
+        self._set_data(
+            key=_Keys.LOGS_TAB,
+            value=FormContainer(self.tabbed_form.add_tab("Logs")),
+            set_default_type=FormContainer,
+        )
+
+        # Create status bar
+        status_bar = StatusBarTkFrame(self)
+        status_bar.pack(side=tk.BOTTOM, fill=tk.X)
+        self._set_data(
+            key=_Keys.STATUS_BAR, value=status_bar, set_default_type=StatusBarTkFrame
+        )
+        self.status_bar.clear()
+
+    def show(self) -> None:
+        """Show the dialog window."""
+        self.deiconify()
+        self.lift()
+        self.focus_force()
+        self.logger.message_debug = (
+            f"Main dialog shown at {self.winfo_x()}x{self.winfo_y()}"
+        )
+        self.logger.message_debug = (
+            f"Main dialog size: {self.winfo_width()}x{self.winfo_height()}"
+        )
+        self.logger.message_debug = (
+            f"Screen size: {self.winfo_screenwidth()}x{self.winfo_screenheight()}"
+        )
+        self.logger.message_info = "Main dialog shown"
+
+    def hide(self) -> None:
+        """Hide the dialog window without destroying it."""
+        self.withdraw()
+        self.logger.message_info = "Main dialog hidden"
+
+    def close(self) -> None:
+        """Close the dialog window."""
+        self.logger.message_info = "Main dialog closed"
+        self.destroy()
+
+    @property
+    def status_bar(self) -> StatusBarTkFrame:
+        """Get the status bar widget."""
+        data: Optional[StatusBarTkFrame] = self._get_data(
+            key=_Keys.STATUS_BAR, default_value=None
+        )
+        if data is None:
+            raise Raise.error(
+                f"Main dialog status_bar is None, expected StatusBarTkFrame.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return data
+
+    @property
+    def tabbed_form(self) -> TabbedForm:
+        """Get the tabbed form widget."""
+        data: Optional[TabbedForm] = self._get_data(
+            key=_Keys.TAB_FORM, default_value=None
+        )
+        if data is None:
+            raise Raise.error(
+                f"Main dialog tabbed_form is None, expected TabbedForm.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return data
+    
+    # #[PROTECTED PROPERTIES]####################################################################
+
+    @property
+    def _star_system_tab(self) -> FormContainer:
+        """Get the star system tab widget."""
+        data: Optional[FormContainer] = self._get_data(
+            key=_Keys.STAR_SYSTEM_TAB, default_value=None
+        )
+        if data is None:
+            raise Raise.error(
+                f"Main dialog star_system_tab is None, expected FormContainer.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return data
+
+    @property
+    def _logs_tab(self) -> FormContainer:
+        """Get the logs tab widget."""
+        data: Optional[FormContainer] = self._get_data(
+            key=_Keys.LOGS_TAB, default_value=None
+        )
+        if data is None:
+            raise Raise.error(
+                f"Main dialog logs_tab is None, expected FormContainer.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return data
+
+
+# #[EOF]#######################################################################

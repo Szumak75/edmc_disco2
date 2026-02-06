@@ -38,19 +38,22 @@ from disco2.jsktoolbox.systemtool import Path, PathChecker
 if TYPE_CHECKING:
     from disco2.engines import EdJournalDispatcher
 
+from disco2.dialogs import Disco2MainDialog
+
 
 class _Keys(object, metaclass=ReadOnlyClass):
     """Disco2 keys class."""
 
-    EJD: str = "__ed_journal_dispatcher__"
     BACKGROUND_WORKERS: str = "__background_workers__"
+    CONF: str = "__configuration__"
+    DBP: str = "__database_processor__"
     DEBUG: str = "__debug_mode__"
+    EJD: str = "__ed_journal_dispatcher__"
     EJD_QUEUE: str = "__ed_journal_dispatcher_queue__"
     LOGGER_ENGINE_CONFIG: str = "__logger_engine_config__"
     LOG_SRV: str = "__logging_server__"
     PLUGIN_DIR: str = "__plugin_directory__"
-    DBP: str = "__database_processor__"
-    CONF: str = "__configuration__"
+    WINDOW: str = "__main_window__"
 
 
 class App(BData):
@@ -381,6 +384,18 @@ class Disco2(LoggingComponentMixin):
         # Start journal dispatcher
         self._journal_dispatcher.start()
 
+        # Create main dialog (but keep it hidden until needed)
+        self._set_data(
+            key=_Keys.WINDOW,
+            value=Disco2MainDialog(),
+            set_default_type=Disco2MainDialog,
+        )
+
+        # Attach logger to main dialog for logging from UI components
+        self._main_dialog.attach_logger(
+            server=app.logging_server, name=f"{self._c_name}.MainDialog"
+        )
+
     def stop(self) -> None:
         """Stop the Disco2 plugin.
 
@@ -389,9 +404,15 @@ class Disco2(LoggingComponentMixin):
         """
         self.logger.message_info = "Stopping Disco2 plugin"
 
+        # close main dialog if open
+        self._main_dialog.hide()
+        self._main_dialog.close()
+
+        # Stop journal dispatcher and database processor
         self._journal_dispatcher.stop()
         time.sleep(0.2)  # Allow dispatcher to stop
 
+        # Stop database processor
         self._db_processor.stop()
         time.sleep(0.2)  # Allow database processor to stop
 
@@ -415,6 +436,23 @@ class Disco2(LoggingComponentMixin):
         dispatcher.journal_dispatch_queue.put((cmdr, journal))
 
     # #[Protected properties]##################################################
+
+    @property
+    def _main_dialog(self) -> Disco2MainDialog:
+        """Get the main dialog instance.
+
+        ### Returns:
+        Disco2MainDialog - The main dialog instance.
+        """
+        dialog = self._get_data(key=_Keys.WINDOW)
+        if not dialog or not isinstance(dialog, Disco2MainDialog):
+            raise Raise.error(
+                "Main dialog not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return dialog
 
     @property
     def _journal_dispatcher(self) -> "EdJournalDispatcher":
@@ -479,6 +517,7 @@ class Disco2(LoggingComponentMixin):
         None - Placeholder for EDMC plugin app method.
         """
         self.logger.message_info = "EDMC plugin app action invoked"
+        self._main_dialog.show()
 
 
 # #[EOF]#######################################################################

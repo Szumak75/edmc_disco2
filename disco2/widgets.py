@@ -214,7 +214,7 @@ class TabbedForm(ttk.Notebook, TkBase, BData):
     """
 
     def __init__(
-        self, parent: Union[tk.Frame, tk.Tk], *args: Any, **kwargs: Any
+        self, parent: Union[tk.Frame, tk.Tk, tk.Misc], *args: Any, **kwargs: Any
     ) -> None:
         """Initialize the TabbedForm widget.
 
