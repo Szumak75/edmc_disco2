@@ -30,14 +30,14 @@ from disco2.keys import EDMCEventFilter, EDKeys
 from disco2.data import Configuration
 from disco2.jsktoolbox.tktool.widgets import CreateToolTip
 from disco2.widgets import TabbedForm
-from disco2.modules import PicConverter
+from disco2.config_panels import ScreenshotConfigPanel
 
 
 # #[Plugin global variables]###################################################
 disco_settings: Configuration = Configuration()
 status: Optional[tk.Label] = None
 app_button: Optional[tk.Button] = None
-pic_converter: Optional[PicConverter] = None
+screenshot_config_panel: Optional[ScreenshotConfigPanel] = None
 
 app: App = App()
 app.debug = True
@@ -58,20 +58,7 @@ def plugin_prefs(
     ### Returns:
     Union[tk.Frame, nb.Frame] - A TK Frame for the settings dialog.
     """
-    global disco_settings, pic_converter
-    disco_settings.my_settings = tk.IntVar(
-        value=config.get_int("MyPluginSetting")
-    )  # Retrieve saved value from config
-
-    # Initialize PicConverter if not exists
-    if pic_converter is None and app:
-        pic_converter = PicConverter(app)
-        # Load saved configuration
-        pic_converter.src_dir = config.get_str("disco2.screenshot.src_dir") or ""
-        pic_converter.dst_dir = config.get_str("disco2.screenshot.dst_dir") or ""
-        pic_converter.move = config.get_bool("disco2.screenshot.move") or False
-        pic_converter.convert = config.get_bool("disco2.screenshot.convert") or False
-        pic_converter.type = config.get_str("disco2.screenshot.type") or "jpg"
+    global disco_settings, screenshot_config_panel
 
     frame = nb.Frame(parent)
 
@@ -83,10 +70,11 @@ def plugin_prefs(
     tabbed_frame = TabbedForm(frame)
     tabbed_frame.grid(row=0, column=0, sticky=tk.NSEW)
 
-    # Tab 2: Screenshot Converter
-    if pic_converter:
-        config_panel = pic_converter.create_config_panel(tabbed_frame)
-        idx2, frame2 = tabbed_frame.add_tab("Screenshot Converter", frame=config_panel)
+    # Tab: Screenshot Converter (standalone config panel)
+    screenshot_config_panel = ScreenshotConfigPanel(tabbed_frame)
+    idx, _ = tabbed_frame.add_tab(
+        "Screenshot Converter", frame=screenshot_config_panel.frame
+    )
 
     theme.update(frame)
 
@@ -104,17 +92,11 @@ def prefs_changed(cmdr: str, is_beta: bool) -> None:
     * cmdr: str - The current commander.
     * is_beta: bool - If the game is currently a beta version.
     """
-    global disco_settings, app_button, disco, pic_converter
+    global disco_settings, app_button, disco, screenshot_config_panel
 
-    # Save PicConverter configuration
-    if pic_converter:
-        pic_converter.save_config()
-        # Persist to EDMC config
-        config.set("disco2.screenshot.src_dir", pic_converter.src_dir)
-        config.set("disco2.screenshot.dst_dir", pic_converter.dst_dir)
-        config.set("disco2.screenshot.move", pic_converter.move)
-        config.set("disco2.screenshot.convert", pic_converter.convert)
-        config.set("disco2.screenshot.type", pic_converter.type)
+    # Save Screenshot Converter configuration
+    if screenshot_config_panel:
+        screenshot_config_panel.save()
 
     # Refresh theme for main window button when theme changes
     if app_button:
@@ -164,7 +146,12 @@ def plugin_start3(plugin_dir: str) -> str:
     app.commit()  # Commit app initialization
     app.start()  # Start application services
 
-    # Note: Disco2 instance will be created in plugin_app() with proper parent reference
+    # Initialize Disco2 early (without master - master will be set in plugin_app)
+    # This ensures all background threads (EdJournalDispatcher, DbProcessor, ScreenshotProcessor)
+    # are running from plugin start, not just when user clicks the button
+    if disco is None:
+        disco = Disco2(app, disco_settings, master=None)
+        disco.logger.message_info = "Disco2 initialized (background threads started)"
 
     return app.plugin_name
 
@@ -210,10 +197,17 @@ def plugin_app(parent: nb.Frame) -> tk.Frame:
     """
     global disco, disco_settings
 
-    # Initialize Disco2 with parent window reference
-    if not disco:
-        disco = Disco2(app, disco_settings, master=parent.winfo_toplevel())
-        disco.logger.message_info = "Disco2 initialized with main window reference"
+    # Store master reference for lazy dialog initialization
+    # Disco2 is already initialized in plugin_start3(), here we just store the master
+    if disco:
+        disco.set_master_widget(parent.winfo_toplevel())
+        disco.logger.message_debug = "Master window reference stored"
+    else:
+        raise Raise.error(
+            "Disco2 plugin is not initialized",
+            RuntimeError,
+            currentframe=currentframe(),
+        )
 
     frame: tk.Frame = disco.edmc_plugin_app(parent)
     return frame

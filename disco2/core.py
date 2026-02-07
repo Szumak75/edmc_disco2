@@ -200,7 +200,7 @@ class App(BData):
         LoggingServer - The logging server instance.
         """
         log_srv = self._get_data(key=_Keys.LOG_SRV)
-        if not log_srv or not isinstance(log_srv, LoggingServer):
+        if log_srv is None:
             raise Raise.error(
                 "Logging server not properly initialized",
                 RuntimeError,
@@ -219,7 +219,7 @@ class App(BData):
         lec: Optional[LoggerEngineConfig] = self._get_data(
             key=_Keys.LOGGER_ENGINE_CONFIG
         )
-        if not lec or not isinstance(lec, LoggerEngineConfig):
+        if lec is None:
             raise Raise.error(
                 "Logger engine config not properly initialized",
                 RuntimeError,
@@ -304,7 +304,7 @@ class App(BData):
         str - The plugin directory path.
         """
         dir: Optional[str] = self._get_data(key=_Keys.PLUGIN_DIR)
-        if not dir or not isinstance(dir, str):
+        if dir is None:
             raise Raise.error(
                 "Plugin directory not properly initialized",
                 RuntimeError,
@@ -364,7 +364,7 @@ class Disco2(LoggingComponentMixin):
 
         # Store app reference for lazy dialog initialization
         self._set_data(
-            key="__app__",
+            key=_Keys.APP,
             value=app,
             set_default_type=App,
         )
@@ -462,6 +462,21 @@ class Disco2(LoggingComponentMixin):
         dispatcher: EdJournalDispatcher = self._journal_dispatcher
         dispatcher.journal_dispatch_queue.put((cmdr, journal))
 
+    def set_master_widget(self, master: tk.Misc) -> None:
+        """Store master widget reference for dialog creation.
+
+        This method should be called from plugin_app() to provide the parent
+        widget reference needed for lazy dialog initialization.
+
+        ### Arguments:
+        * master: tk.Misc - Parent widget (typically EDMC main window).
+        """
+        self._set_data(
+            key=_Keys.MASTER,
+            value=master,
+            set_default_type=tk.Misc,
+        )
+
     # #[Protected properties]##################################################
 
     @property
@@ -478,10 +493,16 @@ class Disco2(LoggingComponentMixin):
         # Lazy initialization - create dialog on first access
         if dialog is None:
             master = self._get_data(key=_Keys.MASTER, default_value=None)
-            dialog = Disco2MainDialog(master=master)
+            app: Optional[App] = self._get_data(key=_Keys.APP, default_value=None)
+            screenshot_processor = self._screenshot_processor
+
+            dialog = Disco2MainDialog(
+                master=master,
+                app=app,
+                screenshot_processor=screenshot_processor,
+            )
 
             # Attach logger to main dialog
-            app: Optional[App] = self._get_data(key=_Keys.APP, default_value=None)
             if app and hasattr(app, "logging_server"):
                 dialog.attach_logger(
                     server=app.logging_server, name=f"{self._c_name}.MainDialog"
@@ -493,13 +514,6 @@ class Disco2(LoggingComponentMixin):
                 set_default_type=Disco2MainDialog,
             )
 
-        if not isinstance(dialog, Disco2MainDialog):
-            raise Raise.error(
-                "Main dialog not properly initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
         return dialog
 
     @property
@@ -512,7 +526,7 @@ class Disco2(LoggingComponentMixin):
         from disco2.engines import EdJournalDispatcher
 
         dispatcher: Optional[EdJournalDispatcher] = self._get_data(_Keys.EJD)
-        if not isinstance(dispatcher, EdJournalDispatcher):
+        if dispatcher is None:
             raise Raise.error(
                 "Journal dispatcher not properly initialized",
                 RuntimeError,
@@ -529,7 +543,7 @@ class Disco2(LoggingComponentMixin):
         DbProcessor - The database processor instance.
         """
         dbp: Optional[DbProcessor] = self._get_data(_Keys.DBP)
-        if not isinstance(dbp, DbProcessor):
+        if dbp is None:
             raise Raise.error(
                 "Database processor not properly initialized",
                 RuntimeError,
@@ -546,7 +560,7 @@ class Disco2(LoggingComponentMixin):
         ScreenshotProcessor - The screenshot processor instance.
         """
         ssp: Optional[ScreenshotProcessor] = self._get_data(_Keys.SSP)
-        if not isinstance(ssp, ScreenshotProcessor):
+        if ssp is None:
             raise Raise.error(
                 "Screenshot processor not properly initialized",
                 RuntimeError,

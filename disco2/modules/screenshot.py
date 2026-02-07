@@ -199,30 +199,82 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
             value=value,
         )
 
+    @property
+    def dialog_queue(self) -> Queue:
+        """Get the dialog communication queue.
+
+        This queue is used for sending messages from ScreenshotProcessor
+        to PicConverter (loose coupling).
+
+        ### Returns:
+        Queue - The dialog communication queue.
+        """
+        queue = self._get_data(key=_Keys.DIALOG_QUEUE, default_value=None)
+        if not isinstance(queue, Queue):
+            raise Raise.error(
+                f"Dialog queue not properly initialized: {type(queue)}",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return queue
+
 
 class PicConverter(LoggingComponentMixin):
-    """Processor for converting screenshots to PNG format.
+    """Runtime processor for converting screenshots.
 
-    Handles configuration and conversion of Elite Dangerous screenshots
-    from BMP to various formats (JPG, PNG, TIFF).
+    Handles configuration loading and screenshot conversion. This class is
+    intended to be used as a component of Disco2MainDialog, not standalone.
+
+    Configuration is loaded from EDMC config API. The actual conversion
+    processing will be done in a separate worker thread (Phase 4).
+
+    Communication with ScreenshotProcessor happens via Queue for loose coupling.
     """
 
-    def __init__(self, app: "App") -> None:
+    def __init__(self, app: "App", dialog_queue: Queue) -> None:
         """Initialize the PicConverter.
 
         ### Arguments:
-        * app: App - Reference to the main App object for accessing
-          configuration, logging, and other components.
+        * app: App - Reference to the main App object for logging.
+        * dialog_queue: Queue - Communication queue from ScreenshotProcessor.
         """
         # Attach logger
         self.attach_logger(server=app.logging_server, name=self._c_name)
 
-        # Initialize configuration with defaults
+        # Store dialog queue for communication (loose coupling - no direct ScreenshotProcessor dependency)
+        self._set_data(
+            key=_Keys.DIALOG_QUEUE,
+            value=dialog_queue,
+            set_default_type=Queue,
+        )
+
+        # Initialize configuration with defaults (will be loaded via load_config)
         self._set_data(key=_Keys.SRC_DIR, value="", set_default_type=str)
         self._set_data(key=_Keys.DST_DIR, value="", set_default_type=str)
         self._set_data(key=_Keys.MOVE, value=False, set_default_type=bool)
         self._set_data(key=_Keys.CONVERT, value=False, set_default_type=bool)
         self._set_data(key=_Keys.TYPE, value="jpg", set_default_type=str)
+
+        self.logger.message_info = "PicConverter initialized"
+
+    def load_config(self) -> None:
+        """Load configuration from EDMC config API.
+
+        Should be called after __init__ to populate settings from saved config.
+        """
+        from config import config
+
+        self.src_dir = config.get_str("disco2.screenshot.src_dir") or ""
+        self.dst_dir = config.get_str("disco2.screenshot.dst_dir") or ""
+        self.move = config.get_bool("disco2.screenshot.move", default=False)
+        self.convert = config.get_bool("disco2.screenshot.convert", default=False)
+        self.type = config.get_str("disco2.screenshot.type") or "jpg"
+
+        self.logger.message_debug = (
+            f"Config loaded: src={self.src_dir}, dst={self.dst_dir}, "
+            f"move={self.move}, convert={self.convert}, type={self.type}"
+        )
 
     @property
     def src_dir(self) -> str:
@@ -320,168 +372,6 @@ class PicConverter(LoggingComponentMixin):
                 currentframe(),
             )
         self._set_data(key=_Keys.TYPE, value=value)
-
-    def create_config_panel(self, parent: ttk.Notebook) -> nb.Frame:
-        """Create configuration panel for plugin preferences.
-
-        ### Arguments:
-        * parent: ttk.Notebook - Parent notebook widget (TabbedForm or nb.Notebook).
-
-        ### Returns:
-        nb.Frame - Configured panel with all settings widgets (ttk.Frame subclass).
-        """
-        frame = nb.Frame(parent)
-
-        # Configure grid weights
-        frame.columnconfigure(1, weight=1)
-
-        # Source directory
-        row = 0
-        nb.Label(frame, text="Source Directory:").grid(
-            row=row, column=0, sticky=tk.W, padx=5, pady=5
-        )
-
-        src_entry = tk.Entry(frame)
-        src_entry.insert(0, self.src_dir)
-        src_entry.grid(row=row, column=1, sticky=tk.EW, padx=5, pady=5)
-
-        src_button = tk.Button(
-            frame,
-            text="Browse...",
-            command=lambda: self._browse_directory(
-                src_entry, "Select Source Directory"
-            ),
-        )
-        src_button.grid(row=row, column=2, padx=5, pady=5)
-
-        # Destination directory
-        row += 1
-        nb.Label(frame, text="Destination Directory:").grid(
-            row=row, column=0, sticky=tk.W, padx=5, pady=5
-        )
-
-        dst_entry = tk.Entry(frame)
-        dst_entry.insert(0, self.dst_dir)
-        dst_entry.grid(row=row, column=1, sticky=tk.EW, padx=5, pady=5)
-
-        dst_button = tk.Button(
-            frame,
-            text="Browse...",
-            command=lambda: self._browse_directory(
-                dst_entry, "Select Destination Directory"
-            ),
-        )
-        dst_button.grid(row=row, column=2, padx=5, pady=5)
-
-        # Move checkbox
-        row += 1
-        move_var = tk.BooleanVar(value=self.move)
-        move_check = nb.Checkbutton(
-            frame,
-            text="Move files (instead of copy)",
-            variable=move_var,
-            command=lambda: setattr(self, "move", move_var.get()),
-        )
-        move_check.grid(row=row, column=0, columnspan=3, sticky=tk.W, padx=5, pady=5)
-
-        # Convert checkbox
-        row += 1
-        convert_var = tk.BooleanVar(value=self.convert)
-        convert_check = nb.Checkbutton(
-            frame,
-            text="Enable screenshot conversion",
-            variable=convert_var,
-            command=lambda: setattr(self, "convert", convert_var.get()),
-        )
-        convert_check.grid(row=row, column=0, columnspan=3, sticky=tk.W, padx=5, pady=5)
-
-        # Conversion type (radio buttons)
-        row += 1
-        nb.Label(frame, text="Conversion Type:").grid(
-            row=row, column=0, sticky=tk.W, padx=5, pady=5
-        )
-
-        # Type radio buttons frame (ttk.Frame for nested frame inside nb.Frame)
-        type_frame = ttk.Frame(frame)
-        type_frame.grid(row=row, column=1, columnspan=2, sticky=tk.W, padx=5, pady=5)
-
-        type_var = tk.StringVar(value=self.type)
-
-        available_types = ["jpg", "png", "tiff"]
-        for idx, file_type in enumerate(available_types):
-            radio = nb.Radiobutton(
-                type_frame,
-                text=file_type.upper(),
-                variable=type_var,
-                value=file_type,
-                command=lambda: setattr(self, "type", type_var.get()),
-            )
-            radio.pack(side=tk.LEFT, padx=10)
-
-        # Store references for saving
-        self._set_data(key="__src_entry__", value=src_entry, set_default_type=tk.Entry)
-        self._set_data(key="__dst_entry__", value=dst_entry, set_default_type=tk.Entry)
-        self._set_data(
-            key="__move_var__", value=move_var, set_default_type=tk.BooleanVar
-        )
-        self._set_data(
-            key="__convert_var__", value=convert_var, set_default_type=tk.BooleanVar
-        )
-        self._set_data(
-            key="__type_var__", value=type_var, set_default_type=tk.StringVar
-        )
-
-        # Apply theme
-        theme.update(frame)
-
-        return frame
-
-    def _browse_directory(self, entry: tk.Entry, title: str) -> None:
-        """Open directory selection dialog.
-
-        ### Arguments:
-        * entry: tk.Entry - Entry widget to update with selected path.
-        * title: str - Dialog title.
-        """
-        initial_dir = entry.get() or "/"
-        directory = filedialog.askdirectory(title=title, initialdir=initial_dir)
-
-        if directory:
-            entry.delete(0, tk.END)
-            entry.insert(0, directory)
-            # Update internal state
-            if "Source" in title:
-                self.src_dir = directory
-            else:
-                self.dst_dir = directory
-
-    def save_config(self) -> None:
-        """Save configuration from UI widgets to internal state.
-
-        Should be called when preferences dialog is closed.
-        """
-        # Get widgets
-        src_entry: Optional[tk.Entry] = self._get_data(key="__src_entry__")
-        dst_entry: Optional[tk.Entry] = self._get_data(key="__dst_entry__")
-        move_var: Optional[tk.BooleanVar] = self._get_data(key="__move_var__")
-        convert_var: Optional[tk.BooleanVar] = self._get_data(key="__convert_var__")
-        type_var: Optional[tk.StringVar] = self._get_data(key="__type_var__")
-
-        if src_entry:
-            self.src_dir = src_entry.get()
-        if dst_entry:
-            self.dst_dir = dst_entry.get()
-        if move_var:
-            self.move = move_var.get()
-        if convert_var:
-            self.convert = convert_var.get()
-        if type_var:
-            self.type = type_var.get()
-
-        self.logger.message_info = (
-            f"Config saved: src={self.src_dir}, dst={self.dst_dir}, "
-            f"move={self.move}, convert={self.convert}, type={self.type}"
-        )
 
 
 # #[EOF]#######################################################################

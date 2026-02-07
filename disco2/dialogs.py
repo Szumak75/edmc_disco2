@@ -40,6 +40,8 @@ from disco2.widgets import LabeledEntry, TabbedForm, RotatingLabel
 
 if TYPE_CHECKING:
     from disco2.engines import EdJournalDispatcher
+    from disco2.modules import ScreenshotProcessor
+    from disco2.core import App
 
 
 class _Keys(object, metaclass=ReadOnlyClass):
@@ -49,10 +51,16 @@ class _Keys(object, metaclass=ReadOnlyClass):
     STATUS_BAR: str = "__status_bar__"
     TAB_FORM: str = "__tabbed_form__"
     ROT_LABEL: str = "__rotating_label__"
+    PIC_CONVERTER: str = "__pic_converter__"
 
     # tabbed forms
     STAR_SYSTEM_TAB: str = "__star_system_tab__"
     TEST_TAB: str = "__test_tab__"
+    SCREENSHOT_TAB: str = "__screenshot_tab__"
+
+    # FormContainer keys
+    IDX: str = "__idx__"
+    FORM: str = "__form__"
 
 
 class FormContainer(BData):
@@ -66,15 +74,15 @@ class FormContainer(BData):
         * form: Union[tk.Frame, ttk.Frame] - The frame widget representing the form.
         """
         idx, form = idx_form_tuple
-        self._set_data(key="__idx__", value=idx, set_default_type=int)
+        self._set_data(key=_Keys.IDX, value=idx, set_default_type=int)
         self._set_data(
-            key="__form__", value=form, set_default_type=Union[tk.Frame, ttk.Frame]
+            key=_Keys.FORM, value=form, set_default_type=Union[tk.Frame, ttk.Frame]
         )
 
     @property
     def idx(self) -> int:
         """Get the index of the form."""
-        data: Optional[int] = self._get_data(key="__idx__", default_value=None)
+        data: Optional[int] = self._get_data(key=_Keys.IDX, default_value=None)
         if data is None:
             raise Raise.error(
                 f"FormContainer idx is None, expected int.",
@@ -88,7 +96,7 @@ class FormContainer(BData):
     def form(self) -> Union[tk.Frame, ttk.Frame]:
         """Get the form frame widget."""
         data: Optional[Union[tk.Frame, ttk.Frame]] = self._get_data(
-            key="__form__", default_value=None
+            key=_Keys.FORM, default_value=None
         )
         if data is None:
             raise Raise.error(
@@ -103,15 +111,38 @@ class FormContainer(BData):
 class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
     """Main dialog for the Disco2 plugin."""
 
-    def __init__(self, master: Optional[tk.Widget] = None) -> None:
+    def __init__(
+        self,
+        master: Optional[tk.Widget] = None,
+        app: Optional["App"] = None,
+        screenshot_processor: Optional["ScreenshotProcessor"] = None,
+    ) -> None:
         """Initialize the main dialog.
 
         Creates a hidden window that can be shown later with show() method.
 
         ### Arguments:
         * master: Optional[tk.Widget] - Parent widget. Defaults to None.
+        * app: Optional[App] - Application instance for logging. Defaults to None.
+        * screenshot_processor: Optional[ScreenshotProcessor] - Screenshot processor (for accessing dialog_queue). Defaults to None.
         """
         super().__init__(master=master)
+
+        # Store app reference
+        self._set_data(key="__app__", value=app, set_default_type=object)
+
+        # Create PicConverter if we have required dependencies
+        if app and screenshot_processor:
+            from disco2.modules import PicConverter
+
+            # Get dialog_queue from processor (loose coupling via property)
+            pic_converter = PicConverter(app, screenshot_processor.dialog_queue)
+            pic_converter.load_config()  # Load from EDMC config
+            self._set_data(
+                key=_Keys.PIC_CONVERTER,
+                value=pic_converter,
+                set_default_type=PicConverter,
+            )
 
         self._setup_ui()
         self.withdraw()
@@ -145,6 +176,33 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
             value=FormContainer(self.tabbed_form.add_tab("Test")),
             set_default_type=FormContainer,
         )
+
+        # Create Screenshot Converter tab if PicConverter is available
+        pic_converter = self._get_data(key=_Keys.PIC_CONVERTER, default_value=None)
+        if pic_converter:
+            screenshot_frame = tk.Frame(self.tabbed_form)
+            # Create simple status label (runtime UI placeholder)
+            tk.Label(
+                screenshot_frame,
+                text="Screenshot Converter\n\nStatus: Running\n\n"
+                f"Source: {pic_converter.src_dir}\n"
+                f"Destination: {pic_converter.dst_dir}\n"
+                f"Convert: {pic_converter.convert}\n"
+                f"Type: {pic_converter.type}\n"
+                f"Move: {pic_converter.move}",
+                justify=tk.LEFT,
+                anchor=tk.NW,
+            ).pack(padx=10, pady=10)
+
+            self._set_data(
+                key=_Keys.SCREENSHOT_TAB,
+                value=FormContainer(
+                    self.tabbed_form.add_tab(
+                        "Screenshot Converter", frame=screenshot_frame
+                    )
+                ),
+                set_default_type=FormContainer,
+            )
 
         # Create status bar
         status_bar = StatusBarTkFrame(self)

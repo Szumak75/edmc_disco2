@@ -2485,7 +2485,7 @@ class DbProcessor(ThBaseObject, LoggingComponentMixin):
         Queue - The database operation queue.
         """
         queue: Optional[Queue] = self._get_data(key=_Keys.DB_QUEUE)
-        if not queue or not isinstance(queue, Queue):
+        if queue is None:
             raise Raise.error(
                 "Database dispatch queue not properly initialized",
                 RuntimeError,

@@ -32,7 +32,6 @@ class _Keys(object, metaclass=ReadOnlyClass):
     BODY_NAME: str = "__body_name__"
 
     CONF_EXAMPLE_SETTINGS: str = "__conf_example_settings__"
-    CONF_MY_SETTINGS: str = "__conf_my_settings__"
 
 
 class Configuration(BData):
@@ -45,37 +44,6 @@ class Configuration(BData):
         self._set_data(
             key=_Keys.CONF_EXAMPLE_SETTINGS, value=False, set_default_type=bool
         )
-        # IntVar will be initialized lazily when first accessed
-        self._set_data(
-            key=_Keys.CONF_MY_SETTINGS, value=None, set_default_type=Optional[tk.IntVar]
-        )
-
-    @property
-    def my_settings(self) -> tk.IntVar:
-        """Get the my_settings IntVar.
-
-        Lazily initializes the IntVar if it doesn't exist yet.
-        """
-        data: Optional[tk.IntVar] = self._get_data(
-            key=_Keys.CONF_MY_SETTINGS, default_value=None
-        )
-        if data is None:
-            # Lazy initialization - create IntVar when first accessed
-            data = tk.IntVar()
-            self._set_data(key=_Keys.CONF_MY_SETTINGS, value=data)
-        return data
-
-    @my_settings.setter
-    def my_settings(self, value: tk.IntVar) -> None:
-        """Set the my_settings IntVar."""
-        if not isinstance(value, tk.IntVar):
-            raise Raise.error(
-                f"Configuration.my_settings expected tk.IntVar, got {type(value)}.",
-                TypeError,
-                self._c_name,
-                currentframe=currentframe(),
-            )
-        self._set_data(key=_Keys.CONF_MY_SETTINGS, value=value)
 
     @property
     def example_setting(self) -> bool:

@@ -134,7 +134,7 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
         Queue - The journal event queue.
         """
         queue: Optional[Queue] = self._get_data(key=_Keys.JOURNAL_QUEUE_IDENTIFIER)
-        if not queue or not isinstance(queue, Queue):
+        if queue is None:
             raise Raise.error(
                 "Journal dispatcher queue not properly initialized",
                 RuntimeError,
@@ -151,7 +151,7 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
         Queue - The database operation queue.
         """
         queue: Optional[Queue] = self._get_data(key=_Keys.DATABASE_QUEUE_IDENTIFIER)
-        if not queue or not isinstance(queue, Queue):
+        if queue is None:
             raise Raise.error(
                 "Database dispatcher queue not properly initialized",
                 RuntimeError,
@@ -167,10 +167,8 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
         ### Returns:
         Queue - The screenshot operation queue.
         """
-        queue: Optional[Queue] = self._get_data(
-            key=_Keys.SCREENSHOT_QUEUE_IDENTIFIER
-        )
-        if not queue or not isinstance(queue, Queue):
+        queue: Optional[Queue] = self._get_data(key=_Keys.SCREENSHOT_QUEUE_IDENTIFIER)
+        if queue is None:
             raise Raise.error(
                 "Screenshot dispatcher queue not properly initialized",
                 RuntimeError,

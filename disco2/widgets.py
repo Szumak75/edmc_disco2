@@ -286,14 +286,14 @@ class TabbedForm(ttk.Notebook, TkBase, BData):
 
         tabs = self._get_data(key=_Keys.TABS)
         metadata_list = self._get_data(key=_Keys.METADATA)
-        if tabs is None or not isinstance(tabs, List):
+        if tabs is None:
             raise Raise.error(
                 f"TabbedForm internal tabs storage is None, expected List.",
                 RuntimeError,
                 self._c_name,
                 currentframe=currentframe(),
             )
-        if metadata_list is None or not isinstance(metadata_list, List):
+        if metadata_list is None:
             raise Raise.error(
                 f"TabbedForm internal metadata storage is None, expected List.",
                 RuntimeError,
@@ -316,7 +316,7 @@ class TabbedForm(ttk.Notebook, TkBase, BData):
         tk.Frame - The content frame of the specified tab.
         """
         tabs = self._get_data(key=_Keys.TABS)
-        if tabs is None or not isinstance(tabs, List):
+        if tabs is None:
             raise Raise.error(
                 f"TabbedForm internal tabs storage is None, expected List.",
                 RuntimeError,
@@ -339,7 +339,7 @@ class TabbedForm(ttk.Notebook, TkBase, BData):
         int - The number of tabs.
         """
         tabs = self._get_data(key=_Keys.TABS)
-        if tabs is None or not isinstance(tabs, List):
+        if tabs is None:
             raise Raise.error(
                 f"TabbedForm internal tabs storage is None, expected List.",
                 RuntimeError,
@@ -489,14 +489,14 @@ class TabbedForm(ttk.Notebook, TkBase, BData):
         """
         tabs = self._get_data(key=_Keys.TABS)
         metadata_list = self._get_data(key=_Keys.METADATA)
-        if tabs is None or not isinstance(tabs, List):
+        if tabs is None:
             raise Raise.error(
                 f"TabbedForm internal tabs storage is None, expected List.",
                 RuntimeError,
                 self._c_name,
                 currentframe=currentframe(),
             )
-        if metadata_list is None or not isinstance(metadata_list, List):
+        if metadata_list is None:
             raise Raise.error(
                 f"TabbedForm internal metadata storage is None, expected List.",
                 RuntimeError,
@@ -525,7 +525,7 @@ class TabbedForm(ttk.Notebook, TkBase, BData):
         * callback: Callable[[int], None] - Function called with tab index when tab changes.
         """
         callbacks = self._get_data(key=_Keys.CALLBACKS)
-        if callbacks is None or not isinstance(callbacks, List):
+        if callbacks is None:
             raise Raise.error(
                 f"TabbedForm internal callbacks storage is None, expected List.",
                 RuntimeError,
@@ -541,7 +541,7 @@ class TabbedForm(ttk.Notebook, TkBase, BData):
         * event: Any - The Tkinter event object.
         """
         callbacks = self._get_data(key=_Keys.CALLBACKS)
-        if callbacks is None or not isinstance(callbacks, List):
+        if callbacks is None:
             return
 
         current_index = self.get_selected_tab_index()
@@ -566,7 +566,7 @@ class TabbedForm(ttk.Notebook, TkBase, BData):
         * IndexError: If index is out of range.
         """
         metadata_list = self._get_data(key=_Keys.METADATA)
-        if metadata_list is None or not isinstance(metadata_list, List):
+        if metadata_list is None:
             raise Raise.error(
                 f"TabbedForm internal metadata storage is None, expected List.",
                 RuntimeError,
@@ -741,7 +741,7 @@ class RotatingLabel(tk.Frame, TkBase, BData):
         history = self._get_data(key=_Keys.HISTORY)
         label = self._get_data(key=_Keys.DISPLAY_LABEL)
 
-        if history is None or not isinstance(history, List):
+        if history is None:
             raise Raise.error(
                 f"RotatingLabel internal history storage is None, expected List.",
                 RuntimeError,
@@ -749,7 +749,7 @@ class RotatingLabel(tk.Frame, TkBase, BData):
                 currentframe=currentframe(),
             )
 
-        if label is None or not isinstance(label, tk.Label):
+        if label is None:
             raise Raise.error(
                 f"RotatingLabel internal label storage is None, expected tk.Label.",
                 RuntimeError,
@@ -767,14 +767,14 @@ class RotatingLabel(tk.Frame, TkBase, BData):
         capacity = self._get_data(key=_Keys.CAPACITY)
         direction = self._get_data(key=_Keys.DIRECTION)
 
-        if history is None or not isinstance(history, List):
+        if history is None:
             raise Raise.error(
                 f"RotatingLabel internal history storage is None, expected List.",
                 RuntimeError,
                 self._c_name,
                 currentframe=currentframe(),
             )
-        if capacity is None or not isinstance(capacity, int):
+        if capacity is None:
             raise Raise.error(
                 f"RotatingLabel internal capacity storage is None, expected int.",
                 RuntimeError,
@@ -880,7 +880,7 @@ class RotatingLabel(tk.Frame, TkBase, BData):
         capacity = self._get_data(key=_Keys.CAPACITY)
         direction = self._get_data(key=_Keys.DIRECTION)
 
-        if history is None or not isinstance(history, List):
+        if history is None:
             raise Raise.error(
                 f"RotatingLabel internal history storage is None, expected List.",
                 RuntimeError,
@@ -910,7 +910,7 @@ class RotatingLabel(tk.Frame, TkBase, BData):
         """
         history = self._get_data(key=_Keys.HISTORY)
 
-        if history is None or not isinstance(history, List):
+        if history is None:
             raise Raise.error(
                 f"RotatingLabel internal history storage is None, expected List.",
                 RuntimeError,
@@ -924,7 +924,7 @@ class RotatingLabel(tk.Frame, TkBase, BData):
         """Clear all history and update display."""
         history = self._get_data(key=_Keys.HISTORY)
 
-        if history is None or not isinstance(history, List):
+        if history is None:
             raise Raise.error(
                 f"RotatingLabel internal history storage is None, expected List.",
                 RuntimeError,
@@ -943,7 +943,7 @@ class RotatingLabel(tk.Frame, TkBase, BData):
         """
         label = self._get_data(key=_Keys.DISPLAY_LABEL)
 
-        if label is None or not isinstance(label, tk.Label):
+        if label is None:
             raise Raise.error(
                 f"RotatingLabel internal label storage is None, expected tk.Label.",
                 RuntimeError,
