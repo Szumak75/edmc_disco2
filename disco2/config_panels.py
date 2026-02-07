@@ -13,7 +13,7 @@ components. All settings are persisted via EDMC config API (config.get_*/set).
 import tkinter as tk
 from inspect import currentframe
 from tkinter import ttk, filedialog
-from typing import Optional
+from typing import List, Optional
 
 from config import config
 import myNotebook as nb
@@ -70,7 +70,7 @@ class ScreenshotConfigPanel(BData):
         # Store parent and create frame
         self._set_data(key=_Keys.PARENT, value=parent, set_default_type=ttk.Notebook)
 
-        frame = nb.Frame(parent)
+        frame: nb.Frame = nb.Frame(parent)
         self._set_data(key=_Keys.FRAME, value=frame, set_default_type=nb.Frame)
 
         self._create_ui()
@@ -86,7 +86,7 @@ class ScreenshotConfigPanel(BData):
         ### Raises:
         * RuntimeError: Frame not properly initialized.
         """
-        obj = self._get_data(key=_Keys.FRAME)
+        obj: Optional[nb.Frame] = self._get_data(key=_Keys.FRAME)
         if obj is None:
             raise Raise.error(
                 "Frame not properly initialized",
@@ -98,22 +98,22 @@ class ScreenshotConfigPanel(BData):
 
     def _create_ui(self) -> None:
         """Create the configuration UI."""
-        frame = self.frame
+        frame: nb.Frame = self.frame
 
         # Configure grid weights
         frame.columnconfigure(1, weight=1)
 
         # Source directory
-        row = 0
+        row: int = 0
         nb.Label(frame, text="Source Directory:").grid(
             row=row, column=0, sticky=tk.W, padx=5, pady=5
         )
 
-        src_entry = tk.Entry(frame)
+        src_entry: tk.Entry = tk.Entry(frame)
         src_entry.grid(row=row, column=1, sticky=tk.EW, padx=5, pady=5)
         self._set_data(key=_Keys.SRC_ENTRY, value=src_entry, set_default_type=tk.Entry)
 
-        src_button = tk.Button(
+        src_button: tk.Button = tk.Button(
             frame,
             text="Browse...",
             command=lambda: self._browse_directory(
@@ -128,11 +128,11 @@ class ScreenshotConfigPanel(BData):
             row=row, column=0, sticky=tk.W, padx=5, pady=5
         )
 
-        dst_entry = tk.Entry(frame)
+        dst_entry: tk.Entry = tk.Entry(frame)
         dst_entry.grid(row=row, column=1, sticky=tk.EW, padx=5, pady=5)
         self._set_data(key=_Keys.DST_ENTRY, value=dst_entry, set_default_type=tk.Entry)
 
-        dst_button = tk.Button(
+        dst_button: tk.Button = tk.Button(
             frame,
             text="Browse...",
             command=lambda: self._browse_directory(
@@ -143,11 +143,11 @@ class ScreenshotConfigPanel(BData):
 
         # Move checkbox
         row += 1
-        move_var = tk.BooleanVar(value=False)
+        move_var: tk.BooleanVar = tk.BooleanVar(value=False)
         self._set_data(
             key=_Keys.MOVE_VAR, value=move_var, set_default_type=tk.BooleanVar
         )
-        move_check = nb.Checkbutton(
+        move_check: nb.Checkbutton = nb.Checkbutton(
             frame,
             text="Move files (instead of copy)",
             variable=move_var,
@@ -156,11 +156,11 @@ class ScreenshotConfigPanel(BData):
 
         # Convert checkbox
         row += 1
-        convert_var = tk.BooleanVar(value=False)
+        convert_var: tk.BooleanVar = tk.BooleanVar(value=False)
         self._set_data(
             key=_Keys.CONVERT_VAR, value=convert_var, set_default_type=tk.BooleanVar
         )
-        convert_check = nb.Checkbutton(
+        convert_check: nb.Checkbutton = nb.Checkbutton(
             frame,
             text="Enable screenshot conversion",
             variable=convert_var,
@@ -174,17 +174,17 @@ class ScreenshotConfigPanel(BData):
         )
 
         # Type radio buttons frame
-        type_frame = ttk.Frame(frame)
+        type_frame: ttk.Frame = ttk.Frame(frame)
         type_frame.grid(row=row, column=1, columnspan=2, sticky=tk.W, padx=5, pady=5)
 
-        type_var = tk.StringVar(value="jpg")
+        type_var: tk.StringVar = tk.StringVar(value="jpg")
         self._set_data(
             key=_Keys.TYPE_VAR, value=type_var, set_default_type=tk.StringVar
         )
 
-        available_types = ["jpg", "png", "tiff"]
+        available_types: List[str] = ["jpg", "png", "tiff"]
         for file_type in available_types:
-            radio = nb.Radiobutton(
+            radio: nb.Radiobutton = nb.Radiobutton(
                 type_frame,
                 text=file_type.upper(),
                 variable=type_var,
@@ -197,52 +197,72 @@ class ScreenshotConfigPanel(BData):
 
     def _load_from_config(self) -> None:
         """Load settings from EDMC config API."""
-        src_entry = self._get_data(key=_Keys.SRC_ENTRY, default_value=None)
+        src_entry: Optional[tk.Entry] = self._get_data(
+            key=_Keys.SRC_ENTRY, default_value=None
+        )
         if src_entry:
-            src = config.get_str("disco2.screenshot.src_dir") or ""
+            src: str = config.get_str("disco2.screenshot.src_dir") or ""
             src_entry.delete(0, tk.END)
             src_entry.insert(0, src)
 
-        dst_entry = self._get_data(key=_Keys.DST_ENTRY, default_value=None)
+        dst_entry: Optional[tk.Entry] = self._get_data(
+            key=_Keys.DST_ENTRY, default_value=None
+        )
         if dst_entry:
-            dst = config.get_str("disco2.screenshot.dst_dir") or ""
+            dst: str = config.get_str("disco2.screenshot.dst_dir") or ""
             dst_entry.delete(0, tk.END)
             dst_entry.insert(0, dst)
 
-        move_var = self._get_data(key=_Keys.MOVE_VAR, default_value=None)
+        move_var: Optional[tk.BooleanVar] = self._get_data(
+            key=_Keys.MOVE_VAR, default_value=None
+        )
         if move_var:
-            move = config.get_bool("disco2.screenshot.move", default=False)
+            move: bool = config.get_bool("disco2.screenshot.move", default=False)
             move_var.set(move)
 
-        convert_var = self._get_data(key=_Keys.CONVERT_VAR, default_value=None)
+        convert_var: Optional[tk.BooleanVar] = self._get_data(
+            key=_Keys.CONVERT_VAR, default_value=None
+        )
         if convert_var:
-            convert = config.get_bool("disco2.screenshot.convert", default=False)
+            convert: bool = config.get_bool("disco2.screenshot.convert", default=False)
             convert_var.set(convert)
 
-        type_var = self._get_data(key=_Keys.TYPE_VAR, default_value=None)
+        type_var: Optional[tk.StringVar] = self._get_data(
+            key=_Keys.TYPE_VAR, default_value=None
+        )
         if type_var:
-            file_type = config.get_str("disco2.screenshot.type") or "jpg"
+            file_type: str = config.get_str("disco2.screenshot.type") or "jpg"
             type_var.set(file_type)
 
     def save(self) -> None:
         """Save settings via EDMC config API."""
-        src_entry = self._get_data(key=_Keys.SRC_ENTRY, default_value=None)
+        src_entry: Optional[tk.Entry] = self._get_data(
+            key=_Keys.SRC_ENTRY, default_value=None
+        )
         if src_entry:
             config.set("disco2.screenshot.src_dir", src_entry.get())
 
-        dst_entry = self._get_data(key=_Keys.DST_ENTRY, default_value=None)
+        dst_entry: Optional[tk.Entry] = self._get_data(
+            key=_Keys.DST_ENTRY, default_value=None
+        )
         if dst_entry:
             config.set("disco2.screenshot.dst_dir", dst_entry.get())
 
-        move_var = self._get_data(key=_Keys.MOVE_VAR, default_value=None)
+        move_var: Optional[tk.BooleanVar] = self._get_data(
+            key=_Keys.MOVE_VAR, default_value=None
+        )
         if move_var:
             config.set("disco2.screenshot.move", move_var.get())
 
-        convert_var = self._get_data(key=_Keys.CONVERT_VAR, default_value=None)
+        convert_var: Optional[tk.BooleanVar] = self._get_data(
+            key=_Keys.CONVERT_VAR, default_value=None
+        )
         if convert_var:
             config.set("disco2.screenshot.convert", convert_var.get())
 
-        type_var = self._get_data(key=_Keys.TYPE_VAR, default_value=None)
+        type_var: Optional[tk.StringVar] = self._get_data(
+            key=_Keys.TYPE_VAR, default_value=None
+        )
         if type_var:
             config.set("disco2.screenshot.type", type_var.get())
 
@@ -253,8 +273,11 @@ class ScreenshotConfigPanel(BData):
         * entry: tk.Entry - Entry widget to update with selected path.
         * title: str - Dialog title.
         """
-        initial_dir = entry.get() or "/"
-        directory = filedialog.askdirectory(title=title, initialdir=initial_dir)
+        initial_dir: str = entry.get() or "/"
+        directory: str = filedialog.askdirectory(title=title, initialdir=initial_dir)
         if directory:
             entry.delete(0, tk.END)
             entry.insert(0, directory)
+
+
+# #[EOF]#######################################################################

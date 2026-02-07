@@ -47,6 +47,7 @@ if TYPE_CHECKING:
     from disco2.engines import EdJournalDispatcher
 
 from disco2.dialogs import Disco2MainDialog
+from disco2.modules import PicConverter
 
 
 class _Keys(object, metaclass=ReadOnlyClass):
@@ -206,7 +207,7 @@ class App(BData):
         ### Returns:
         LoggingServer - The logging server instance.
         """
-        log_srv = self._get_data(key=_Keys.LOG_SRV)
+        log_srv: Optional[LoggingServer] = self._get_data(key=_Keys.LOG_SRV)
         if log_srv is None:
             raise Raise.error(
                 "Logging server not properly initialized",
@@ -491,13 +492,12 @@ class Disco2(LoggingComponentMixin):
         (e.g., from prefs_changed callback). Only refreshes if dialog exists.
         """
         # Check if dialog exists (lazy initialization - might not exist yet)
-        dialog = self._get_data(key=_Keys.WINDOW, default_value=None)
+        dialog: Optional[Disco2MainDialog] = self._get_data(
+            key=_Keys.WINDOW, default_value=None
+        )
         if dialog is None:
             # Dialog doesn't exist yet, nothing to refresh
             return
-
-        # Get PicConverter from dialog and reload config
-        from disco2.dialogs import Disco2MainDialog
 
         if isinstance(dialog, Disco2MainDialog):
             # Access PicConverter using the dialog's _Keys
@@ -505,7 +505,7 @@ class Disco2(LoggingComponentMixin):
                 # Import _Keys from dialogs module
                 from disco2.dialogs import _Keys as DialogKeys
 
-                pic_converter = dialog._get_data(
+                pic_converter: Optional[PicConverter] = dialog._get_data(
                     key=DialogKeys.PIC_CONVERTER, default_value=None
                 )
                 if pic_converter is not None:
@@ -529,14 +529,16 @@ class Disco2(LoggingComponentMixin):
         ### Returns:
         Disco2MainDialog - The main dialog instance.
         """
-        dialog = self._get_data(key=_Keys.WINDOW, default_value=None)
+        dialog: Optional[Disco2MainDialog] = self._get_data(key=_Keys.WINDOW, default_value=None)
 
         # Lazy initialization - create dialog on first access
         if dialog is None:
             master = self._get_data(key=_Keys.MASTER, default_value=None)
             app: Optional[App] = self._get_data(key=_Keys.APP, default_value=None)
             screenshot_processor: ScreenshotProcessor = self._screenshot_processor
-            configuration: Optional[Configuration] = self._get_data(key=_Keys.CONFIGURATION, default_value=None)
+            configuration: Optional[Configuration] = self._get_data(
+                key=_Keys.CONFIGURATION, default_value=None
+            )
 
             dialog = Disco2MainDialog(
                 master=master,
