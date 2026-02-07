@@ -193,7 +193,7 @@ class TabbedForm(ttk.Notebook, TkBase, BData):
     # Create tabbed interface
     tabbed_form = TabbedForm(parent)
 
-    # Add tabs and get their content frames
+    # Method 1: Add tabs with auto-created frames
     idx1, frame1 = tabbed_form.add_tab("Personal Info")
     idx2, frame2 = tabbed_form.add_tab("Settings")
 
@@ -205,9 +205,15 @@ class TabbedForm(ttk.Notebook, TkBase, BData):
     tk.Checkbutton(frame2, text="Enable feature").pack()
     tk.Button(frame2, text="Apply").pack()
 
+    # Method 2: Add tab with pre-configured frame
+    custom_frame = tk.Frame(tabbed_form)
+    tk.Label(custom_frame, text="Pre-built content").pack()
+    tk.Button(custom_frame, text="Action").pack()
+    idx3, frame3 = tabbed_form.add_tab("Custom", frame=custom_frame)
+
     # Query tab information
-    count = tabbed_form.get_tab_count()  # Returns: 2
-    titles = tabbed_form.get_tab_titles()  # Returns: ["Personal Info", "Settings"]
+    count = tabbed_form.get_tab_count()  # Returns: 3
+    titles = tabbed_form.get_tab_titles()  # Returns: ["Personal Info", "Settings", "Custom"]
 
     # Access tab by index
     settings_frame = tabbed_form.get_tab_frame(idx2)
@@ -240,18 +246,44 @@ class TabbedForm(ttk.Notebook, TkBase, BData):
         self.bind("<<NotebookTabChanged>>", self._on_tab_changed)
 
     def add_tab(
-        self, title: str, metadata: Optional[Dict[str, Any]] = None
-    ) -> Tuple[int, tk.Frame]:
+        self,
+        title: str,
+        metadata: Optional[Dict[str, Any]] = None,
+        frame: Optional[Union[tk.Frame, ttk.Frame]] = None,
+    ) -> Tuple[int, Union[tk.Frame, ttk.Frame]]:
         """Add a new tab to the notebook.
 
         ### Arguments:
         * title: str - The title of the new tab.
-        * metadata: Optional[Dict[str, Any]] - Custom metadata for the tab.
+        * metadata: Optional[Dict[str, Any]] - Custom metadata for the tab. Defaults to None (empty dict).
+        * frame: Optional[Union[tk.Frame, ttk.Frame]] - Existing frame to use as tab content. If None, creates new frame. Defaults to None.
 
         ### Returns:
-        Tuple[int, tk.Frame] - (tab_index, content_frame)
+        Tuple[int, Union[tk.Frame, ttk.Frame]] - (tab_index, content_frame)
+
+        ### Raises:
+        * RuntimeError: If internal tabs or metadata storage is corrupted.
+
+        ### Usage:
+        ```python
+        # Create tab with new frame (default behavior)
+        idx1, frame1 = tabbed_form.add_tab("Settings")
+
+        # Create tab with existing pre-configured frame
+        custom_frame = tk.Frame(tabbed_form)
+        tk.Label(custom_frame, text="Pre-configured content").pack()
+        idx2, frame2 = tabbed_form.add_tab("Custom", frame=custom_frame)
+
+        # Create tab with nb.Frame (themed ttk.Frame)
+        nb_frame = nb.Frame(tabbed_form)
+        nb.Label(nb_frame, text="Themed content").pack()
+        idx3, frame3 = tabbed_form.add_tab("Themed", frame=nb_frame)
+        ```
         """
-        frame = tk.Frame(self)
+        # Use provided frame or create new one
+        if frame is None:
+            frame = tk.Frame(self)
+
         tabs = self._get_data(key=_Keys.TABS)
         metadata_list = self._get_data(key=_Keys.METADATA)
         if tabs is None or not isinstance(tabs, List):

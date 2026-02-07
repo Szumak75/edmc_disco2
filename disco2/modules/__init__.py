@@ -11,9 +11,9 @@ types of Elite Dangerous journal events. Each processor runs in its own
 background thread and communicates via queues for non-blocking event handling.
 """
 
-from disco2.modules.screenshot import ScreenshotProcessor
+from disco2.modules.screenshot import ScreenshotProcessor, PicConverter
 
-__all__ = ["ScreenshotProcessor"]
+__all__ = ["ScreenshotProcessor", "PicConverter"]
 
 
 # #[EOF]#######################################################################

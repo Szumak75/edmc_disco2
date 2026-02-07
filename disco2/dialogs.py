@@ -12,6 +12,7 @@ initialization to prevent interference with EDMC's main window positioning.
 """
 
 import time
+from tkinter import ttk
 from disco2 import __author__, __author_email__, __plugin_name__, __version_string__
 from disco2.data import Configuration
 from disco2.database import DbProcessor
@@ -26,7 +27,7 @@ from disco2.jsktoolbox.raisetool import Raise
 
 
 from inspect import currentframe
-from typing import Any, Dict, Optional, Tuple, cast, TYPE_CHECKING
+from typing import Any, Dict, Optional, Tuple, Union, cast, TYPE_CHECKING
 import tkinter as tk
 from disco2.jsktoolbox.tktool import CreateToolTip, TkBase, StatusBarTkFrame
 from theme import theme
@@ -57,16 +58,18 @@ class _Keys(object, metaclass=ReadOnlyClass):
 class FormContainer(BData):
     """Container for holding references to dialog forms and widgets."""
 
-    def __init__(self, idx_form_tuple: Tuple[int, tk.Frame]) -> None:
+    def __init__(self, idx_form_tuple: Tuple[int, Union[tk.Frame, ttk.Frame]]) -> None:
         """Initialize the FormContainer.
 
         ### Arguments:
         * idx: int - The index of the form in the tabbed interface.
-        * form: tk.Frame - The frame widget representing the form.
+        * form: Union[tk.Frame, ttk.Frame] - The frame widget representing the form.
         """
         idx, form = idx_form_tuple
         self._set_data(key="__idx__", value=idx, set_default_type=int)
-        self._set_data(key="__form__", value=form, set_default_type=tk.Frame)
+        self._set_data(
+            key="__form__", value=form, set_default_type=Union[tk.Frame, ttk.Frame]
+        )
 
     @property
     def idx(self) -> int:
@@ -82,12 +85,14 @@ class FormContainer(BData):
         return data
 
     @property
-    def form(self) -> tk.Frame:
+    def form(self) -> Union[tk.Frame, ttk.Frame]:
         """Get the form frame widget."""
-        data: Optional[tk.Frame] = self._get_data(key="__form__", default_value=None)
+        data: Optional[Union[tk.Frame, ttk.Frame]] = self._get_data(
+            key="__form__", default_value=None
+        )
         if data is None:
             raise Raise.error(
-                f"FormContainer form is None, expected tk.Frame.",
+                f"FormContainer form is None, expected tk.Frame or ttk.Frame.",
                 RuntimeError,
                 self._c_name,
                 currentframe=currentframe(),
