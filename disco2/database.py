@@ -141,7 +141,7 @@ class ScanOrganic(BData):
         ### Returns:
         int - The body ID.
         """
-        body_id = self._get_data(key=_Keys.BODY_ID, default_value=None)
+        body_id: Optional[int] = self._get_data(key=_Keys.BODY_ID, default_value=None)
         if body_id is None:
             raise Raise.error(
                 "Body ID is not set.",
@@ -174,7 +174,7 @@ class ScanOrganic(BData):
         ### Returns:
         int - The system address.
         """
-        system_address = self._get_data(key=_Keys.SYSTEM_ADDRESS, default_value=None)
+        system_address: Optional[int] = self._get_data(key=_Keys.SYSTEM_ADDRESS, default_value=None)
         if system_address is None:
             raise Raise.error(
                 "System address is not set.",
@@ -207,7 +207,7 @@ class ScanOrganic(BData):
         ### Returns:
         str - The scan type.
         """
-        scan_type = self._get_data(key=_Keys.SCAN_TYPE, default_value=None)
+        scan_type: Optional[str] = self._get_data(key=_Keys.SCAN_TYPE, default_value=None)
         if scan_type is None:
             raise Raise.error(
                 "Scan type is not set.",
@@ -240,7 +240,7 @@ class ScanOrganic(BData):
         ### Returns:
         str - The genus.
         """
-        genus = self._get_data(key=_Keys.GENUS, default_value=None)
+        genus: Optional[str] = self._get_data(key=_Keys.GENUS, default_value=None)
         if genus is None:
             raise Raise.error(
                 "Genus is not set.",
@@ -273,7 +273,7 @@ class ScanOrganic(BData):
         ### Returns:
         str - The species.
         """
-        species = self._get_data(key=_Keys.SPECIES, default_value=None)
+        species: Optional[str] = self._get_data(key=_Keys.SPECIES, default_value=None)
         if species is None:
             raise Raise.error(
                 "Species is not set.",
@@ -305,7 +305,7 @@ class ScanOrganic(BData):
         ### Returns:
         str - The variant.
         """
-        variant = self._get_data(key=_Keys.VARIANT, default_value=None)
+        variant: Optional[str] = self._get_data(key=_Keys.VARIANT, default_value=None)
         if variant is None:
             raise Raise.error(
                 "Variant is not set.",

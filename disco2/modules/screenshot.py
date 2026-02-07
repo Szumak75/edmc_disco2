@@ -62,7 +62,7 @@ from disco2.jsktoolbox.basetool.data import BData
 from disco2.jsktoolbox.basetool.threads import ThBaseObject
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
-from disco2.jsktoolbox.tktool import TkBase, VerticalScrolledTtkFrame
+from disco2.jsktoolbox.tktool import TkBase, VerticalScrolledTtkFrame, CreateToolTip
 
 if TYPE_CHECKING:
     from disco2.core import App
@@ -849,6 +849,7 @@ class PicConverterFrame(ttk.Frame, TkBase, BData):
             state=tk.NORMAL if src_exists else tk.DISABLED,
         )
         src_button.grid(row=0, column=0, sticky=tk.EW, padx=5, pady=5)
+        CreateToolTip(src_button, "Open source directory in file browser")
         self._set_data(
             key=_Keys.SRC_BUTTON, value=src_button, set_default_type=ttk.Button
         )
@@ -864,6 +865,7 @@ class PicConverterFrame(ttk.Frame, TkBase, BData):
         self._set_data(
             key=_Keys.DST_BUTTON, value=dst_button, set_default_type=ttk.Button
         )
+        CreateToolTip(dst_button, "Open destination directory in file browser")
 
         # === ROW 1: Scrolled content area ===
 
@@ -941,6 +943,7 @@ class PicConverterFrame(ttk.Frame, TkBase, BData):
                 relief=tk.RAISED,
             )
             view_button.grid(row=0, column=1, sticky=tk.E, padx=(2, 2), pady=1)
+            CreateToolTip(view_button, "View image in default viewer")
 
         # Pack at top (before first entry) or normally if first
         if first_entry is None:
