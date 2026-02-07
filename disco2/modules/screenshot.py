@@ -59,7 +59,7 @@ from disco2.jsktoolbox.basetool.data import BData
 from disco2.jsktoolbox.basetool.threads import ThBaseObject
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
-from disco2.jsktoolbox.tktool import TkBase
+from disco2.jsktoolbox.tktool import TkBase, VerticalScrolledTtkFrame
 import myNotebook as nb
 from theme import theme
 
@@ -98,6 +98,8 @@ class _Keys(object, metaclass=ReadOnlyClass):
     PIC_CONVERTER_REF: str = "__pic_converter_ref__"
     SRC_BUTTON: str = "__src_button__"
     DST_BUTTON: str = "__dst_button__"
+    SCROLLED_FRAME: str = "__scrolled_frame__"
+    FIRST_ENTRY: str = "__first_entry__"
 
 
 class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
@@ -719,16 +721,72 @@ class PicConverterFrame(ttk.Frame, TkBase, BData):
             key=_Keys.DST_BUTTON, value=dst_button, set_default_type=ttk.Button
         )
 
-        # === ROW 1: Status/controls placeholder ===
+        # === ROW 1: Scrolled content area ===
 
-        placeholder_label = ttk.Label(
-            inner_frame,
-            text="Status display (placeholder)",
-            justify=tk.LEFT,
-            anchor=tk.NW,
+        # Create VerticalScrolledTtkFrame
+        scrolled_frame = VerticalScrolledTtkFrame(inner_frame)
+        scrolled_frame.grid(
+            row=1, column=0, columnspan=2, sticky=tk.NSEW, padx=5, pady=5
         )
-        placeholder_label.grid(
-            row=1, column=0, columnspan=2, sticky=tk.NSEW, padx=10, pady=10
+        self._set_data(
+            key=_Keys.SCROLLED_FRAME,
+            value=scrolled_frame,
+            set_default_type=VerticalScrolledTtkFrame,
+        )
+
+        # Initialize first entry tracker for reverse order
+        self._set_data(key=_Keys.FIRST_ENTRY, value=None)
+
+        # Add some test entries to demonstrate reverse order
+        self.add_status_entry("Test entry 1 - oldest")
+        self.add_status_entry("Test entry 2 - middle")
+        self.add_status_entry("Test entry 3 - newest (should be at top)")
+
+    def add_status_entry(self, message: str) -> None:
+        """Add status entry frame at the top of scrolled area.
+
+        Creates a GROOVE bordered frame with status message. New entries
+        appear at the top (reverse chronological order).
+
+        ### Arguments:
+        * message: str - Status message to display.
+        """
+        scrolled: Optional[VerticalScrolledTtkFrame] = self._get_data(key=_Keys.SCROLLED_FRAME)
+        if scrolled is None:
+            raise Raise.error(
+                "Scrolled frame not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+
+        first_entry: Optional[ttk.Frame] = self._get_data(key=_Keys.FIRST_ENTRY)
+
+        # Create entry frame with GROOVE border
+        entry_frame = ttk.Frame(
+            scrolled.interior, borderwidth=1, relief=tk.GROOVE, padding=1
+        )
+
+        # Placeholder label (will be replaced with proper layout later)
+        label = ttk.Label(
+            entry_frame,
+            text=message,
+            justify=tk.LEFT,
+            anchor=tk.W,
+        )
+        label.pack(fill=tk.X, padx=0, pady=0)
+
+        # Pack at top (before first entry) or normally if first
+        if first_entry is None:
+            entry_frame.pack(fill=tk.X, padx=0, pady=0, anchor=tk.NW)
+        else:
+            entry_frame.pack(
+                before=first_entry, fill=tk.X, padx=0, pady=0, anchor=tk.NW
+            )
+
+        # Update first entry reference
+        self._set_data(
+            key=_Keys.FIRST_ENTRY, value=entry_frame, set_default_type=ttk.Frame
         )
 
     def _open_directory(self, directory: str) -> None:
