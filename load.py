@@ -150,6 +150,19 @@ def plugin_start3(plugin_dir: str) -> str:
     app.commit()  # Commit app initialization
     app.start()  # Start application services
 
+    # Load window geometry from EDMC config
+    # Use -1 as sentinel value for "not set"
+    window_x = config.get_int(key=f"{app.plugin_name}.window_x", default=-1)
+    window_y = config.get_int(key=f"{app.plugin_name}.window_y", default=-1)
+    window_width = config.get_int(key=f"{app.plugin_name}.window_width", default=-1)
+    window_height = config.get_int(key=f"{app.plugin_name}.window_height", default=-1)
+
+    # Set to Configuration only if valid (not -1)
+    disco_settings.window_x = window_x if window_x != -1 else None
+    disco_settings.window_y = window_y if window_y != -1 else None
+    disco_settings.window_width = window_width if window_width != -1 else None
+    disco_settings.window_height = window_height if window_height != -1 else None
+
     # Initialize Disco2 early (without master - master will be set in plugin_app)
     # This ensures all background threads (EdJournalDispatcher, DbProcessor, ScreenshotProcessor)
     # are running from plugin start, not just when user clicks the button
@@ -164,6 +177,7 @@ def plugin_stop() -> None:
     """Clean shutdown of Disco2 plugin when EDMC is closing.
 
     Performs orderly shutdown of all plugin components:
+    - Saves window geometry to EDMC config
     - Stops journal dispatcher and database processor threads
     - Flushes pending log messages
     - Closes database connections
@@ -171,7 +185,19 @@ def plugin_stop() -> None:
 
     This function is called by EDMC during application shutdown.
     """
-    global disco, app
+    global disco, app, disco_settings
+
+    # Save window geometry to EDMC config
+    if disco_settings:
+        if disco_settings.window_x is not None:
+            config.set(f"{app.plugin_name}.window_x", disco_settings.window_x)
+        if disco_settings.window_y is not None:
+            config.set(f"{app.plugin_name}.window_y", disco_settings.window_y)
+        if disco_settings.window_width is not None:
+            config.set(f"{app.plugin_name}.window_width", disco_settings.window_width)
+        if disco_settings.window_height is not None:
+            config.set(f"{app.plugin_name}.window_height", disco_settings.window_height)
+
     if disco:
         disco.logger.message_info = "Stopping Disco2 plugin"
         disco.stop()

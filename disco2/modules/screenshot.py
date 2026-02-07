@@ -63,8 +63,6 @@ from disco2.jsktoolbox.basetool.threads import ThBaseObject
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.tktool import TkBase, VerticalScrolledTtkFrame
-import myNotebook as nb
-from theme import theme
 
 if TYPE_CHECKING:
     from disco2.core import App

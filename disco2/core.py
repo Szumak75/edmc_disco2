@@ -30,8 +30,15 @@ from typing import Any, Dict, Optional, cast, TYPE_CHECKING
 import tkinter as tk
 from disco2.jsktoolbox.tktool import CreateToolTip
 from disco2.modules.screenshot import ScreenshotProcessor
-from theme import theme
-import myNotebook as nb
+
+# Optional EDMC imports (not available during testing)
+try:
+    from theme import theme
+    import myNotebook as nb
+except ImportError:
+    # Mock for testing environment
+    theme = None  # type: ignore
+    nb = None  # type: ignore
 
 
 from disco2.jsktoolbox.systemtool import Path, PathChecker
@@ -46,7 +53,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
     """Disco2 keys class."""
 
     BACKGROUND_WORKERS: str = "__background_workers__"
-    CONF: str = "__configuration__"
+    CONFIGURATION: str = "__configuration__"
     DBP: str = "__database_processor__"
     DEBUG: str = "__debug_mode__"
     EJD: str = "__ed_journal_dispatcher__"
@@ -371,7 +378,7 @@ class Disco2(LoggingComponentMixin):
 
         # Initialize configuration data structure
         self._set_data(
-            key=_Keys.CONF,
+            key=_Keys.CONFIGURATION,
             value=config,
             set_default_type=Configuration,
         )
@@ -528,12 +535,14 @@ class Disco2(LoggingComponentMixin):
         if dialog is None:
             master = self._get_data(key=_Keys.MASTER, default_value=None)
             app: Optional[App] = self._get_data(key=_Keys.APP, default_value=None)
-            screenshot_processor = self._screenshot_processor
+            screenshot_processor: ScreenshotProcessor = self._screenshot_processor
+            configuration: Optional[Configuration] = self._get_data(key=_Keys.CONFIGURATION, default_value=None)
 
             dialog = Disco2MainDialog(
                 master=master,
                 app=app,
                 screenshot_processor=screenshot_processor,
+                configuration=configuration,
             )
 
             # Attach logger to main dialog
@@ -603,11 +612,14 @@ class Disco2(LoggingComponentMixin):
             )
         return ssp
 
-    def edmc_plugin_app(self, parent: nb.Frame) -> tk.Frame:
+    def edmc_plugin_app(self, parent: Any) -> tk.Frame:
         """Get EDMC plugin panel.
 
+        ### Arguments:
+        * parent: Any - Parent widget (nb.Frame in EDMC, tk.Widget in tests).
+
         ### Returns:
-        None - Placeholder for EDMC plugin panel method.
+        tk.Frame - Plugin panel frame.
         """
         frame = tk.Frame(parent)
 
@@ -620,7 +632,8 @@ class Disco2(LoggingComponentMixin):
         button.pack(padx=10, pady=10)
         CreateToolTip(button, "Disco2 Plugin Panel Button")
 
-        theme.update(frame)
+        if theme:
+            theme.update(frame)
         return frame
 
     def __edmc_plugin_app_action(self) -> None:

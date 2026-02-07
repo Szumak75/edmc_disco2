@@ -19,8 +19,15 @@ from tkinter import ttk
 from typing import Callable, Dict, List, Optional, Tuple, Union, Any
 
 from disco2.jsktoolbox.raisetool import Raise
-import myNotebook as nb
-from theme import theme
+
+# Optional EDMC imports (not available during testing)
+try:
+    import myNotebook as nb
+    from theme import theme
+except ImportError:
+    # Mock for testing environment
+    nb = None  # type: ignore
+    theme = None  # type: ignore
 
 from disco2.keys import EDMCEventFilter, EDKeys
 from disco2.data import Configuration

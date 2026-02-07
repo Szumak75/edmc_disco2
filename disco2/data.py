@@ -33,6 +33,12 @@ class _Keys(object, metaclass=ReadOnlyClass):
 
     CONF_EXAMPLE_SETTINGS: str = "__conf_example_settings__"
 
+    # Window geometry
+    WINDOW_X: str = "__window_x__"
+    WINDOW_Y: str = "__window_y__"
+    WINDOW_WIDTH: str = "__window_width__"
+    WINDOW_HEIGHT: str = "__window_height__"
+
 
 class Configuration(BData):
     """Data structure representing plugin configuration."""
@@ -71,6 +77,78 @@ class Configuration(BData):
                 currentframe=currentframe(),
             )
         self._set_data(key=_Keys.CONF_EXAMPLE_SETTINGS, value=value)
+
+    @property
+    def window_x(self) -> Optional[int]:
+        """Get window X position."""
+        return self._get_data(key=_Keys.WINDOW_X, default_value=None)
+
+    @window_x.setter
+    def window_x(self, value: Optional[int]) -> None:
+        """Set window X position."""
+        if value is not None and not isinstance(value, int):
+            raise Raise.error(
+                f"Configuration.window_x expected int or None, got {type(value)}.",
+                TypeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        self._set_data(key=_Keys.WINDOW_X, value=value, set_default_type=Optional[int])
+
+    @property
+    def window_y(self) -> Optional[int]:
+        """Get window Y position."""
+        return self._get_data(key=_Keys.WINDOW_Y, default_value=None)
+
+    @window_y.setter
+    def window_y(self, value: Optional[int]) -> None:
+        """Set window Y position."""
+        if value is not None and not isinstance(value, int):
+            raise Raise.error(
+                f"Configuration.window_y expected int or None, got {type(value)}.",
+                TypeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        self._set_data(key=_Keys.WINDOW_Y, value=value, set_default_type=Optional[int])
+
+    @property
+    def window_width(self) -> Optional[int]:
+        """Get window width."""
+        return self._get_data(key=_Keys.WINDOW_WIDTH, default_value=None)
+
+    @window_width.setter
+    def window_width(self, value: Optional[int]) -> None:
+        """Set window width."""
+        if value is not None and not isinstance(value, int):
+            raise Raise.error(
+                f"Configuration.window_width expected int or None, got {type(value)}.",
+                TypeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        self._set_data(
+            key=_Keys.WINDOW_WIDTH, value=value, set_default_type=Optional[int]
+        )
+
+    @property
+    def window_height(self) -> Optional[int]:
+        """Get window height."""
+        return self._get_data(key=_Keys.WINDOW_HEIGHT, default_value=None)
+
+    @window_height.setter
+    def window_height(self, value: Optional[int]) -> None:
+        """Set window height."""
+        if value is not None and not isinstance(value, int):
+            raise Raise.error(
+                f"Configuration.window_height expected int or None, got {type(value)}.",
+                TypeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        self._set_data(
+            key=_Keys.WINDOW_HEIGHT, value=value, set_default_type=Optional[int]
+        )
 
 
 class StarSystem(BData):

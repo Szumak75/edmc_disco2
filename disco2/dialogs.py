@@ -30,8 +30,6 @@ from inspect import currentframe
 from typing import Any, Dict, Optional, Tuple, Union, cast, TYPE_CHECKING
 import tkinter as tk
 from disco2.jsktoolbox.tktool import CreateToolTip, TkBase, StatusBarTkFrame
-from theme import theme
-import myNotebook as nb
 
 
 from disco2.jsktoolbox.systemtool import Path, PathChecker
@@ -52,6 +50,8 @@ class _Keys(object, metaclass=ReadOnlyClass):
     TAB_FORM: str = "__tabbed_form__"
     ROT_LABEL: str = "__rotating_label__"
     PIC_CONVERTER: str = "__pic_converter__"
+    CONFIGURATION: str = "__configuration__"
+    GEOMETRY_INITIALIZED: str = "__geometry_initialized__"
 
     # tabbed forms
     STAR_SYSTEM_TAB: str = "__star_system_tab__"
@@ -115,6 +115,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         master: Optional[tk.Widget] = None,
         app: Optional["App"] = None,
         screenshot_processor: Optional["ScreenshotProcessor"] = None,
+        configuration: Optional[Configuration] = None,
     ) -> None:
         """Initialize the main dialog.
 
@@ -124,11 +125,26 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         * master: Optional[tk.Widget] - Parent widget. Defaults to None.
         * app: Optional[App] - Application instance for logging. Defaults to None.
         * screenshot_processor: Optional[ScreenshotProcessor] - Screenshot processor (for accessing dialog_queue). Defaults to None.
+        * configuration: Optional[Configuration] - Configuration instance for storing window geometry. Defaults to None.
         """
         super().__init__(master=master)
 
         # Store app reference
         self._set_data(key="__app__", value=app, set_default_type=object)
+
+        # Store configuration reference
+        self._set_data(
+            key=_Keys.CONFIGURATION,
+            value=configuration,
+            set_default_type=Configuration,
+        )
+
+        # Flag to prevent saving geometry during initialization
+        self._set_data(
+            key=_Keys.GEOMETRY_INITIALIZED,
+            value=False,
+            set_default_type=bool,
+        )
 
         # Create PicConverter if we have required dependencies
         if app and screenshot_processor:
@@ -155,6 +171,9 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         # Will be set when window is shown
 
         self.protocol("WM_DELETE_WINDOW", self.hide)
+
+        # Bind configure event to save geometry
+        self.bind("<Configure>", self._on_configure)
 
         # Create TabbedForm for main content
         tabbed_form = TabbedForm(self)
@@ -206,28 +225,97 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
             self.maxsize(screen_width, screen_height)
             self._set_data(key=_Keys.MAXSIZE_SET, value=True, set_default_type=bool)
 
+            # Restore saved geometry on first show
+            self._restore_geometry()
+
+            # Mark geometry as initialized (allow saving from now on)
+            self._set_data(
+                key=_Keys.GEOMETRY_INITIALIZED,
+                value=True,
+                set_default_type=bool,
+            )
+
         self.deiconify()
         self.lift()
         self.focus_force()
-        self.logger.message_debug = (
-            f"Main dialog shown at {self.winfo_x()}x{self.winfo_y()}"
-        )
-        self.logger.message_debug = (
-            f"Main dialog size: {self.winfo_width()}x{self.winfo_height()}"
-        )
-        self.logger.message_debug = (
-            f"Screen size: {self.winfo_screenwidth()}x{self.winfo_screenheight()}"
-        )
         self.logger.message_info = "Main dialog shown"
+
+    def _restore_geometry(self) -> None:
+        """Restore window geometry from configuration."""
+        config = self._get_data(key=_Keys.CONFIGURATION, default_value=None)
+        if not config:
+            return
+
+        x = config.window_x
+        y = config.window_y
+        width = config.window_width
+        height = config.window_height
+
+        if x is not None and y is not None and width is not None and height is not None:
+            # Apply saved geometry
+            self.geometry(f"{width}x{height}+{x}+{y}")
+            self.logger.message_debug = (
+                f"Restored window geometry: {width}x{height}+{x}+{y}"
+            )
+
+    def _on_configure(self, event: tk.Event) -> None:
+        """Handle window configure event to save geometry.
+
+        ### Arguments:
+        * event: tk.Event - Configure event containing window geometry.
+        """
+        # Don't save during initialization
+        if not self._get_data(key=_Keys.GEOMETRY_INITIALIZED, default_value=False):
+            return
+
+        # Only save geometry if window is visible (not withdrawn)
+        if self.state() == "withdrawn":
+            return
+
+        # Debounce - save only if window is in normal state
+        if self.state() != "normal":
+            return
+
+        config = self._get_data(key=_Keys.CONFIGURATION, default_value=None)
+        if not config:
+            return
+
+        # Save current geometry
+        config.window_x = self.winfo_x()
+        config.window_y = self.winfo_y()
+        config.window_width = self.winfo_width()
+        config.window_height = self.winfo_height()
 
     def hide(self) -> None:
         """Hide the dialog window without destroying it."""
+        # Save geometry before hiding
+        self._save_geometry()
         self.withdraw()
         self.logger.message_info = "Main dialog hidden"
+
+    def _save_geometry(self) -> None:
+        """Save current window geometry to configuration."""
+        config = self._get_data(key=_Keys.CONFIGURATION, default_value=None)
+        if not config:
+            return
+
+        # Save current geometry
+        config.window_x = self.winfo_x()
+        config.window_y = self.winfo_y()
+        config.window_width = self.winfo_width()
+        config.window_height = self.winfo_height()
+
+        self.logger.message_debug = (
+            f"Saved window geometry: {config.window_width}x{config.window_height}"
+            f"+{config.window_x}+{config.window_y}"
+        )
 
     def close(self) -> None:
         """Close the dialog window."""
         self.logger.message_info = "Main dialog closed"
+
+        # Save geometry before closing
+        self._save_geometry()
 
         # Stop PicConverter worker thread
         pic_converter = self._get_data(key=_Keys.PIC_CONVERTER, default_value=None)
