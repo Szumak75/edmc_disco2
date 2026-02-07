@@ -40,13 +40,14 @@ if TYPE_CHECKING:
 class _Keys(object, metaclass=ReadOnlyClass):
     """Class for holding constant keys used in dialogs."""
 
+    MAXSIZE_SET: str = "__maxsize_set__"
     STATUS_BAR: str = "__status_bar__"
     TAB_FORM: str = "__tabbed_form__"
     ROT_LABEL: str = "__rotating_label__"
 
     # tabbed forms
     STAR_SYSTEM_TAB: str = "__star_system_tab__"
-    LOGS_TAB: str = "__logs_tab__"
+    TEST_TAB: str = "__test_tab__"
 
 
 class FormContainer(BData):
@@ -93,7 +94,7 @@ class FormContainer(BData):
 class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
     """Main dialog for the Disco2 plugin."""
 
-    def __init__(self, master=None) -> None:
+    def __init__(self, master: Optional[tk.Widget] = None) -> None:
         """Initialize the main dialog.
 
         Creates a hidden window that can be shown later with show() method.
@@ -111,9 +112,8 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         self.title(f"{__plugin_name__} v{__version_string__}")
         self.minsize(640, 480)
 
-        screen_width: int = self.winfo_screenwidth()
-        screen_height: int = self.winfo_screenheight()
-        self.maxsize(screen_width, screen_height)
+        # Don't query screen dimensions during init - can affect parent window
+        # Will be set when window is shown
 
         self.protocol("WM_DELETE_WINDOW", self.hide)
 
@@ -132,8 +132,8 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         )
 
         self._set_data(
-            key=_Keys.LOGS_TAB,
-            value=FormContainer(self.tabbed_form.add_tab("Logs")),
+            key=_Keys.TEST_TAB,
+            value=FormContainer(self.tabbed_form.add_tab("Test")),
             set_default_type=FormContainer,
         )
 
@@ -147,6 +147,16 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
 
     def show(self) -> None:
         """Show the dialog window."""
+        # Set maxsize on first show (querying screen size during __init__ can affect parent)
+        maxsize_set: Optional[bool] = self._get_data(
+            key=_Keys.MAXSIZE_SET, default_value=False
+        )
+        if not maxsize_set:
+            screen_width: int = self.winfo_screenwidth()
+            screen_height: int = self.winfo_screenheight()
+            self.maxsize(screen_width, screen_height)
+            self._set_data(key=_Keys.MAXSIZE_SET, value=True, set_default_type=bool)
+
         self.deiconify()
         self.lift()
         self.focus_force()
@@ -200,7 +210,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
                 currentframe=currentframe(),
             )
         return data
-    
+
     # #[PROTECTED PROPERTIES]####################################################################
 
     @property
@@ -219,14 +229,14 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         return data
 
     @property
-    def _logs_tab(self) -> FormContainer:
-        """Get the logs tab widget."""
+    def _test_tab(self) -> FormContainer:
+        """Get the test tab widget."""
         data: Optional[FormContainer] = self._get_data(
-            key=_Keys.LOGS_TAB, default_value=None
+            key=_Keys.TEST_TAB, default_value=None
         )
         if data is None:
             raise Raise.error(
-                f"Main dialog logs_tab is None, expected FormContainer.",
+                f"Main dialog test_tab is None, expected FormContainer.",
                 RuntimeError,
                 self._c_name,
                 currentframe=currentframe(),

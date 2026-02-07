@@ -52,6 +52,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
     EJD_QUEUE: str = "__ed_journal_dispatcher_queue__"
     LOGGER_ENGINE_CONFIG: str = "__logger_engine_config__"
     LOG_SRV: str = "__logging_server__"
+    MASTER: str = "__master_widget__"
     PLUGIN_DIR: str = "__plugin_directory__"
     WINDOW: str = "__main_window__"
 
@@ -346,13 +347,22 @@ class Disco2(LoggingComponentMixin):
         disco.journal_dispatcher(cmdr, journal_entry)
     """
 
-    def __init__(self, app: App, config: Configuration) -> None:
+    def __init__(self, app: App, config: Configuration, master: Optional[tk.Misc] = None) -> None:
         """Initialize Disco2 object.
 
         ### Arguments:
         * app: App - Application instance providing logging server and configuration.
+        * config: Configuration - Configuration data structure.
+        * master: Optional[tk.Misc] - Parent widget for the main dialog. Defaults to None.
         """
         from disco2.engines import EdJournalDispatcher
+
+        # Store app reference for lazy dialog initialization
+        self._set_data(
+            key="__app__",
+            value=app,
+            set_default_type=App,
+        )
 
         # Initialize configuration data structure
         self._set_data(
@@ -384,17 +394,13 @@ class Disco2(LoggingComponentMixin):
         # Start journal dispatcher
         self._journal_dispatcher.start()
 
-        # Create main dialog (but keep it hidden until needed)
-        self._set_data(
-            key=_Keys.WINDOW,
-            value=Disco2MainDialog(),
-            set_default_type=Disco2MainDialog,
-        )
-
-        # Attach logger to main dialog for logging from UI components
-        self._main_dialog.attach_logger(
-            server=app.logging_server, name=f"{self._c_name}.MainDialog"
-        )
+        # Store master widget reference for lazy dialog creation
+        if master is not None:
+            self._set_data(
+                key=_Keys.MASTER,
+                value=master,
+                set_default_type=tk.Misc,
+            )
 
     def stop(self) -> None:
         """Stop the Disco2 plugin.
@@ -441,11 +447,33 @@ class Disco2(LoggingComponentMixin):
     def _main_dialog(self) -> Disco2MainDialog:
         """Get the main dialog instance.
 
+        Creates the dialog on first access (lazy initialization).
+
         ### Returns:
         Disco2MainDialog - The main dialog instance.
         """
-        dialog = self._get_data(key=_Keys.WINDOW)
-        if not dialog or not isinstance(dialog, Disco2MainDialog):
+        dialog = self._get_data(key=_Keys.WINDOW, default_value=None)
+        
+        # Lazy initialization - create dialog on first access
+        if dialog is None:
+            master = self._get_data(key=_Keys.MASTER, default_value=None)
+            dialog = Disco2MainDialog(master=master)
+            
+            # Attach logger to main dialog
+            app: Optional[App] = self._get_data(key="__app__", default_value=None)
+            if app and hasattr(app, 'logging_server'):
+                dialog.attach_logger(
+                    server=app.logging_server, 
+                    name=f"{self._c_name}.MainDialog"
+                )
+            
+            self._set_data(
+                key=_Keys.WINDOW,
+                value=dialog,
+                set_default_type=Disco2MainDialog,
+            )
+        
+        if not isinstance(dialog, Disco2MainDialog):
             raise Raise.error(
                 "Main dialog not properly initialized",
                 RuntimeError,

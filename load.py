@@ -131,13 +131,9 @@ def plugin_start3(plugin_dir: str) -> str:
 
     app.commit()  # Commit app initialization
     app.start()  # Start application services
-    disco = Disco2(app, disco_settings)
-    disco.logger.message_info = "Disco2 plugin started"
-    disco.logger.message_alert = "Disco2 plugin alert test"
-    disco.logger.message_warning = "Disco2 plugin warning test"
-    disco.logger.message_notice = "Disco2 plugin notice test"
-    disco.logger.message_debug = "Disco2 plugin debug test"
-
+    
+    # Note: Disco2 instance will be created in plugin_app() with proper parent reference
+    
     return "Test"
 
 
@@ -180,13 +176,13 @@ def plugin_app(parent: nb.Frame) -> tk.Frame:
     ### Raises:
     * RuntimeError: If Disco2 plugin is not properly initialized.
     """
-    global disco
+    global disco, disco_settings
+    
+    # Initialize Disco2 with parent window reference
     if not disco:
-        raise Raise.error(
-            "Disco2 plugin is not initialized",
-            RuntimeError,
-            currentframe=currentframe(),
-        )
+        disco = Disco2(app, disco_settings, master=parent.winfo_toplevel())
+        disco.logger.message_info = "Disco2 initialized with main window reference"
+    
     frame: tk.Frame = disco.edmc_plugin_app(parent)
     return frame
 
