@@ -38,7 +38,7 @@ from disco2.widgets import LabeledEntry, TabbedForm, RotatingLabel
 
 if TYPE_CHECKING:
     from disco2.engines import EdJournalDispatcher
-    from disco2.modules import ScreenshotProcessor
+    from disco2.modules import ScreenshotProcessor, StarSystemProcessor
     from disco2.core import App
 
 
@@ -50,6 +50,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
     TAB_FORM: str = "__tabbed_form__"
     ROT_LABEL: str = "__rotating_label__"
     PIC_CONVERTER: str = "__pic_converter__"
+    STARSYSTEM_GUI: str = "__starsystem_gui__"
     CONFIGURATION: str = "__configuration__"
     GEOMETRY_INITIALIZED: str = "__geometry_initialized__"
 
@@ -115,6 +116,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         master: Optional[tk.Widget] = None,
         app: Optional["App"] = None,
         screenshot_processor: Optional["ScreenshotProcessor"] = None,
+        starsystem_processor: Optional["StarSystemProcessor"] = None,
         configuration: Optional[Configuration] = None,
     ) -> None:
         """Initialize the main dialog.
@@ -125,6 +127,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         * master: Optional[tk.Widget] - Parent widget. Defaults to None.
         * app: Optional[App] - Application instance for logging. Defaults to None.
         * screenshot_processor: Optional[ScreenshotProcessor] - Screenshot processor (for accessing dialog_queue). Defaults to None.
+        * starsystem_processor: Optional[StarSystemProcessor] - Star system processor (for accessing dialog_queue). Defaults to None.
         * configuration: Optional[Configuration] - Configuration instance for storing window geometry. Defaults to None.
         """
         super().__init__(master=master)
@@ -159,6 +162,18 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
                 set_default_type=PicConverter,
             )
 
+        # Create StarSystemGui if we have required dependencies
+        if app and starsystem_processor:
+            from disco2.modules import StarSystemGui
+
+            # Get dialog_queue from processor (loose coupling via property)
+            starsystem_gui = StarSystemGui(app, starsystem_processor.dialog_queue)
+            self._set_data(
+                key=_Keys.STARSYSTEM_GUI,
+                value=starsystem_gui,
+                set_default_type=StarSystemGui,
+            )
+
         self._setup_ui()
         self.withdraw()
 
@@ -183,11 +198,27 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         )
 
         # Create tabs and store references in FormContainer
-        self._set_data(
-            key=_Keys.STAR_SYSTEM_TAB,
-            value=FormContainer(self.tabbed_form.add_tab("Star System")),
-            set_default_type=FormContainer,
-        )
+
+        # Create Star System tab if StarSystemGui is available
+        starsystem_gui = self._get_data(key=_Keys.STARSYSTEM_GUI, default_value=None)
+        if starsystem_gui:
+            # Use StarSystemGui.create_frame() method
+            starsystem_frame = starsystem_gui.create_frame(parent=self.tabbed_form)
+
+            self._set_data(
+                key=_Keys.STAR_SYSTEM_TAB,
+                value=FormContainer(
+                    self.tabbed_form.add_tab("Star System", frame=starsystem_frame)
+                ),
+                set_default_type=FormContainer,
+            )
+        else:
+            # Fallback to empty tab if StarSystemGui not available
+            self._set_data(
+                key=_Keys.STAR_SYSTEM_TAB,
+                value=FormContainer(self.tabbed_form.add_tab("Star System")),
+                set_default_type=FormContainer,
+            )
 
         # Create Screenshot Converter tab if PicConverter is available
         pic_converter = self._get_data(key=_Keys.PIC_CONVERTER, default_value=None)

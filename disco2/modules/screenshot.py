@@ -253,26 +253,6 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
             )
         return queue
 
-    @__event_dispatch_queue.setter
-    def __event_dispatch_queue(self, value: Queue) -> None:
-        """Set event dispatch queue.
-
-        ### Arguments:
-        * value: Queue - The event operation queue.
-        """
-        if not value or not isinstance(value, Queue):
-            raise Raise.error(
-                f"Invalid event dispatch queue: '{value}: type {type(value)}'",
-                ValueError,
-                self._c_name,
-                currentframe(),
-            )
-
-        self._set_data(
-            key=_Keys.EVENT_QUEUE,
-            value=value,
-        )
-
     @property
     def dialog_queue(self) -> Queue:
         """Get the dialog communication queue.
@@ -283,7 +263,9 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
         ### Returns:
         Queue - The dialog communication queue.
         """
-        queue = self._get_data(key=_Keys.DIALOG_QUEUE, default_value=None)
+        queue: Optional[Queue] = self._get_data(
+            key=_Keys.DIALOG_QUEUE, default_value=None
+        )
         if queue is None:
             raise Raise.error(
                 f"Dialog queue not properly initialized: {type(queue)}",

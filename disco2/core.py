@@ -30,6 +30,7 @@ from typing import Any, Dict, Optional, cast, TYPE_CHECKING
 import tkinter as tk
 from disco2.jsktoolbox.tktool import CreateToolTip
 from disco2.modules.screenshot import ScreenshotProcessor
+from disco2.modules.starsystem import StarSystemProcessor
 
 # Optional EDMC imports (not available during testing)
 try:
@@ -65,6 +66,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
     PLUGIN_DIR: str = "__plugin_directory__"
     WINDOW: str = "__main_window__"
     SSP: str = "__screenshot_processor__"
+    SSysP: str = "__starsystem_processor__"
     APP: str = "__app__"
 
 
@@ -410,6 +412,15 @@ class Disco2(LoggingComponentMixin):
             set_default_type=ScreenshotProcessor,
         )
 
+        # Initialize star system processor
+        self._set_data(
+            key=_Keys.SSysP,
+            value=StarSystemProcessor(
+                app, self._journal_dispatcher.starsystem_dispatch_queue
+            ),
+            set_default_type=StarSystemProcessor,
+        )
+
         # Start database processor
         self._db_processor.start()
 
@@ -418,6 +429,9 @@ class Disco2(LoggingComponentMixin):
 
         # Start screenshot processor
         self._screenshot_processor.start()
+
+        # Start star system processor
+        self._starsystem_processor.start()
 
         # Store master widget reference for lazy dialog creation
         if master is not None:
@@ -430,8 +444,8 @@ class Disco2(LoggingComponentMixin):
     def stop(self) -> None:
         """Stop the Disco2 plugin.
 
-        Cleanly shuts down journal dispatcher, database processor, and screenshot processor,
-        ensuring all pending operations are completed.
+        Cleanly shuts down journal dispatcher, database processor, screenshot processor,
+        and star system processor, ensuring all pending operations are completed.
         """
         self.logger.message_info = "Stopping Disco2 plugin"
 
@@ -446,6 +460,10 @@ class Disco2(LoggingComponentMixin):
         # Stop screenshot processor
         self._screenshot_processor.stop()
         time.sleep(0.2)  # Allow screenshot processor to stop
+
+        # Stop star system processor
+        self._starsystem_processor.stop()
+        time.sleep(0.2)  # Allow star system processor to stop
 
         # Stop database processor
         self._db_processor.stop()
@@ -529,13 +547,16 @@ class Disco2(LoggingComponentMixin):
         ### Returns:
         Disco2MainDialog - The main dialog instance.
         """
-        dialog: Optional[Disco2MainDialog] = self._get_data(key=_Keys.WINDOW, default_value=None)
+        dialog: Optional[Disco2MainDialog] = self._get_data(
+            key=_Keys.WINDOW, default_value=None
+        )
 
         # Lazy initialization - create dialog on first access
         if dialog is None:
             master = self._get_data(key=_Keys.MASTER, default_value=None)
             app: Optional[App] = self._get_data(key=_Keys.APP, default_value=None)
             screenshot_processor: ScreenshotProcessor = self._screenshot_processor
+            starsystem_processor: StarSystemProcessor = self._starsystem_processor
             configuration: Optional[Configuration] = self._get_data(
                 key=_Keys.CONFIGURATION, default_value=None
             )
@@ -544,6 +565,7 @@ class Disco2(LoggingComponentMixin):
                 master=master,
                 app=app,
                 screenshot_processor=screenshot_processor,
+                starsystem_processor=starsystem_processor,
                 configuration=configuration,
             )
 
@@ -613,6 +635,26 @@ class Disco2(LoggingComponentMixin):
                 currentframe(),
             )
         return ssp
+
+    @property
+    def _starsystem_processor(self) -> StarSystemProcessor:
+        """Get star system processor instance.
+
+        ### Returns:
+        StarSystemProcessor - The star system processor instance.
+
+        ### Raises:
+        * RuntimeError: Star system processor not properly initialized.
+        """
+        ssysp: Optional[StarSystemProcessor] = self._get_data(_Keys.SSysP)
+        if ssysp is None:
+            raise Raise.error(
+                "Star system processor not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return ssysp
 
     def edmc_plugin_app(self, parent: Any) -> tk.Frame:
         """Get EDMC plugin panel.

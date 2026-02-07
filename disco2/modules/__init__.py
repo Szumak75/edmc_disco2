@@ -12,8 +12,14 @@ background thread and communicates via queues for non-blocking event handling.
 """
 
 from disco2.modules.screenshot import ScreenshotProcessor, PicConverter
+from disco2.modules.starsystem import StarSystemProcessor, StarSystemGui
 
-__all__ = ["ScreenshotProcessor", "PicConverter"]
+__all__ = [
+    "ScreenshotProcessor",
+    "PicConverter",
+    "StarSystemProcessor",
+    "StarSystemGui",
+]
 
 
 # #[EOF]#######################################################################

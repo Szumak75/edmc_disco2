@@ -43,6 +43,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
     JOURNAL_QUEUE_IDENTIFIER: str = "__ed_journal_dispatcher_queue__"
     DATABASE_QUEUE_IDENTIFIER: str = "__ed_database_dispatcher_queue__"
     SCREENSHOT_QUEUE_IDENTIFIER: str = "__ed_screenshot_dispatcher_queue__"
+    STARSYSTEM_QUEUE_IDENTIFIER: str = "__ed_starsystem_dispatcher_queue__"
     THREAD: str = "__thread__"
 
 
@@ -98,6 +99,13 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
         # Initialize picture converter dispatcher queue
         self._set_data(
             key=_Keys.SCREENSHOT_QUEUE_IDENTIFIER,
+            value=Queue(),
+            set_default_type=Queue,
+        )
+
+        # Initialize star system dispatcher queue
+        self._set_data(
+            key=_Keys.STARSYSTEM_QUEUE_IDENTIFIER,
             value=Queue(),
             set_default_type=Queue,
         )
@@ -171,6 +179,26 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
         if queue is None:
             raise Raise.error(
                 "Screenshot dispatcher queue not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return queue
+
+    @property
+    def starsystem_dispatch_queue(self) -> Queue:
+        """Get star system dispatcher queue.
+
+        ### Returns:
+        Queue - The star system operation queue.
+
+        ### Raises:
+        * RuntimeError: Star system dispatcher queue not properly initialized.
+        """
+        queue: Optional[Queue] = self._get_data(key=_Keys.STARSYSTEM_QUEUE_IDENTIFIER)
+        if queue is None:
+            raise Raise.error(
+                "Star system dispatcher queue not properly initialized",
                 RuntimeError,
                 self._c_name,
                 currentframe(),
