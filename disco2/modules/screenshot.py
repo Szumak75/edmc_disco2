@@ -914,35 +914,42 @@ class PicConverterFrame(ttk.Frame, TkBase, BData):
             scrolled.interior, borderwidth=1, relief=tk.GROOVE, padding=2
         )
 
-        # Content frame for label and optional button
+        # Content frame for label and optional button (using grid for better control)
         content_frame = ttk.Frame(entry_frame)
         content_frame.pack(fill=tk.BOTH, expand=True)
 
-        # Status label (left side, expandable)
+        # Configure grid columns
+        content_frame.columnconfigure(0, weight=1)  # Label column - expandable
+        content_frame.columnconfigure(1, weight=0)  # Button column - fixed
+
+        # Status label (left side, expandable, will be truncated if needed)
         label = ttk.Label(
             content_frame,
             text=message,
             justify=tk.LEFT,
             anchor=tk.W,
         )
-        label.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2, pady=1)
+        label.grid(row=0, column=0, sticky=tk.W, padx=(2, 2), pady=1)
 
         # Optional view button (right side) if result file provided
         if result_file_path:
-            view_button = ttk.Button(
+            view_button = tk.Button(
                 content_frame,
                 text="🔍",
-                width=3,
                 command=lambda: self._open_image(result_file_path),
+                padx=1,
+                pady=0,
+                bd=1,
+                relief=tk.RAISED,
             )
-            view_button.pack(side=tk.RIGHT, padx=2, pady=1)
+            view_button.grid(row=0, column=1, sticky=tk.E, padx=(2, 2), pady=1)
 
         # Pack at top (before first entry) or normally if first
         if first_entry is None:
-            entry_frame.pack(fill=tk.X, padx=2, pady=1, anchor=tk.NW)
+            entry_frame.pack(fill=tk.X, padx=2, pady=0, anchor=tk.NW)
         else:
             entry_frame.pack(
-                before=first_entry, fill=tk.X, padx=2, pady=1, anchor=tk.NW
+                before=first_entry, fill=tk.X, padx=2, pady=0, anchor=tk.NW
             )
 
         # Update first entry reference

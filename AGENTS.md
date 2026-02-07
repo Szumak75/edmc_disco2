@@ -19,6 +19,53 @@ The following directories contain **local copies** of external libraries and **M
 
 ---
 
+## Project Versioning
+
+### Semantic Versioning Rules
+
+**CRITICAL:** Version format: **X.Y.Z** (MAJOR.MINOR.PATCH)
+
+**MANDATORY RULES:**
+1. **Every project change MUST increment Z (patch)** - even small fixes
+2. **When incrementing Y (minor), reset Z to 0** - new features
+3. **When incrementing X (major), reset Y and Z to 0** - breaking changes
+
+**Examples:**
+```
+Current: 0.2.3
+- Bug fix       → 0.2.4  (increment Z)
+- New feature   → 0.3.0  (increment Y, reset Z)
+- Breaking API  → 1.0.0  (increment X, reset Y and Z)
+```
+
+**Versioning Guide:**
+- **X (MAJOR):** Breaking changes, incompatible API changes
+- **Y (MINOR):** New features, backward-compatible additions
+- **Z (PATCH):** Bug fixes, small improvements, refactoring
+
+### Files to Update
+
+**ALWAYS update BOTH files when changing version:**
+
+1. **`pyproject.toml`:**
+   ```toml
+   [tool.poetry]
+   version = "0.2.0"  # ← Update here
+   ```
+
+2. **`disco2/__init__.py`:**
+   ```python
+   __version_info__: tuple[int, int, int] = (0, 2, 0)  # ← Update here
+   ```
+
+**Checklist:**
+- [ ] Determine change type (PATCH/MINOR/MAJOR)
+- [ ] Update both files with matching version
+- [ ] Commit: `chore: bump version to X.Y.Z`
+- [ ] Tag: `git tag vX.Y.Z`
+
+---
+
 <!--
 SZABLON KONFIGURACJI DLA PROJEKTÓW PYTHON
 ==========================================
