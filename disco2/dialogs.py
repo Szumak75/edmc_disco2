@@ -55,7 +55,6 @@ class _Keys(object, metaclass=ReadOnlyClass):
 
     # tabbed forms
     STAR_SYSTEM_TAB: str = "__star_system_tab__"
-    TEST_TAB: str = "__test_tab__"
     SCREENSHOT_TAB: str = "__screenshot_tab__"
 
     # FormContainer keys
@@ -171,12 +170,6 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
             set_default_type=FormContainer,
         )
 
-        self._set_data(
-            key=_Keys.TEST_TAB,
-            value=FormContainer(self.tabbed_form.add_tab("Test")),
-            set_default_type=FormContainer,
-        )
-
         # Create Screenshot Converter tab if PicConverter is available
         pic_converter = self._get_data(key=_Keys.PIC_CONVERTER, default_value=None)
         if pic_converter:
@@ -284,21 +277,6 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         if data is None:
             raise Raise.error(
                 f"Main dialog star_system_tab is None, expected FormContainer.",
-                RuntimeError,
-                self._c_name,
-                currentframe=currentframe(),
-            )
-        return data
-
-    @property
-    def _test_tab(self) -> FormContainer:
-        """Get the test tab widget."""
-        data: Optional[FormContainer] = self._get_data(
-            key=_Keys.TEST_TAB, default_value=None
-        )
-        if data is None:
-            raise Raise.error(
-                f"Main dialog test_tab is None, expected FormContainer.",
                 RuntimeError,
                 self._c_name,
                 currentframe=currentframe(),
