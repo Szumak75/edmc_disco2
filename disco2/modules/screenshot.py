@@ -43,9 +43,12 @@ Purpose: Screenshot event processing module.
 from datetime import datetime, timedelta
 from inspect import currentframe
 import os
+from pathlib import Path
+from PIL import Image
 from queue import Queue
 import queue
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -416,7 +419,8 @@ class PicConverter(LoggingComponentMixin):
                 # Log received data
                 self.logger.message_info = f"Received screenshot data: {data}"
 
-                # TODO: Implement actual conversion logic in next step
+                # Process screenshot conversion
+                self._process_screenshot(data)
 
             except queue.Empty:
                 # Timeout - no data available, continue loop
@@ -457,6 +461,148 @@ class PicConverter(LoggingComponentMixin):
                 )
             else:
                 self.logger.message_info = "Worker thread stopped successfully"
+
+    def _add_status_entry(
+        self, message: str, result_file_path: Optional[str] = None
+    ) -> None:
+        """Add status entry to GUI frame (if exists).
+
+        ### Arguments:
+        * message: str - Status message to display in frame.
+        * result_file_path: Optional[str] - Path to result file for "view" button.
+        """
+        frame = self._get_data(key=_Keys.FRAME_REF, default_value=None)
+        if frame is not None:
+            frame.add_status_entry(message, result_file_path)
+
+    def _process_screenshot(self, data: Dict[str, Any]) -> None:
+        """Process screenshot conversion based on configuration.
+
+        ### Arguments:
+        * data: Dict[str, Any] - Screenshot data from ScreenshotProcessor containing
+          SSC_Keys: TIMESTAMP, FILENAME, WIDTH, HEIGHT, SYSTEM, BODY.
+        """
+        # Extract data
+        filename = data.get(SSC_Keys.FILENAME, "unknown.bmp")
+        timestamp = data.get(SSC_Keys.TIMESTAMP, "")
+        system = data.get(SSC_Keys.SYSTEM, "")
+        body = data.get(SSC_Keys.BODY, "")
+
+        # Validate directories
+        src_dir = self.src_dir
+        dst_dir = self.dst_dir
+
+        if not os.path.isdir(src_dir):
+            self._add_status_entry(f"❌ {filename}: Source directory not found")
+            self.logger.message_error = f"Source directory does not exist: {src_dir}"
+            return
+
+        if not os.path.isdir(dst_dir):
+            self._add_status_entry(f"❌ {filename}: Destination directory not found")
+            self.logger.message_error = (
+                f"Destination directory does not exist: {dst_dir}"
+            )
+            return
+
+        # Check flags
+        move_flag = self.move
+        convert_flag = self.convert
+
+        if not move_flag and not convert_flag:
+            self._add_status_entry(f"⏭️ {filename}: Skipped (no action configured)")
+            return
+
+        # Build source path
+        src_path = Path(src_dir) / filename
+
+        if not src_path.exists():
+            self._add_status_entry(f"❌ {filename}: File not found in source")
+            self.logger.message_error = f"Source file not found: {src_path}"
+            return
+
+        # Generate new filename
+        # Format: "{TIMESTAMP} {name}.{ext}"
+        name = f"{system} {body}" if body else system
+        name = name.strip()  # Remove extra spaces
+
+        # Determine extension
+        if convert_flag:
+            ext = self.type  # jpg/png/webp/tiff
+        else:
+            ext = "bmp"  # Keep original format
+
+        new_filename = f"{timestamp} {name}.{ext}"
+        dst_path = Path(dst_dir) / new_filename
+
+        # Handle duplicate filenames
+        if dst_path.exists():
+            counter = 1
+            while counter < 100:  # Safety limit
+                new_filename = f"{timestamp} {name} ({counter:02d}).{ext}"
+                dst_path = Path(dst_dir) / new_filename
+                if not dst_path.exists():
+                    break
+                counter += 1
+
+            if dst_path.exists():
+                # Still exists after 99 attempts - unlikely but possible
+                self._add_status_entry(f"❌ {filename}: Too many duplicates (limit 99)")
+                self.logger.message_error = (
+                    f"Too many duplicate files for: {timestamp} {name}.{ext}"
+                )
+                return
+
+        try:
+            if convert_flag:
+                # Conversion with PIL
+                self._add_status_entry(f"🔄 {filename}: Converting to {ext.upper()}...")
+
+                with Image.open(src_path) as img:
+                    # Convert to RGB if saving as JPEG (no alpha channel)
+                    if ext.lower() in ["jpg", "jpeg"]:
+                        if img.mode in ("RGBA", "LA", "P"):
+                            rgb_img = Image.new("RGB", img.size, (255, 255, 255))
+                            if img.mode == "P":
+                                img = img.convert("RGBA")
+                            rgb_img.paste(
+                                img,
+                                mask=img.split()[-1] if img.mode == "RGBA" else None,
+                            )
+                            img = rgb_img
+
+                    # Save converted image
+                    img.save(dst_path)
+
+                self._add_status_entry(
+                    f"✅ {filename}: Converted to {new_filename}",
+                    result_file_path=str(dst_path),
+                )
+                self.logger.message_info = f"Converted: {filename} -> {new_filename}"
+
+                # Remove source if move flag is set
+                if move_flag:
+                    src_path.unlink()
+                    self.logger.message_debug = f"Removed source file: {src_path}"
+
+            else:
+                # Move only (no conversion)
+                self._add_status_entry(f"📦 {filename}: Moving to {new_filename}...")
+
+                shutil.move(str(src_path), str(dst_path))
+
+                self._add_status_entry(
+                    f"✅ {filename}: Moved to {new_filename}",
+                    result_file_path=str(dst_path),
+                )
+                self.logger.message_info = f"Moved: {filename} -> {new_filename}"
+
+        except Exception as exc:
+            self._add_status_entry(
+                f"❌ {filename}: Error - {exc.__class__.__name__}: {exc}"
+            )
+            self.logger.message_error = (
+                f"Error processing {filename}: {exc.__class__.__name__}: {exc}"
+            )
 
     @property
     def __dialog_queue(self) -> Queue:
@@ -737,21 +883,22 @@ class PicConverterFrame(ttk.Frame, TkBase, BData):
         # Initialize first entry tracker for reverse order
         self._set_data(key=_Keys.FIRST_ENTRY, value=None)
 
-        # Add some test entries to demonstrate reverse order
-        self.add_status_entry("Test entry 1 - oldest")
-        self.add_status_entry("Test entry 2 - middle")
-        self.add_status_entry("Test entry 3 - newest (should be at top)")
-
-    def add_status_entry(self, message: str) -> None:
+    def add_status_entry(
+        self, message: str, result_file_path: Optional[str] = None
+    ) -> None:
         """Add status entry frame at the top of scrolled area.
 
         Creates a GROOVE bordered frame with status message. New entries
-        appear at the top (reverse chronological order).
+        appear at the top (reverse chronological order). If result_file_path
+        is provided, adds a button to open the file in system viewer.
 
         ### Arguments:
         * message: str - Status message to display.
+        * result_file_path: Optional[str] - Path to result file for "view" button.
         """
-        scrolled: Optional[VerticalScrolledTtkFrame] = self._get_data(key=_Keys.SCROLLED_FRAME)
+        scrolled: Optional[VerticalScrolledTtkFrame] = self._get_data(
+            key=_Keys.SCROLLED_FRAME
+        )
         if scrolled is None:
             raise Raise.error(
                 "Scrolled frame not initialized",
@@ -764,24 +911,38 @@ class PicConverterFrame(ttk.Frame, TkBase, BData):
 
         # Create entry frame with GROOVE border
         entry_frame = ttk.Frame(
-            scrolled.interior, borderwidth=1, relief=tk.GROOVE, padding=1
+            scrolled.interior, borderwidth=1, relief=tk.GROOVE, padding=2
         )
 
-        # Placeholder label (will be replaced with proper layout later)
+        # Content frame for label and optional button
+        content_frame = ttk.Frame(entry_frame)
+        content_frame.pack(fill=tk.BOTH, expand=True)
+
+        # Status label (left side, expandable)
         label = ttk.Label(
-            entry_frame,
+            content_frame,
             text=message,
             justify=tk.LEFT,
             anchor=tk.W,
         )
-        label.pack(fill=tk.X, padx=0, pady=0)
+        label.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=2, pady=1)
+
+        # Optional view button (right side) if result file provided
+        if result_file_path:
+            view_button = ttk.Button(
+                content_frame,
+                text="🔍",
+                width=3,
+                command=lambda: self._open_image(result_file_path),
+            )
+            view_button.pack(side=tk.RIGHT, padx=2, pady=1)
 
         # Pack at top (before first entry) or normally if first
         if first_entry is None:
-            entry_frame.pack(fill=tk.X, padx=0, pady=0, anchor=tk.NW)
+            entry_frame.pack(fill=tk.X, padx=2, pady=1, anchor=tk.NW)
         else:
             entry_frame.pack(
-                before=first_entry, fill=tk.X, padx=0, pady=0, anchor=tk.NW
+                before=first_entry, fill=tk.X, padx=2, pady=1, anchor=tk.NW
             )
 
         # Update first entry reference
@@ -810,6 +971,29 @@ class PicConverterFrame(ttk.Frame, TkBase, BData):
                 subprocess.run(["xdg-open", directory], check=False)
         except Exception as exc:
             # Silently ignore errors (directory might be inaccessible)
+            pass
+
+    def _open_image(self, file_path: str) -> None:
+        """Open image file in system default viewer.
+
+        ### Arguments:
+        * file_path: str - Path to image file to open.
+        """
+        if not file_path or not os.path.isfile(file_path):
+            return
+
+        try:
+            if sys.platform == "win32":
+                # Windows
+                os.startfile(file_path)
+            elif sys.platform == "darwin":
+                # macOS
+                subprocess.run(["open", file_path], check=False)
+            else:
+                # Linux and others
+                subprocess.run(["xdg-open", file_path], check=False)
+        except Exception as exc:
+            # Silently ignore errors (file might be inaccessible)
             pass
 
     def refresh_buttons(self) -> None:
