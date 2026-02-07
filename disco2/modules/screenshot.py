@@ -40,9 +40,11 @@ Purpose: Screenshot event processing module.
 # "Body":"Synuefe CX-Z b46-2 1" }
 
 
+from datetime import datetime, timedelta
 from inspect import currentframe
 from queue import Queue
 import queue
+import re
 import threading
 import time
 import tkinter as tk
@@ -59,6 +61,17 @@ from theme import theme
 
 if TYPE_CHECKING:
     from disco2.core import App
+
+
+class SSC_Keys(object, metaclass=ReadOnlyClass):
+    """Disco2 screenshot module settings class."""
+
+    TIMESTAMP: str = "timestamp"
+    FILENAME: str = "Filename"
+    WIDTH: str = "Width"
+    HEIGHT: str = "Height"
+    SYSTEM: str = "System"
+    BODY: str = "Body"
 
 
 class _Keys(object, metaclass=ReadOnlyClass):
@@ -162,6 +175,52 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
             f"Processing screenshot event for commander {cmdr} with data: {journal}"
         )
 
+        # create data dict for PicConverter
+        data: Dict[str, Any] = {
+            SSC_Keys.TIMESTAMP: self.__str_time(journal.get(SSC_Keys.TIMESTAMP, "")),
+            SSC_Keys.FILENAME: self.__filename(journal.get(SSC_Keys.FILENAME, "")),
+            SSC_Keys.WIDTH: journal.get(SSC_Keys.WIDTH, 0),
+            SSC_Keys.HEIGHT: journal.get(SSC_Keys.HEIGHT, 0),
+            SSC_Keys.SYSTEM: journal.get(SSC_Keys.SYSTEM, ""),
+            SSC_Keys.BODY: journal.get(SSC_Keys.BODY, ""),
+        }
+        # send data to PicConverter via dialog queue
+        self.dialog_queue.put(data)
+
+    def __filename(self, file_path: str) -> str:
+        """Extract filename from file path.
+
+        ### Arguments:
+        * file_path: str - Full file path (e.g. "\\ED_Pictures\\Screenshot_0000.bmp").
+
+        ### Returns:
+        str - Extracted filename (e.g. "Screenshot_0000.bmp").
+        """
+        return file_path.split("\\")[-1]
+
+    def __str_time(self, timestamp: str) -> str:
+        """Convert ED timestamp string to game time string format.
+
+        ### Arguments:
+        * timestamp: str - Timestamp string from ED journal (e.g. "2023-01-01T03:01:43Z").
+
+        ### Returns:
+        str - Formatted timestamp string (e.g. "33090101-010143").
+        """
+        # create struct_time from timestamp string
+        struct_time: time.struct_time = time.strptime(timestamp, "%Y-%m-%dT%H:%M:%SZ")
+
+        # create datetime object from struct_time
+        dt_obj: datetime = datetime(*struct_time[:6])
+        # conversion local time to game time
+        delta: timedelta = datetime(3309, 1, 1, 1, 1, 43) - datetime(
+            2023, 1, 1, 2, 1, 43
+        )
+        # add delta to get game time
+        dt_obj2: datetime = dt_obj + delta
+
+        return dt_obj2.strftime("%Y%m%d-%H%M%S")
+
     @property
     def __event_dispatch_queue(self) -> Queue:
         """Get event dispatch queue.
@@ -210,7 +269,7 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
         Queue - The dialog communication queue.
         """
         queue = self._get_data(key=_Keys.DIALOG_QUEUE, default_value=None)
-        if not isinstance(queue, Queue):
+        if queue is None:
             raise Raise.error(
                 f"Dialog queue not properly initialized: {type(queue)}",
                 RuntimeError,
