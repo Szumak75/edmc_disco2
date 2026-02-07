@@ -477,6 +477,40 @@ class Disco2(LoggingComponentMixin):
             set_default_type=tk.Misc,
         )
 
+    def refresh_screenshot_converter(self) -> None:
+        """Refresh screenshot converter configuration and GUI.
+
+        Should be called when screenshot converter configuration changes
+        (e.g., from prefs_changed callback). Only refreshes if dialog exists.
+        """
+        # Check if dialog exists (lazy initialization - might not exist yet)
+        dialog = self._get_data(key=_Keys.WINDOW, default_value=None)
+        if dialog is None:
+            # Dialog doesn't exist yet, nothing to refresh
+            return
+
+        # Get PicConverter from dialog and reload config
+        from disco2.dialogs import Disco2MainDialog
+
+        if isinstance(dialog, Disco2MainDialog):
+            # Access PicConverter using the dialog's _Keys
+            try:
+                # Import _Keys from dialogs module
+                from disco2.dialogs import _Keys as DialogKeys
+
+                pic_converter = dialog._get_data(
+                    key=DialogKeys.PIC_CONVERTER, default_value=None
+                )
+                if pic_converter is not None:
+                    pic_converter.reload_config()
+                    self.logger.message_debug = (
+                        "Screenshot converter configuration refreshed"
+                    )
+            except Exception as exc:
+                self.logger.message_warning = (
+                    f"Failed to refresh screenshot converter: {exc}"
+                )
+
     # #[Protected properties]##################################################
 
     @property

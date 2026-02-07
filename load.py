@@ -98,6 +98,10 @@ def prefs_changed(cmdr: str, is_beta: bool) -> None:
     if screenshot_config_panel:
         screenshot_config_panel.save()
 
+    # Refresh PicConverter configuration and GUI if exists
+    if disco:
+        disco.refresh_screenshot_converter()
+
     # Refresh theme for main window button when theme changes
     if app_button:
         theme.update(app_button)

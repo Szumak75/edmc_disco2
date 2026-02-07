@@ -180,19 +180,8 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         # Create Screenshot Converter tab if PicConverter is available
         pic_converter = self._get_data(key=_Keys.PIC_CONVERTER, default_value=None)
         if pic_converter:
-            screenshot_frame = tk.Frame(self.tabbed_form)
-            # Create simple status label (runtime UI placeholder)
-            tk.Label(
-                screenshot_frame,
-                text="Screenshot Converter\n\nStatus: Running\n\n"
-                f"Source: {pic_converter.src_dir}\n"
-                f"Destination: {pic_converter.dst_dir}\n"
-                f"Convert: {pic_converter.convert}\n"
-                f"Type: {pic_converter.type}\n"
-                f"Move: {pic_converter.move}",
-                justify=tk.LEFT,
-                anchor=tk.NW,
-            ).pack(padx=10, pady=10)
+            # Use PicConverter.create_frame() method
+            screenshot_frame = pic_converter.create_frame(parent=self.tabbed_form)
 
             self._set_data(
                 key=_Keys.SCREENSHOT_TAB,
@@ -246,6 +235,12 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
     def close(self) -> None:
         """Close the dialog window."""
         self.logger.message_info = "Main dialog closed"
+
+        # Stop PicConverter worker thread
+        pic_converter = self._get_data(key=_Keys.PIC_CONVERTER, default_value=None)
+        if pic_converter:
+            pic_converter.stop()
+
         self.destroy()
 
     @property
