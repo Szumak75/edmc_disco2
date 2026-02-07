@@ -23,6 +23,8 @@ from disco2.widgets import TabbedForm
 class TestTabbedForm(unittest.TestCase):
     """Test suite for TabbedForm widget."""
 
+    root: tk.Tk = None  # type: ignore
+
     def setUp(self) -> None:
         """Set up test fixtures before each test method."""
         try:

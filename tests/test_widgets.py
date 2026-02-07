@@ -23,6 +23,8 @@ from disco2.widgets import LabeledEntry
 class TestLabeledEntry(unittest.TestCase):
     """Test suite for LabeledEntry widget."""
 
+    root: tk.Tk = None  # type: ignore
+
     def setUp(self) -> None:
         """Set up test fixtures before each test method."""
         try:
@@ -40,6 +42,8 @@ class TestLabeledEntry(unittest.TestCase):
                 self.root.destroy()
             except tk.TclError:
                 pass
+            finally:
+                self.root = None  # type: ignore
 
     def test_initialization(self) -> None:
         """Test LabeledEntry widget initialization."""

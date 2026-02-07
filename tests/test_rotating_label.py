@@ -23,6 +23,8 @@ from disco2.widgets import RotatingLabel
 class TestRotatingLabel(unittest.TestCase):
     """Test suite for RotatingLabel widget."""
 
+    root: tk.Tk = None  # type: ignore
+
     def setUp(self) -> None:
         """Set up test fixtures before each test method."""
         try:
