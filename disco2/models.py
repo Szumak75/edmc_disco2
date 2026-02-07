@@ -135,7 +135,7 @@ def define_entities_star_system(db) -> Tuple:
             * Optional[TBody] - Body entity or None if not found.
             """
             for body in cast(List[TBody], self.bodies):
-                if body.bodyid == body_id:
+                if body.body_id == body_id:
                     return body
             return None
 

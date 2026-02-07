@@ -449,9 +449,13 @@ class Disco2(LoggingComponentMixin):
         """
         self.logger.message_info = "Stopping Disco2 plugin"
 
-        # close main dialog if open
-        self._main_dialog.hide()
-        self._main_dialog.close()
+        # close main dialog if open (only if already created)
+        dialog: Optional[Disco2MainDialog] = self._get_data(
+            key=_Keys.WINDOW, default_value=None
+        )
+        if dialog:
+            dialog.hide()
+            dialog.close()
 
         # Stop journal dispatcher and database processor
         self._journal_dispatcher.stop()

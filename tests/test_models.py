@@ -47,6 +47,7 @@ class TestDatabaseModels(unittest.TestCase):
         (
             cls.TSystem,
             cls.TSystemFeatures,
+            cls.TSystemFactions,
             cls.TBody,
             cls.TBodyFeatures,
             cls.TSignal,
@@ -54,10 +55,16 @@ class TestDatabaseModels(unittest.TestCase):
             cls.TGenusScan,
             cls.TGenus,
             cls.TBodyGenuses,
-            cls.TCodex,
-            cls.TBodyCodexes,
+            cls.TBodyRings,
+            cls.TBodyMaterials,
+            cls.TBodyParents,
+            cls.TBodyComposition,
+            cls.TBodyAtmosphereComposition,
+            cls.TSystemCodex,
+            cls.TBodyCodex,
         ) = cls.entities
 
+        # Use in-memory database for tests (no production data modification)
         cls.db.bind(provider="sqlite", filename=":memory:", create_db=True)
         cls.db.generate_mapping(create_tables=True)
 
@@ -78,51 +85,52 @@ class TestDatabaseModels(unittest.TestCase):
         """Test creating a system entity."""
         with db_session:
             system = self.TSystem(
-                systemaddress=123456789,
+                system_address=123456789,
                 name="Test System",
                 pos_x=100.5,
                 pos_y=200.5,
                 pos_z=300.5,
-                bodycount=10,
-                nonbodycount=5,
+                body_count=10,
+                non_body_count=5,
+                create_timestamp=1234567890,
             )
             self.assertEqual(system.name, "Test System")
-            self.assertEqual(system.systemaddress, 123456789)
-            self.assertEqual(system.total_bodies, 15)
+            self.assertEqual(system.system_address, 123456789)
 
     def test_system_update_from_event(self):
-        """Test system update from journal event."""
+        """Test system update - method removed, test simple field updates."""
         with db_session:
             system = self.TSystem(
-                systemaddress=987654321,
+                system_address=987654321,
                 name="Old Name",
                 pos_x=0.0,
                 pos_y=0.0,
                 pos_z=0.0,
+                create_timestamp=1234567890
             )
 
-            event = {
-                EDKeys.STAR_SYSTEM: "New Name",
-                EDKeys.STAR_POS: [10.0, 20.0, 30.0],
-                EDKeys.BODY_COUNT: 15,
-                EDKeys.NON_BODY_COUNT: 3,
-            }
+            # Direct field updates (update_from_event method no longer exists)
+            system.name = "New Name"
+            system.pos_x = 10.0
+            system.pos_y = 20.0
+            system.pos_z = 30.0
+            system.body_count = 15
+            system.non_body_count = 3
 
-            result = system.update_from_event(event)
-            self.assertTrue(result)
             self.assertEqual(system.name, "New Name")
             self.assertEqual(system.pos_x, 10.0)
-            self.assertEqual(system.bodycount, 15)
+            self.assertEqual(system.body_count, 15)
 
     def test_system_features(self):
         """Test system features entity."""
         with db_session:
             system = self.TSystem(
-                systemaddress=111222333,
+                system_address=111222333,
                 name="Feature Test",
                 pos_x=1.0,
                 pos_y=2.0,
                 pos_z=3.0,
+                create_timestamp=1234567890
             )
 
             features = self.TSystemFeatures(
@@ -139,36 +147,38 @@ class TestDatabaseModels(unittest.TestCase):
         """Test creating a body entity."""
         with db_session:
             system = self.TSystem(
-                systemaddress=444555666,
+                system_address=444555666,
                 name="Body Test System",
                 pos_x=1.0,
                 pos_y=2.0,
                 pos_z=3.0,
+                create_timestamp=1234567890
             )
 
-            body = self.TBody(system=system, name="Test Planet A", bodyid=1, parentid=0)
+            body = self.TBody(system=system, body_name="Test Planet A", body_id=1, create_timestamp=1234567890)
 
-            self.assertEqual(body.name, "Test Planet A")
-            self.assertEqual(body.bodyid, 1)
+            self.assertEqual(body.body_name, "Test Planet A")
+            self.assertEqual(body.body_id, 1)
             self.assertEqual(len(system.bodies), 1)
 
     def test_system_get_body(self):
         """Test getting body by ID."""
         with db_session:
             system = self.TSystem(
-                systemaddress=777888999,
+                system_address=777888999,
                 name="Get Body Test",
                 pos_x=1.0,
                 pos_y=2.0,
                 pos_z=3.0,
+                create_timestamp=1234567890
             )
 
-            body1 = self.TBody(system=system, name="Body 1", bodyid=1)
-            body2 = self.TBody(system=system, name="Body 2", bodyid=2)
+            body1 = self.TBody(system=system, body_name="Body 1", body_id=1, create_timestamp=1234567890)
+            body2 = self.TBody(system=system, body_name="Body 2", body_id=2, create_timestamp=1234567890)
 
             found = system.get_body(2)
             self.assertIsNotNone(found)
-            self.assertEqual(found.name, "Body 2")
+            self.assertEqual(found.body_name, "Body 2")
 
             not_found = system.get_body(999)
             self.assertIsNone(not_found)
@@ -177,14 +187,15 @@ class TestDatabaseModels(unittest.TestCase):
         """Test body features entity."""
         with db_session:
             system = self.TSystem(
-                systemaddress=123123123,
+                system_address=123123123,
                 name="Features System",
                 pos_x=1.0,
                 pos_y=2.0,
                 pos_z=3.0,
+                create_timestamp=1234567890
             )
 
-            body = self.TBody(system=system, name="Test Planet", bodyid=1)
+            body = self.TBody(system=system, body_name="Test Planet", body_id=1, create_timestamp=1234567890)
 
             features = self.TBodyFeatures(
                 body=body,
@@ -192,30 +203,31 @@ class TestDatabaseModels(unittest.TestCase):
                 planet_class="Earth-like world",
                 radius=6371000.0,
                 landable=False,
-                discovered=True,
+                was_discovered=True,
             )
 
             self.assertEqual(features.body_type, "Planet")
             self.assertEqual(features.planet_class, "Earth-like world")
-            self.assertTrue(features.discovered)
+            self.assertTrue(features.was_discovered)
 
     def test_body_signals(self):
         """Test body signals entity."""
         with db_session:
             system = self.TSystem(
-                systemaddress=456456456,
+                system_address=456456456,
                 name="Signals System",
                 pos_x=1.0,
                 pos_y=2.0,
                 pos_z=3.0,
+                create_timestamp=1234567890
             )
 
-            body = self.TBody(system=system, name="Bio World", bodyid=1)
+            body = self.TBody(system=system, body_name="Bio World", body_id=1, create_timestamp=1234567890)
             body_signals = self.TBodySignals(body=body)
 
             signal = self.TSignal(
                 body_signals=body_signals,
-                signal_type="$SAA_SignalType_Biological;",
+                type="$SAA_SignalType_Biological;",
                 type_localised="Biological",
                 count=5,
             )
@@ -228,14 +240,15 @@ class TestDatabaseModels(unittest.TestCase):
         """Test body genuses entity."""
         with db_session:
             system = self.TSystem(
-                systemaddress=789789789,
+                system_address=789789789,
                 name="Genus System",
                 pos_x=1.0,
                 pos_y=2.0,
                 pos_z=3.0,
+                create_timestamp=1234567890
             )
 
-            body = self.TBody(system=system, name="Bio Planet", bodyid=1)
+            body = self.TBody(system=system, body_name="Bio Planet", body_id=1, create_timestamp=1234567890)
             body_genuses = self.TBodyGenuses(body=body)
 
             genus = self.TGenus(
@@ -261,29 +274,32 @@ class TestDatabaseModels(unittest.TestCase):
         """Test body codexes entity."""
         with db_session:
             system = self.TSystem(
-                systemaddress=321321321,
+                system_address=321321321,
                 name="Codex System",
                 pos_x=1.0,
                 pos_y=2.0,
                 pos_z=3.0,
+                create_timestamp=1234567890
             )
 
-            body = self.TBody(system=system, name="Interesting Planet", bodyid=1)
-            body_codexes = self.TBodyCodexes(body=body)
+            body = self.TBody(system=system, body_name="Interesting Planet", body_id=1, create_timestamp=1234567890)
 
-            codex = self.TCodex(
-                body_codexes=body_codexes,
+            # TBodyCodex is now directly related to TBody
+            codex = self.TBodyCodex(
+                body=body,
+                entry_id=1234,
                 name="$Codex_Ent_Test;",
                 name_localised="Test Discovery",
                 category="Biology",
                 category_localised="Biology",
-                subcategory="Organic",
-                subcategory_localised="Organic",
+                sub_category="Organic",
+                sub_category_localised="Organic",
                 latitude=45.5,
                 longitude=-120.3,
             )
 
-            self.assertEqual(len(body_codexes.codexes), 1)
+            # Verify body has codex entries
+            self.assertEqual(len(body.codexes), 1)
             self.assertEqual(codex.name_localised, "Test Discovery")
             self.assertEqual(codex.latitude, 45.5)
 
@@ -291,11 +307,12 @@ class TestDatabaseModels(unittest.TestCase):
         """Test star_pos property."""
         with db_session:
             system = self.TSystem(
-                systemaddress=555666777,
+                system_address=555666777,
                 name="Pos Test",
                 pos_x=100.0,
                 pos_y=200.0,
                 pos_z=300.0,
+                create_timestamp=1234567890
             )
 
             star_pos = system.star_pos
@@ -305,24 +322,25 @@ class TestDatabaseModels(unittest.TestCase):
         """Test scanned body count property."""
         with db_session:
             system = self.TSystem(
-                systemaddress=888999000,
+                system_address=888999000,
                 name="Count Test",
                 pos_x=1.0,
                 pos_y=2.0,
                 pos_z=3.0,
-                bodycount=5,
+                body_count=5,
+                create_timestamp=1234567890
             )
 
             # Body with star type
-            body1 = self.TBody(system=system, name="Star", bodyid=1)
+            body1 = self.TBody(system=system, body_name="Star", body_id=1, create_timestamp=1234567890)
             features1 = self.TBodyFeatures(body=body1, star_type="G")
 
             # Body with planet type
-            body2 = self.TBody(system=system, name="Planet", bodyid=2)
+            body2 = self.TBody(system=system, body_name="Planet", body_id=2, create_timestamp=1234567890)
             features2 = self.TBodyFeatures(body=body2, body_type="Planet")
 
             # Body without features
-            body3 = self.TBody(system=system, name="Unknown", bodyid=3)
+            body3 = self.TBody(system=system, body_name="Unknown", body_id=3, create_timestamp=1234567890)
 
             self.assertEqual(system.scanned_body_count, 2)
             self.assertEqual(system.progress, "2/5")
