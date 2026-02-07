@@ -115,7 +115,6 @@ def prefs_changed(cmdr: str, is_beta: bool) -> None:
         config.set("disco2.screenshot.move", pic_converter.move)
         config.set("disco2.screenshot.convert", pic_converter.convert)
         config.set("disco2.screenshot.type", pic_converter.type)
-        config.save()
 
     # Refresh theme for main window button when theme changes
     if app_button:
