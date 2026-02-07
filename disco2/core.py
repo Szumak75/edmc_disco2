@@ -29,6 +29,7 @@ from inspect import currentframe
 from typing import Any, Dict, Optional, cast, TYPE_CHECKING
 import tkinter as tk
 from disco2.jsktoolbox.tktool import CreateToolTip
+from disco2.modules.screenshot import ScreenshotProcessor
 from theme import theme
 import myNotebook as nb
 
@@ -55,6 +56,8 @@ class _Keys(object, metaclass=ReadOnlyClass):
     MASTER: str = "__master_widget__"
     PLUGIN_DIR: str = "__plugin_directory__"
     WINDOW: str = "__main_window__"
+    SSP: str = "__screenshot_processor__"
+    APP: str = "__app__"
 
 
 class App(BData):
@@ -347,7 +350,9 @@ class Disco2(LoggingComponentMixin):
         disco.journal_dispatcher(cmdr, journal_entry)
     """
 
-    def __init__(self, app: App, config: Configuration, master: Optional[tk.Misc] = None) -> None:
+    def __init__(
+        self, app: App, config: Configuration, master: Optional[tk.Misc] = None
+    ) -> None:
         """Initialize Disco2 object.
 
         ### Arguments:
@@ -388,11 +393,23 @@ class Disco2(LoggingComponentMixin):
             set_default_type=DbProcessor,
         )
 
+        # Initialize screenshot processor
+        self._set_data(
+            key=_Keys.SSP,
+            value=ScreenshotProcessor(
+                app, self._journal_dispatcher.screenshot_dispatch_queue
+            ),
+            set_default_type=ScreenshotProcessor,
+        )
+
         # Start database processor
         self._db_processor.start()
 
         # Start journal dispatcher
         self._journal_dispatcher.start()
+
+        # Start screenshot processor
+        self._screenshot_processor.start()
 
         # Store master widget reference for lazy dialog creation
         if master is not None:
@@ -405,7 +422,7 @@ class Disco2(LoggingComponentMixin):
     def stop(self) -> None:
         """Stop the Disco2 plugin.
 
-        Cleanly shuts down journal dispatcher and database processor,
+        Cleanly shuts down journal dispatcher, database processor, and screenshot processor,
         ensuring all pending operations are completed.
         """
         self.logger.message_info = "Stopping Disco2 plugin"
@@ -417,6 +434,10 @@ class Disco2(LoggingComponentMixin):
         # Stop journal dispatcher and database processor
         self._journal_dispatcher.stop()
         time.sleep(0.2)  # Allow dispatcher to stop
+
+        # Stop screenshot processor
+        self._screenshot_processor.stop()
+        time.sleep(0.2)  # Allow screenshot processor to stop
 
         # Stop database processor
         self._db_processor.stop()
@@ -453,26 +474,25 @@ class Disco2(LoggingComponentMixin):
         Disco2MainDialog - The main dialog instance.
         """
         dialog = self._get_data(key=_Keys.WINDOW, default_value=None)
-        
+
         # Lazy initialization - create dialog on first access
         if dialog is None:
             master = self._get_data(key=_Keys.MASTER, default_value=None)
             dialog = Disco2MainDialog(master=master)
-            
+
             # Attach logger to main dialog
-            app: Optional[App] = self._get_data(key="__app__", default_value=None)
-            if app and hasattr(app, 'logging_server'):
+            app: Optional[App] = self._get_data(key=_Keys.APP, default_value=None)
+            if app and hasattr(app, "logging_server"):
                 dialog.attach_logger(
-                    server=app.logging_server, 
-                    name=f"{self._c_name}.MainDialog"
+                    server=app.logging_server, name=f"{self._c_name}.MainDialog"
                 )
-            
+
             self._set_data(
                 key=_Keys.WINDOW,
                 value=dialog,
                 set_default_type=Disco2MainDialog,
             )
-        
+
         if not isinstance(dialog, Disco2MainDialog):
             raise Raise.error(
                 "Main dialog not properly initialized",
@@ -517,6 +537,23 @@ class Disco2(LoggingComponentMixin):
                 currentframe(),
             )
         return dbp
+
+    @property
+    def _screenshot_processor(self) -> ScreenshotProcessor:
+        """Get screenshot processor instance.
+
+        ### Returns:
+        ScreenshotProcessor - The screenshot processor instance.
+        """
+        ssp: Optional[ScreenshotProcessor] = self._get_data(_Keys.SSP)
+        if not isinstance(ssp, ScreenshotProcessor):
+            raise Raise.error(
+                "Screenshot processor not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return ssp
 
     def edmc_plugin_app(self, parent: nb.Frame) -> tk.Frame:
         """Get EDMC plugin panel.

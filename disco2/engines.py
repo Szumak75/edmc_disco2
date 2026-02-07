@@ -42,6 +42,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
 
     JOURNAL_QUEUE_IDENTIFIER: str = "__ed_journal_dispatcher_queue__"
     DATABASE_QUEUE_IDENTIFIER: str = "__ed_database_dispatcher_queue__"
+    SCREENSHOT_QUEUE_IDENTIFIER: str = "__ed_screenshot_dispatcher_queue__"
     THREAD: str = "__thread__"
 
 
@@ -90,6 +91,13 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
         # Initialize database dispatcher queue
         self._set_data(
             key=_Keys.DATABASE_QUEUE_IDENTIFIER,
+            value=Queue(),
+            set_default_type=Queue,
+        )
+
+        # Initialize picture converter dispatcher queue
+        self._set_data(
+            key=_Keys.SCREENSHOT_QUEUE_IDENTIFIER,
             value=Queue(),
             set_default_type=Queue,
         )
@@ -152,6 +160,25 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
             )
         return queue
 
+    @property
+    def screenshot_dispatch_queue(self) -> Queue:
+        """Get screenshot dispatcher queue.
+
+        ### Returns:
+        Queue - The screenshot operation queue.
+        """
+        queue: Optional[Queue] = self._get_data(
+            key=_Keys.SCREENSHOT_QUEUE_IDENTIFIER
+        )
+        if not queue or not isinstance(queue, Queue):
+            raise Raise.error(
+                "Screenshot dispatcher queue not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return queue
+
     def _process_entry(self, cmdr: str, journal: Dict[str, Any]) -> None:
         """Process single journal entry.
 
@@ -178,6 +205,15 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
         ):
             self.logger.message_debug = f"Queuing database operation for journal event: {journal.get(EDKeys.EVENT)}"
             self.database_dispatch_queue.put((cmdr, journal))
+        elif journal.get(EDKeys.EVENT) in (
+            list(EDMCEventFilter.screenshot_event_filter.keys())
+        ):
+            self.logger.message_debug = f"Queuing picture converter operation for journal event: {journal.get(EDKeys.EVENT)}"
+            self.screenshot_dispatch_queue.put((cmdr, journal))
+        else:
+            self.logger.message_debug = (
+                f"No specific processor for journal event: {journal.get(EDKeys.EVENT)}"
+            )
 
     def _run(self) -> None:
         """Run loop for background worker thread.

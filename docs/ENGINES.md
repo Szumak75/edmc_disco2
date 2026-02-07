@@ -69,9 +69,15 @@ The module integrates with the advanced logging system from `jsktoolbox.edmctool
 │  │  │        Event Queue            │  │   │
 │  │  │  ┌─────────────────────────┐  │  │   │
 │  │  │  │ Process Entry Handler   │  │  │   │
-│  │  │  └─────────────────────────┘  │  │   │
-│  │  └───────────────────────────────┘  │   │
-│  └─────────────────────────────────────┘   │
+│  │  │  └──────────┬──────────────┘  │  │   │
+│  │  └─────────────┼──────────────────┘  │   │
+│  └────────────────┼─────────────────────┘   │
+│                   │                          │
+│                   ├─► screenshot_queue       │
+│                   │   └─► ScreenshotProcessor│
+│                   │                          │
+│                   └─► database_queue         │
+│                       └─► DbProcessor        │
 └─────────────────────────────────────────────┘
 ```
 
@@ -80,7 +86,9 @@ The module integrates with the advanced logging system from `jsktoolbox.edmctool
 - **App** - Initializes logging, manages plugin directory, provides configuration
 - **LoggingServer** - Background thread handling all logging operations
 - **Disco2** - Entry point for journal events, manages dispatcher
-- **EdJournalDispatcher** - Queues and processes journal events in background
+- **EdJournalDispatcher** - Queues and processes journal events, routes to specialized processors
+- **ScreenshotProcessor** - Handles Screenshot events in dedicated thread (see [Modules](MODULES.md))
+- **DbProcessor** - Background database operations
 
 ---
 
@@ -460,14 +468,27 @@ def _process_entry(self, cmdr: str, journal: Dict[str, Any]) -> None:
     * cmdr: str - The current commander name.
     * journal: Dict[str, Any] - The journal event data.
     
-    Protected method - override in subclasses to implement
-    custom journal event processing logic.
-    
-    Default implementation: No operation (pass).
+    Routes events to specialized processors based on event type.
+    Currently routes Screenshot events to ScreenshotProcessor via
+    screenshot_dispatch_queue. Other events go to database_dispatch_queue.
     """
 ```
 
-**Extension Point:** Override this method to add journal processing logic.
+**Event Routing:**
+
+```python
+event_name = journal.get("event")
+
+# Screenshot events → ScreenshotProcessor
+if event_name == "Screenshot":
+    self.screenshot_dispatch_queue.put((cmdr, journal))
+    return
+
+# All other events → DbProcessor
+self.database_dispatch_queue.put((cmdr, journal))
+```
+
+See [Modules Documentation](MODULES.md) for details on specialized processors.
 
 #### run()
 

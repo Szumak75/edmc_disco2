@@ -4,7 +4,11 @@ dialogs.py
 Author : Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 6.02.2026, 22:03:15
 
-Purpose:
+Purpose: Dialog management system for Disco2 plugin UI.
+
+Provides the main application dialog window (Disco2MainDialog) and supporting
+classes for managing tabbed forms and UI components. Implements lazy window
+initialization to prevent interference with EDMC's main window positioning.
 """
 
 import time

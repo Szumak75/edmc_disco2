@@ -47,6 +47,12 @@ Complete documentation for developing and extending the plugin:
   - Logging infrastructure
   - Complete usage examples
 
+- **[Modules Package](docs/MODULES.md)** - Specialized event processors
+  - ScreenshotProcessor - Screenshot event handling
+  - Modular architecture for event-specific processing
+  - Queue-based communication patterns
+  - Thread management and lifecycle
+
 - **[Database Module](docs/DATABASE.md)** - Persistent storage infrastructure
   - DatabaseManager - Connection and initialization
   - DbProcessor - Background database operations

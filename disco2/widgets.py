@@ -4,7 +4,12 @@ widgets.py
 Author : Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 24.11.2025, 20:58:07
 
-Purpose:
+Purpose: Custom Tkinter widgets for Disco2 plugin UI.
+
+Provides specialized widgets including labeled entry fields (LabeledEntry),
+tabbed form containers (TabbedForm), and rotating status labels (RotatingLabel)
+for displaying dynamic text with animation effects. All widgets integrate with
+EDMC's theme system for consistent appearance.
 """
 
 # #[Modules]###################################################################

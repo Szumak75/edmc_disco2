@@ -1091,6 +1091,11 @@ class EDScanOrganicTypes(object, metaclass=ReadOnlyClass):
 class EDMCEventFilter(object, metaclass=ReadOnlyClass):
     """EDMC unwanted events filter definitions."""
 
+    # ScreenShot Event Filter
+    screenshot_event_filter: Dict[str, bool] = {
+        EDEventNames.SCREENSHOT: True,
+    }
+
     # StarSystem Data Container Event Filter
     star_system_data_container_event_filter: Dict[str, bool] = {
         # EDEventNames.LOCATION: True,
