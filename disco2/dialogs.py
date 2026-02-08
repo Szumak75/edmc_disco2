@@ -29,23 +29,26 @@ from disco2.jsktoolbox.raisetool import Raise
 from inspect import currentframe
 from typing import Any, Dict, Optional, Tuple, Union, cast, TYPE_CHECKING
 import tkinter as tk
+from queue import Queue, Empty
+import threading
 from disco2.jsktoolbox.tktool import CreateToolTip, TkBase, StatusBarTkFrame
-
 
 from disco2.jsktoolbox.systemtool import Path, PathChecker
 
 from disco2.widgets import LabeledEntry, TabbedForm, RotatingLabel
 
+from disco2.modules import StatusClientMixin
+
 if TYPE_CHECKING:
     from disco2.engines import EdJournalDispatcher
     from disco2.modules import ScreenshotProcessor, StarSystemProcessor
+    from disco2.modules.status import StatusMessage
     from disco2.core import App
 
 
 class _Keys(object, metaclass=ReadOnlyClass):
     """Class for holding constant keys used in dialogs."""
 
-    APP: str = "__app__"
     CONFIGURATION: str = "__configuration__"
     GEOMETRY_INITIALIZED: str = "__geometry_initialized__"
     MAXSIZE_SET: str = "__maxsize_set__"
@@ -62,6 +65,11 @@ class _Keys(object, metaclass=ReadOnlyClass):
     # FormContainer keys
     IDX: str = "__idx__"
     FORM: str = "__form__"
+
+    # App keys
+    APP: str = "__app__"
+    STATUS_STOP: str = "__status_stop__"
+    STATUS_THREAD: str = "__status_thread__"
 
 
 class FormContainer(BData):
@@ -123,32 +131,38 @@ class FormContainer(BData):
         return data
 
 
-class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
-    """Main dialog for the Disco2 plugin."""
+class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientMixin):
+    """Main dialog for the Disco2 plugin.
+
+    Inherits from StatusClientMixin to send status messages to the StatusProcessor.
+    """
 
     def __init__(
         self,
-        master: Optional[tk.Widget] = None,
-        app: Optional["App"] = None,
-        screenshot_processor: Optional["ScreenshotProcessor"] = None,
-        starsystem_processor: Optional["StarSystemProcessor"] = None,
-        configuration: Optional[Configuration] = None,
+        master: Optional[tk.Widget],
+        app: "App",
+        screenshot_processor: "ScreenshotProcessor",
+        starsystem_processor: "StarSystemProcessor",
+        configuration: "Configuration",
     ) -> None:
         """Initialize the main dialog.
 
         Creates a hidden window that can be shown later with show() method.
 
         ### Arguments:
-        * master: Optional[tk.Widget] - Parent widget. Defaults to None.
-        * app: Optional[App] - Application instance for logging. Defaults to None.
-        * screenshot_processor: Optional[ScreenshotProcessor] - Screenshot processor (for accessing dialog_queue). Defaults to None.
-        * starsystem_processor: Optional[StarSystemProcessor] - Star system processor (for accessing dialog_queue). Defaults to None.
-        * configuration: Optional[Configuration] - Configuration instance for storing window geometry. Defaults to None.
+        * master: Optional[tk.Widget] - Parent widget.
+        * app: App - Application instance for logging.
+        * screenshot_processor: ScreenshotProcessor - Screenshot processor (for accessing dialog_queue).
+        * starsystem_processor: StarSystemProcessor - Star system processor (for accessing dialog_queue).
+        * configuration: Configuration - Configuration instance for storing window geometry.
         """
         super().__init__(master=master)
 
         # Store app reference
         self._set_data(key=_Keys.APP, value=app, set_default_type=object)
+
+        # Attach logger
+        self.attach_logger(server=app.logging_server, name=self._c_name)
 
         # Store configuration reference
         self._set_data(
@@ -190,6 +204,23 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
             )
 
         self._setup_ui()
+
+        # Setup status client
+        self.attach_status_queue(self.__app.status_client_queue)
+
+        # Start status listener thread
+        stop_event = threading.Event()
+        self._set_data(
+            key=_Keys.STATUS_STOP, value=stop_event, set_default_type=threading.Event
+        )
+        thread = threading.Thread(
+            target=self.__status_listener, name="StatusListener", daemon=True
+        )
+        self._set_data(
+            key=_Keys.STATUS_THREAD, value=thread, set_default_type=threading.Thread
+        )
+        thread.start()
+
         self.withdraw()
 
     # #[PUBLIC METHODS]####################################################################
@@ -219,6 +250,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         self.lift()
         self.focus_force()
         self.logger.message_info = "Main dialog shown"
+        self.send_status_message("Main dialog opened")
 
     def hide(self) -> None:
         """Hide the dialog window without destroying it."""
@@ -238,6 +270,19 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         pic_converter = self._get_data(key=_Keys.PIC_CONVERTER, default_value=None)
         if pic_converter:
             pic_converter.stop()
+
+        # Stop status listener
+        try:
+            self.__status_stop_event.set()
+        except RuntimeError:
+            # Ignore if not initialized
+            pass
+
+        thread: Optional[threading.Thread] = self._get_data(
+            key=_Keys.STATUS_THREAD, default_value=None
+        )
+        if thread and thread.is_alive():
+            thread.join(timeout=1.0)
 
         self.destroy()
 
@@ -308,6 +353,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
             key=_Keys.STATUS_BAR, value=status_bar, set_default_type=StatusBarTkFrame
         )
         self.__status_bar.clear()
+        self.__status_bar.set("Ready")
 
     def _restore_geometry(self) -> None:
         """Restore window geometry from configuration."""
@@ -377,10 +423,87 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         )
 
     # #[PRIVATE METHODS]####################################################################
+    def __status_listener(self) -> None:
+        """Worker thread for status messages."""
+        stop_event: threading.Event = self.__status_stop_event
+        queue_obj: Queue = self.__app.status_dialog_queue
+
+        current_msg: Optional[StatusMessage] = None
+        current_start: float = 0.0
+
+        self.logger.message_info = "Status listener started"
+
+        while not stop_event.is_set():
+            try:
+                wait_time = 0.5
+                if current_msg:
+                    elapsed = time.time() - current_start
+                    remaining = current_msg.timeout - elapsed
+                    if remaining <= 0:
+                        # Timeout - clear
+                        self.after(0, self.__status_bar.clear)
+                        current_msg = None
+                    else:
+                        wait_time = min(remaining, 0.2)
+
+                # Check for new message
+                new_msg: StatusMessage = queue_obj.get(timeout=wait_time)
+
+                # New message arrived
+                if current_msg:
+                    elapsed = time.time() - current_start
+                    if elapsed < 3.0:
+                        time.sleep(3.0 - elapsed)
+
+                current_msg = new_msg
+                current_start = time.time()
+                self.after(0, lambda m=current_msg.message: self.__status_bar.set(m))
+
+            except Empty:
+                pass
+
+        self.logger.message_info = "Status listener stopped"
 
     # #[PUBLIC PROPERTIES]####################################################################
 
     # #[PRIVATE PROPERTIES]####################################################################
+    @property
+    def __app(self) -> "App":
+        """Get App instance.
+
+        ### Returns:
+        App - The application instance.
+
+        ### Raises:
+        * RuntimeError: If app is not initialized.
+        """
+        app = self._get_data(key=_Keys.APP)
+        if app is None:
+            raise Raise.error(
+                "App not initialized", RuntimeError, self._c_name, currentframe()
+            )
+        return app
+
+    @property
+    def __status_stop_event(self) -> threading.Event:
+        """Get status stop event.
+
+        ### Returns:
+        threading.Event - The status stop event.
+
+        ### Raises:
+        * RuntimeError: If status stop event is not initialized.
+        """
+        event: Optional[threading.Event] = self._get_data(key=_Keys.STATUS_STOP)
+        if event is None:
+            raise Raise.error(
+                "Status stop event not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return event
+
     @property
     def __status_bar(self) -> StatusBarTkFrame:
         """Get the status bar widget.

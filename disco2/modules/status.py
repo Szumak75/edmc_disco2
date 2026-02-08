@@ -224,7 +224,7 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
         self.logger.message_info = "Status Processor thread started"
         while not self.stopped:
             try:
-                message = self.__event_dispatch_queue.get(timeout=0.2)
+                message = self.client_queue.get(timeout=0.2)
             except queue.Empty:
                 continue
             if isinstance(message, StatusMessage):
@@ -243,26 +243,7 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
         """
         # Placeholder for actual processing logic
         self.logger.message_info = f"Processing status event with message: {message.message} and timeout: {message.timeout} seconds"
-
-    @property
-    def __event_dispatch_queue(self) -> Queue:
-        """Get event dispatch queue.
-
-        ### Returns:
-        Queue - The event operation queue.
-
-        ### Raises:
-        * RuntimeError: If event dispatch queue is not initialized.
-        """
-        queue: Optional[Queue] = self._get_data(key=_Keys.STATUS_CLIENT_QUEUE)
-        if queue is None:
-            raise Raise.error(
-                "Event dispatch queue not properly initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return queue
+        self.dialog_queue.put(message)
 
     @property
     def dialog_queue(self) -> Queue:

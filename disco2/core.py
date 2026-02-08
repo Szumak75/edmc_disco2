@@ -357,17 +357,17 @@ class App(BData):
         )
 
     @property
-    def status_client_queue(self) -> Union[Queue, SimpleQueue]:
+    def status_client_queue(self) -> Queue:
         """Get status client queue.
 
         ### Returns:
-        Union[Queue, SimpleQueue] - The status client queue instance.
+        Queue - The status client queue instance.
         """
         stat_queue: Optional[Queue] = self._get_data(
             key=_Keys.STATUS_CLIENT_QUEUE, default_value=None
         )
         if stat_queue is None:
-            return SimpleQueue()  # Return an empty queue if not set
+            return Queue()  # Return an empty queue if not set
         return stat_queue
 
     @status_client_queue.setter
@@ -384,17 +384,17 @@ class App(BData):
         )
 
     @property
-    def status_dialog_queue(self) -> Union[Queue, SimpleQueue]:
+    def status_dialog_queue(self) -> Queue:
         """Get status dialog queue.
 
         ### Returns:
-        Union[Queue, SimpleQueue] - The status dialog queue instance.
+        Queue - The status dialog queue instance.
         """
         stat_queue: Optional[Queue] = self._get_data(
             key=_Keys.STATUS_DIALOG_QUEUE, default_value=None
         )
         if stat_queue is None:
-            return SimpleQueue()  # Return an empty queue if not initialized
+            return Queue()  # Return an empty queue if not initialized
         return stat_queue
 
     @status_dialog_queue.setter
@@ -645,6 +645,21 @@ class Disco2(LoggingComponentMixin):
             configuration: Optional[Configuration] = self._get_data(
                 key=_Keys.CONFIGURATION, default_value=None
             )
+
+            if app is None:
+                raise Raise.error(
+                    "App instance not properly initialized for dialog creation",
+                    RuntimeError,
+                    self._c_name,
+                    currentframe(),
+                )
+            if configuration is None:
+                raise Raise.error(
+                    "Configuration not properly initialized for dialog creation",
+                    RuntimeError,
+                    self._c_name,
+                    currentframe(),
+                )
 
             dialog = Disco2MainDialog(
                 master=master,
