@@ -62,14 +62,6 @@ class StatusClientMixin(BData):
         * message: str - The status message content.
         * timeout: int - Duration in seconds for which the message should be displayed (default: 10 seconds).
         """
-        if self._get_data(key=_Keys.STATUS_CLIENT_QUEUE) is None:
-            raise Raise.error(
-                "Status client queue not attached",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-
         status_message = StatusMessage(message=message, timeout=timeout)
         self.__status_client_queue.put(status_message)
 
