@@ -31,8 +31,8 @@ The following directories contain **local copies** of external libraries and **M
 - [ ] Review `modules.starsystem` docstrings (already mostly good, but worth a final pass)
 
 ### Testing
-- [ ] Verify test coverage for new modules (`modules/status.py`, `modules/screenshot.py`, `modules/starsystem.py`)
-- [ ] Add tests for `PicConverter` logic
+- [x] Verify test coverage for new modules (`modules/status.py`, `modules/screenshot.py`, `modules/starsystem.py`)
+- [x] Add tests for `PicConverter` logic
 
 ### Future Features
 - [ ] Fleet Carrier data processing (placeholder exists in `load.py`)
