@@ -1091,6 +1091,13 @@ class EDScanOrganicTypes(object, metaclass=ReadOnlyClass):
 class EDMCEventFilter(object, metaclass=ReadOnlyClass):
     """EDMC unwanted events filter definitions."""
 
+    # Disco2 Message Event Filter
+    disco2_message_event_filter: Dict[str, bool] = {
+        EDEventNames.LOCATION: True,
+        EDEventNames.FSD_TARGET: True,
+        EDEventNames.FSD_JUMP: True,
+    }
+
     # ScreenShot Event Filter
     screenshot_event_filter: Dict[str, bool] = {
         EDEventNames.SCREENSHOT: True,
