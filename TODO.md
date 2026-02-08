@@ -30,7 +30,7 @@ The following directories contain **local copies** of external libraries and **M
 - [x] Review and update `dialogs.py` docstrings and typing
 - [x] Add `StatusProcessor` to `core.Disco2` lifecycle
 - [x] Implement lazy loading for `modules` package exports
-- [ ] Review `modules.starsystem` docstrings (already mostly good, but worth a final pass)
+- [x] Review and update `modules.starsystem` docstrings (already mostly good, but worth a final pass)
 
 ### Testing
 - [x] Verify test coverage for new modules (`modules/status.py`, `modules/screenshot.py`, `modules/starsystem.py`)

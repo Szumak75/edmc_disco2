@@ -240,6 +240,9 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
 
         ### Returns:
         Queue - The event operation queue.
+
+        ### Raises:
+        * RuntimeError: If event dispatch queue is not initialized.
         """
         queue: Optional[Queue] = self._get_data(key=_Keys.EVENT_QUEUE)
         if queue is None:
@@ -260,6 +263,9 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
 
         ### Returns:
         Queue - The dialog communication queue.
+
+        ### Raises:
+        * RuntimeError: If dialog queue is not initialized.
         """
         queue: Optional[Queue] = self._get_data(
             key=_Keys.DIALOG_QUEUE, default_value=None

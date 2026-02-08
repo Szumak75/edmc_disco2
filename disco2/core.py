@@ -263,6 +263,9 @@ class App(BData):
 
         ### Arguments:
         * value: bool - The debug mode.
+
+        ### Raises:
+        * ValueError: If value is not a boolean.
         """
         if value is None or not isinstance(value, bool):
             raise Raise.error(
@@ -336,6 +339,9 @@ class App(BData):
 
         ### Arguments:
         * value: str - The plugin directory.
+
+        ### Raises:
+        * ValueError: If value is not a valid string.
         """
         if value is None or not isinstance(value, str) or value == "":
             raise Raise.error(
@@ -668,6 +674,9 @@ class Disco2(LoggingComponentMixin):
 
         ### Returns:
         EdJournalDispatcher - The journal dispatcher instance.
+
+        ### Raises:
+        * RuntimeError: If journal dispatcher is not initialized.
         """
         from disco2.engines import EdJournalDispatcher
 
@@ -687,6 +696,9 @@ class Disco2(LoggingComponentMixin):
 
         ### Returns:
         DbProcessor - The database processor instance.
+
+        ### Raises:
+        * RuntimeError: If database processor is not initialized.
         """
         dbp: Optional[DbProcessor] = self._get_data(_Keys.DBP)
         if dbp is None:
@@ -704,6 +716,9 @@ class Disco2(LoggingComponentMixin):
 
         ### Returns:
         ScreenshotProcessor - The screenshot processor instance.
+
+        ### Raises:
+        * RuntimeError: If screenshot processor is not initialized.
         """
         ssp: Optional[ScreenshotProcessor] = self._get_data(_Keys.SSP)
         if ssp is None:
@@ -762,6 +777,9 @@ class Disco2(LoggingComponentMixin):
 
         ### Returns:
         App - The application lifecycle manager instance.
+
+        ### Raises:
+        * RuntimeError: If App instance is not initialized.
         """
         app: Optional[App] = self._get_data(key=_Keys.APP, default_value=None)
         if app is None:

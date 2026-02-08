@@ -73,6 +73,9 @@ class StatusClientMixin(BData):
 
         ### Returns:
         Queue - The client communication queue.
+
+        ### Raises:
+        * RuntimeError: If client queue is not initialized.
         """
         queue: Optional[Queue] = self._get_data(
             key=_Keys.STATUS_CLIENT_QUEUE, default_value=None
@@ -247,6 +250,9 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
 
         ### Returns:
         Queue - The event operation queue.
+
+        ### Raises:
+        * RuntimeError: If event dispatch queue is not initialized.
         """
         queue: Optional[Queue] = self._get_data(key=_Keys.STATUS_CLIENT_QUEUE)
         if queue is None:
@@ -267,6 +273,9 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
 
         ### Returns:
         Queue - The dialog communication queue.
+
+        ### Raises:
+        * RuntimeError: If dialog queue is not initialized.
         """
         queue: Optional[Queue] = self._get_data(
             key=_Keys.STATUS_DIALOG_QUEUE, default_value=None
@@ -288,6 +297,9 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
 
         ### Returns:
         Queue - The client communication queue.
+
+        ### Raises:
+        * RuntimeError: If client queue is not initialized.
         """
         queue: Optional[Queue] = self._get_data(
             key=_Keys.STATUS_CLIENT_QUEUE, default_value=None

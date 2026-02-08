@@ -45,14 +45,15 @@ if TYPE_CHECKING:
 class _Keys(object, metaclass=ReadOnlyClass):
     """Class for holding constant keys used in dialogs."""
 
-    MAXSIZE_SET: str = "__maxsize_set__"
-    STATUS_BAR: str = "__status_bar__"
-    TAB_FORM: str = "__tabbed_form__"
-    ROT_LABEL: str = "__rotating_label__"
-    PIC_CONVERTER: str = "__pic_converter__"
-    STARSYSTEM_GUI: str = "__starsystem_gui__"
+    APP: str = "__app__"
     CONFIGURATION: str = "__configuration__"
     GEOMETRY_INITIALIZED: str = "__geometry_initialized__"
+    MAXSIZE_SET: str = "__maxsize_set__"
+    PIC_CONVERTER: str = "__pic_converter__"
+    ROT_LABEL: str = "__rotating_label__"
+    STARSYSTEM_GUI: str = "__starsystem_gui__"
+    STATUS_BAR: str = "__status_bar__"
+    TAB_FORM: str = "__tabbed_form__"
 
     # tabbed forms
     STAR_SYSTEM_TAB: str = "__star_system_tab__"
@@ -85,6 +86,9 @@ class FormContainer(BData):
 
         ### Returns:
         int - The index of the form.
+
+        ### Raises:
+        * RuntimeError: If idx is None.
         """
         data: Optional[int] = self._get_data(key=_Keys.IDX, default_value=None)
         if data is None:
@@ -102,6 +106,9 @@ class FormContainer(BData):
 
         ### Returns:
         Union[tk.Frame, ttk.Frame] - The form frame widget.
+
+        ### Raises:
+        * RuntimeError: If form is None.
         """
         data: Optional[Union[tk.Frame, ttk.Frame]] = self._get_data(
             key=_Keys.FORM, default_value=None
@@ -141,7 +148,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         super().__init__(master=master)
 
         # Store app reference
-        self._set_data(key="__app__", value=app, set_default_type=object)
+        self._set_data(key=_Keys.APP, value=app, set_default_type=object)
 
         # Store configuration reference
         self._set_data(
@@ -380,6 +387,9 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
 
         ### Returns:
         StatusBarTkFrame - The status bar widget.
+
+        ### Raises:
+        * RuntimeError: If status_bar is None.
         """
         data: Optional[StatusBarTkFrame] = self._get_data(
             key=_Keys.STATUS_BAR, default_value=None
@@ -399,6 +409,9 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
 
         ### Returns:
         TabbedForm - The tabbed form widget.
+
+        ### Raises:
+        * RuntimeError: If tabbed_form is None.
         """
         data: Optional[TabbedForm] = self._get_data(
             key=_Keys.TAB_FORM, default_value=None
@@ -420,6 +433,9 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
 
         ### Returns:
         FormContainer - The star system tab widget container.
+
+        ### Raises:
+        * RuntimeError: If star_system_tab is None.
         """
         data: Optional[FormContainer] = self._get_data(
             key=_Keys.STAR_SYSTEM_TAB, default_value=None
