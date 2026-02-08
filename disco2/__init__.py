@@ -13,7 +13,7 @@ Exports App, Disco2, and EdJournalDispatcher classes.
 __author__: str = "Jacek 'Szumak' Kotlarski"
 __author_email__: str = "szumak@virthost.pl"
 __plugin_name__: str = "Disco2"
-__version_info__: tuple[int, int, int] = (0, 3, 6)
+__version_info__: tuple[int, int, int] = (0, 3, 7)
 __version_string__: str = ".".join(map(str, __version_info__))
 
 from importlib import import_module
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
 __all__: list[str] = [
     "App",
-    "core",
+    "Disco2",
     "EdJournalDispatcher",
 ]
 

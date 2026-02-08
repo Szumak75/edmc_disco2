@@ -248,8 +248,8 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         * parent: tk.Widget - Parent widget.
         * gui: StarSystemGui - Parent StarSystemGui instance.
         """
+        # Initialize the ttk.Frame
         ttk.Frame.__init__(self, parent)
-        TkBase.__init__(self)
 
         # Store reference to parent GUI manager
         self._set_data(
@@ -259,7 +259,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         )
 
         # Configure frame appearance
-        self.configure(relief=tk.GROOVE, borderwidth=2)
+        self.configure(padding=2)
 
         # Create UI components (placeholder)
         self._create_ui()
@@ -269,9 +269,25 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
 
         Placeholder method - UI implementation pending.
         """
+        # Create inner frame with groove border
+        inner_frame = tk.Frame(
+            self,
+            relief=tk.GROOVE,
+            borderwidth=2,
+        )
+        inner_frame.grid(row=0, column=0, sticky=tk.NSEW, padx=0, pady=0)
+
+        # Configure grid for main frame
+        self.columnconfigure(0, weight=1)
+        self.rowconfigure(0, weight=1)
+
+        # Configure grid for inner frame (2 rows)
+        inner_frame.columnconfigure(0, weight=1)
+        inner_frame.rowconfigure(0, weight=1)
+
         # Placeholder label
         label: tk.Label = tk.Label(
-            self,
+            inner_frame,
             text="Star System Display - Implementation Pending",
             font=("TkDefaultFont", 10),
         )
