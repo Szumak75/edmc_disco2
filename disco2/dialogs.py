@@ -42,7 +42,7 @@ from disco2.modules import StatusClientMixin
 if TYPE_CHECKING:
     from disco2.engines import EdJournalDispatcher
     from disco2.modules import ScreenshotProcessor, StarSystemProcessor
-    from disco2.modules.status import StatusMessage
+    from disco2.messages import StatusMessage
     from disco2.core import App
 
 

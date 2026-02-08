@@ -538,15 +538,33 @@ class Disco2(LoggingComponentMixin):
         tk.Frame - Plugin panel frame.
         """
         frame = tk.Frame(parent)
+        frame.columnconfigure(0, weight=0)
+        frame.columnconfigure(1, weight=1)
+        frame.rowconfigure(0, weight=0)
+        frame.rowconfigure(1, weight=0)
+        frame.rowconfigure(2, weight=0)
+
+        tk.Label(frame, text="System:").grid(
+            row=0, column=0, padx=1, pady=1, sticky=tk.W
+        )
+        tk.Label(frame, text="Jump to:").grid(
+            row=1, column=0, padx=1, pady=1, sticky=tk.W
+        )
+        
+        system_label = tk.Label(frame, text="")
+        jump_to_label = tk.Label(frame, text="")
+        
+        system_label.grid(row=0, column=1, padx=1, pady=1, sticky=tk.W)
+        jump_to_label.grid(row=1, column=1, padx=1, pady=1, sticky=tk.W)
 
         # Panel UI setup goes here
         button = tk.Button(
             frame,
-            text="Disco2 Plugin Panel Button",
+            text="Disco2",
             command=self.__edmc_plugin_app_action,
         )
-        button.pack(padx=10, pady=10)
-        CreateToolTip(button, "Disco2 Plugin Panel Button")
+        button.grid(row=2, column=0, columnspan=2, padx=1, pady=1, sticky=tk.EW)
+        CreateToolTip(button, "Show Disco2 dialog")
 
         if theme:
             theme.update(frame)

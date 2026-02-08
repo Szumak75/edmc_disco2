@@ -19,6 +19,7 @@ import threading
 import time
 
 from typing import TYPE_CHECKING, Optional
+from disco2.messages import StatusMessage
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.basetool import ThBaseObject
@@ -35,10 +36,6 @@ class _Keys(object, metaclass=ReadOnlyClass):
     # Queue keys
     STATUS_CLIENT_QUEUE: str = "__status_client_queue__"
     STATUS_DIALOG_QUEUE: str = "__status_dialog_queue__"
-
-    # StatusMessage keys
-    STATUS_MESSAGE: str = "__status_message__"
-    STATUS_MESSAGE_TIMEOUT: str = "__status_message_timeout__"
 
 
 class StatusClientMixin(BData):
@@ -93,62 +90,6 @@ class StatusClientMixin(BData):
                 currentframe(),
             )
         return queue
-
-
-class StatusMessage(BData):
-    """Data class for status messages."""
-
-    # #[CONSTRUCTOR]#######################################################################
-    def __init__(self, message: str, timeout: int = 10) -> None:
-        """Initialize the StatusMessage.
-
-        ### Arguments:
-        * message: str - The status message content.
-        * timeout: int - Duration in seconds for which the message should be displayed (default: 10 seconds).
-        """
-        # Ensure message is a string and timeout is an integer
-        message = message if message else ""
-        timeout = timeout if isinstance(timeout, int) else 10
-
-        # Store the message in the data storage using predefined keys
-        self._set_data(
-            key=_Keys.STATUS_MESSAGE,
-            value=message,
-            set_default_type=str,
-        )
-        # Store the timeout with a default value of 10 seconds if not provided
-        self._set_data(
-            key=_Keys.STATUS_MESSAGE_TIMEOUT,
-            value=timeout,
-            set_default_type=int,
-        )
-
-    # #[PUBLIC PROPERTIES]#################################################################
-    @property
-    def message(self) -> str:
-        """Get the status message content.
-
-        ### Returns:
-        str - The status message content.
-        """
-        obj: Optional[str] = self._get_data(key=_Keys.STATUS_MESSAGE, default_value="")
-        if obj is None:
-            return ""
-        return obj
-
-    @property
-    def timeout(self) -> int:
-        """Get the status message timeout duration.
-
-        ### Returns:
-        int - The duration in seconds for which the message should be displayed.
-        """
-        obj: Optional[int] = self._get_data(
-            key=_Keys.STATUS_MESSAGE_TIMEOUT, default_value=10
-        )
-        if obj is None:
-            return 10
-        return obj
 
 
 class StatusProcessor(ThBaseObject, LoggingComponentMixin):
