@@ -7,6 +7,7 @@ Created: 2026-02-07
 Purpose: Module for managing star system data and related UI components.
 """
 
+# #[MODULES]###########################################################################
 from inspect import currentframe
 from queue import Queue
 import queue
@@ -43,6 +44,7 @@ class StarSystemProcessor(ThBaseObject, LoggingComponentMixin):
 
     _thread: Optional[threading.Thread] = None
 
+    # #[CONSTRUCTOR]#######################################################################
     def __init__(self, app: "App", queue: Queue) -> None:
         """Initialize the StarSystemProcessor.
 
@@ -67,13 +69,15 @@ class StarSystemProcessor(ThBaseObject, LoggingComponentMixin):
             set_default_type=Queue,
         )
 
-        # Note: The actual processing logic will be implemented in the worker thread method, which will be started separately after initialization.
+        # Note: The actual processing logic will be implemented in the worker thread
+        # method, which will be started separately after initialization.
         self._set_data(
             key=_Keys.DIALOG_QUEUE,
             value=Queue(),
             set_default_type=Queue,
         )
 
+    # #[PUBLIC METHODS]####################################################################
     def start(self) -> None:
         """Start the star system processor thread."""
         if self._thread and self._thread.is_alive():
@@ -94,6 +98,19 @@ class StarSystemProcessor(ThBaseObject, LoggingComponentMixin):
             self._thread.join()
             time.sleep(0.2)  # Allow thread to stop
 
+    # #[PROTECTED METHODS]#################################################################
+    def _process_entry(self, cmdr: str, journal: Dict[str, Any]) -> None:
+        """Process a single journal entry.
+
+        ### Arguments:
+        * cmdr: str - Commander name associated with the journal entry.
+        * journal: Dict[str, Any] - Journal event data to process.
+        """
+        # Placeholder for actual processing logic
+        self.logger.message_info = (
+            f"Processing star system event for commander {cmdr} with data: {journal}"
+        )
+
     def _run(self) -> None:
         """Worker thread method for processing star system events.
 
@@ -107,38 +124,7 @@ class StarSystemProcessor(ThBaseObject, LoggingComponentMixin):
                 continue
             self._process_entry(cmdr, journal)
 
-    def _process_entry(self, cmdr: str, journal: Dict[str, Any]) -> None:
-        """Process a single journal entry.
-
-        ### Arguments:
-        * cmdr: str - Commander name associated with the journal entry.
-        * journal: Dict[str, Any] - Journal event data to process.
-        """
-        # Placeholder for actual processing logic
-        self.logger.message_info = (
-            f"Processing star system event for commander {cmdr} with data: {journal}"
-        )
-
-    @property
-    def __event_dispatch_queue(self) -> Queue:
-        """Get event dispatch queue.
-
-        ### Returns:
-        Queue - The event operation queue.
-
-        ### Raises:
-        * RuntimeError: If event dispatch queue is not initialized.
-        """
-        queue: Optional[Queue] = self._get_data(key=_Keys.EVENT_QUEUE)
-        if queue is None:
-            raise Raise.error(
-                "Event dispatch queue not properly initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return queue
-
+    # #[PUBLIC PROPERTIES]#################################################################
     @property
     def dialog_queue(self) -> Queue:
         """Get the dialog communication queue.
@@ -158,6 +144,27 @@ class StarSystemProcessor(ThBaseObject, LoggingComponentMixin):
         if queue is None:
             raise Raise.error(
                 f"Dialog queue not properly initialized: {type(queue)}",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return queue
+
+    # #[PRIVATE PROPERTIES]################################################################
+    @property
+    def __event_dispatch_queue(self) -> Queue:
+        """Get event dispatch queue.
+
+        ### Returns:
+        Queue - The event operation queue.
+
+        ### Raises:
+        * RuntimeError: If event dispatch queue is not initialized.
+        """
+        queue: Optional[Queue] = self._get_data(key=_Keys.EVENT_QUEUE)
+        if queue is None:
+            raise Raise.error(
+                "Event dispatch queue not properly initialized",
                 RuntimeError,
                 self._c_name,
                 currentframe(),
@@ -187,6 +194,7 @@ class StarSystemGui(LoggingComponentMixin):
     to inherit from BData explicitly.
     """
 
+    # #[CONSTRUCTOR]#######################################################################
     def __init__(self, app: "App", dialog_queue: Queue) -> None:
         """Initialize the StarSystemGui.
 
@@ -220,6 +228,7 @@ class StarSystemGui(LoggingComponentMixin):
             value=None,
         )
 
+    # #[PUBLIC METHODS]####################################################################
     def create_frame(self, parent: tk.Widget) -> "StarSystemFrame":
         """Create GUI frame for star system display.
 
@@ -247,6 +256,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
     for bidirectional communication.
     """
 
+    # #[CONSTRUCTOR]#######################################################################
     def __init__(self, parent: tk.Widget, gui: StarSystemGui) -> None:
         """Initialize the StarSystemFrame.
 
@@ -270,6 +280,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         # Create UI components (placeholder)
         self._create_ui()
 
+    # #[PROTECTED METHODS]#################################################################
     def _create_ui(self) -> None:
         """Create UI components.
 

@@ -20,7 +20,7 @@ from unittest.mock import MagicMock, patch, PropertyMock
 from disco2.core import App
 from disco2.modules import (
     PicConverter,
-    SSC_Keys,
+    _PCKeys,
     ScreenshotProcessor,
     StarSystemProcessor,
     StatusClientMixin,
@@ -226,9 +226,9 @@ class TestScreenshotProcessor(TestModulesBase):
         self.assertEqual(processor.dialog_queue.qsize(), 1)
         data = processor.dialog_queue.get()
 
-        self.assertEqual(data[SSC_Keys.SYSTEM], "Sol")
-        self.assertEqual(data[SSC_Keys.FILENAME], "Shot.bmp")
-        self.assertTrue(data[SSC_Keys.TIMESTAMP].startswith("3309"))
+        self.assertEqual(data[_PCKeys.SYSTEM], "Sol")
+        self.assertEqual(data[_PCKeys.FILENAME], "Shot.bmp")
+        self.assertTrue(data[_PCKeys.TIMESTAMP].startswith("3309"))
 
 
 class TestPicConverter(TestModulesBase):
@@ -307,10 +307,10 @@ class TestPicConverter(TestModulesBase):
 
         # Test data
         data = {
-            SSC_Keys.FILENAME: "test.bmp",
-            SSC_Keys.TIMESTAMP: "33090101",
-            SSC_Keys.SYSTEM: "Sol",
-            SSC_Keys.BODY: "Earth",
+            _PCKeys.FILENAME: "test.bmp",
+            _PCKeys.TIMESTAMP: "33090101",
+            _PCKeys.SYSTEM: "Sol",
+            _PCKeys.BODY: "Earth",
         }
 
         # Run processing

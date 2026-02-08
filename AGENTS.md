@@ -127,6 +127,31 @@ Sekcje poniżej opisują preferowane ustawienia dla agentów AI (Gemini, Copilot
 - Dodawaj adnotacje typów do nowych funkcji i metod.
 - Preferuj pojedyncze cudzysłowy, chyba że podwójne są wymagane.
 
+#### Struktura klas i organizacja kodu
+
+**Wymagania bezwzględne dla organizacji klas:**
+
+1. **Sekcje kodu:** Kod klasy musi być podzielony na sekcje oddzielone separatorami (komentarzami).
+2. **Format separatora:** `# #[SECTION NAME]#####...` (długość 80 znaków).
+3. **Kolejność sekcji:**
+   - `CONSTANTS`
+   - `CONSTRUCTOR`
+   - `PUBLIC PROPERTIES`
+   - `PROTECTED PROPERTIES`
+   - `PRIVATE PROPERTIES`
+   - `PUBLIC METHODS`
+   - `PROTECTED METHODS`
+   - `PRIVATE METHODS`
+   - `STATIC/CLASS METHODS`
+4. **Sortowanie:** Metody i właściwości wewnątrz każdej sekcji **muszą być posortowane alfabetycznie**.
+5. **Typowanie:** Wszystkie metody i właściwości muszą posiadać pełne typowanie (type hints).
+
+**Przykład separatora:**
+
+```python
+# #[PUBLIC METHODS]####################################################################
+```
+
 #### Standardy Docstringów
 
 **Wymagania bezwzględne:**

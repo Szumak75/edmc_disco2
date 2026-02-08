@@ -61,6 +61,7 @@ class ScreenshotConfigPanel(BData):
     ```
     """
 
+    # #[CONSTRUCTOR]#######################################################################
     def __init__(self, parent: ttk.Notebook) -> None:
         """Initialize the configuration panel.
 
@@ -76,25 +77,52 @@ class ScreenshotConfigPanel(BData):
         self._create_ui()
         self._load_from_config()
 
-    @property
-    def frame(self) -> nb.Frame:
-        """Get the frame widget.
+    # #[PUBLIC METHODS]####################################################################
+    def save(self) -> None:
+        """Save settings via EDMC config API."""
+        src_entry: Optional[tk.Entry] = self._get_data(
+            key=_Keys.SRC_ENTRY, default_value=None
+        )
+        if src_entry:
+            config.set("disco2.screenshot.src_dir", src_entry.get())
 
-        ### Returns:
-        nb.Frame - The frame widget instance.
+        dst_entry: Optional[tk.Entry] = self._get_data(
+            key=_Keys.DST_ENTRY, default_value=None
+        )
+        if dst_entry:
+            config.set("disco2.screenshot.dst_dir", dst_entry.get())
 
-        ### Raises:
-        * RuntimeError: Frame not properly initialized.
+        move_var: Optional[tk.BooleanVar] = self._get_data(
+            key=_Keys.MOVE_VAR, default_value=None
+        )
+        if move_var:
+            config.set("disco2.screenshot.move", move_var.get())
+
+        convert_var: Optional[tk.BooleanVar] = self._get_data(
+            key=_Keys.CONVERT_VAR, default_value=None
+        )
+        if convert_var:
+            config.set("disco2.screenshot.convert", convert_var.get())
+
+        type_var: Optional[tk.StringVar] = self._get_data(
+            key=_Keys.TYPE_VAR, default_value=None
+        )
+        if type_var:
+            config.set("disco2.screenshot.type", type_var.get())
+
+    # #[PROTECTED METHODS]#################################################################
+    def _browse_directory(self, entry: tk.Entry, title: str) -> None:
+        """Open directory selection dialog.
+
+        ### Arguments:
+        * entry: tk.Entry - Entry widget to update with selected path.
+        * title: str - Dialog title.
         """
-        obj: Optional[nb.Frame] = self._get_data(key=_Keys.FRAME)
-        if obj is None:
-            raise Raise.error(
-                "Frame not properly initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return obj
+        initial_dir: str = entry.get() or "/"
+        directory: str = filedialog.askdirectory(title=title, initialdir=initial_dir)
+        if directory:
+            entry.delete(0, tk.END)
+            entry.insert(0, directory)
 
     def _create_ui(self) -> None:
         """Create the configuration UI."""
@@ -234,50 +262,26 @@ class ScreenshotConfigPanel(BData):
             file_type: str = config.get_str("disco2.screenshot.type") or "jpg"
             type_var.set(file_type)
 
-    def save(self) -> None:
-        """Save settings via EDMC config API."""
-        src_entry: Optional[tk.Entry] = self._get_data(
-            key=_Keys.SRC_ENTRY, default_value=None
-        )
-        if src_entry:
-            config.set("disco2.screenshot.src_dir", src_entry.get())
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def frame(self) -> nb.Frame:
+        """Get the frame widget.
 
-        dst_entry: Optional[tk.Entry] = self._get_data(
-            key=_Keys.DST_ENTRY, default_value=None
-        )
-        if dst_entry:
-            config.set("disco2.screenshot.dst_dir", dst_entry.get())
+        ### Returns:
+        nb.Frame - The frame widget instance.
 
-        move_var: Optional[tk.BooleanVar] = self._get_data(
-            key=_Keys.MOVE_VAR, default_value=None
-        )
-        if move_var:
-            config.set("disco2.screenshot.move", move_var.get())
-
-        convert_var: Optional[tk.BooleanVar] = self._get_data(
-            key=_Keys.CONVERT_VAR, default_value=None
-        )
-        if convert_var:
-            config.set("disco2.screenshot.convert", convert_var.get())
-
-        type_var: Optional[tk.StringVar] = self._get_data(
-            key=_Keys.TYPE_VAR, default_value=None
-        )
-        if type_var:
-            config.set("disco2.screenshot.type", type_var.get())
-
-    def _browse_directory(self, entry: tk.Entry, title: str) -> None:
-        """Open directory selection dialog.
-
-        ### Arguments:
-        * entry: tk.Entry - Entry widget to update with selected path.
-        * title: str - Dialog title.
+        ### Raises:
+        * RuntimeError: Frame not properly initialized.
         """
-        initial_dir: str = entry.get() or "/"
-        directory: str = filedialog.askdirectory(title=title, initialdir=initial_dir)
-        if directory:
-            entry.delete(0, tk.END)
-            entry.insert(0, directory)
+        obj: Optional[nb.Frame] = self._get_data(key=_Keys.FRAME)
+        if obj is None:
+            raise Raise.error(
+                "Frame not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return obj
 
 
 # #[EOF]#######################################################################

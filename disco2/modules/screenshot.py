@@ -1,49 +1,13 @@
 # -*- coding: utf-8 -*-
 """
+screenshot.py
 Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2026-02-07
 
-Purpose: Screenshot event processing module.
-
-Provides components for handling screenshot events and conversion:
-- ScreenshotProcessor: Background thread for processing journal events
-- PicConverter: Logic for converting and moving screenshot files
-- PicConverterFrame: UI for screenshot converter settings and status
+Purpose: Module for handling screenshot processing and conversion.
 """
 
-# Event examples:
-# { "timestamp":"2026-01-31T11:48:16Z",
-# "event":"Screenshot",
-# "Filename":"\\ED_Pictures\\Screenshot_0000.bmp",
-# "Width":1920,
-# "Height":1080,
-# "System":"Synuefe CX-Z b46-2",
-# "Body":"Caleson City",
-# "Latitude":-2.525547,
-# "Longitude":-51.486774,
-# "Heading":0 }
-#
-# { "timestamp":"2025-09-26T20:34:57Z",
-# "event":"Screenshot",
-# "Filename":"\\ED_Pictures\\Screenshot_0000.bmp",
-# "Width":1920,
-# "Height":1080,
-# "System":"Synuefe AB-N c23-1",
-# "Body":"Synuefe AB-N c23-1 5 a",
-# "Latitude":-61.164551,
-# "Longitude":86.136353,
-# "Heading":318,
-# "Altitude":453.280304 }
-#
-# { "timestamp":"2025-11-23T15:46:06Z",
-# "event":"Screenshot",
-# "Filename":"\\ED_Pictures\\Screenshot_0000.bmp",
-# "Width":1920,
-# "Height":1080,
-# "System":"Synuefe CX-Z b46-2",
-# "Body":"Synuefe CX-Z b46-2 1" }
-
-
+# #[MODULES]###########################################################################
 from datetime import datetime, timedelta
 from inspect import currentframe
 import os
@@ -61,6 +25,7 @@ import tkinter as tk
 from tkinter import filedialog
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 from tkinter import ttk
+
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool.data import BData
 from disco2.jsktoolbox.basetool.threads import ThBaseObject
@@ -73,7 +38,7 @@ if TYPE_CHECKING:
     from disco2.core import App
 
 
-class SSC_Keys(object, metaclass=ReadOnlyClass):
+class _PCKeys(object, metaclass=ReadOnlyClass):
     """Keys for screenshot data dictionary."""
 
     TIMESTAMP: str = "timestamp"
@@ -84,7 +49,7 @@ class SSC_Keys(object, metaclass=ReadOnlyClass):
     BODY: str = "Body"
 
 
-class _Keys(object, metaclass=ReadOnlyClass):
+class _IntKeys(object, metaclass=ReadOnlyClass):
     """Keys for internal storage."""
 
     EVENT_QUEUE: str = "__event_queue__"
@@ -113,6 +78,7 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
 
     _thread: Optional[threading.Thread] = None
 
+    # #[CONSTRUCTOR]#######################################################################
     def __init__(self, app: "App", queue: Queue) -> None:
         """Initialize the ScreenshotProcessor.
 
@@ -132,18 +98,20 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
 
         # Store the event queue in the processor's data storage for access in the worker thread
         self._set_data(
-            key=_Keys.EVENT_QUEUE,
+            key=_IntKeys.EVENT_QUEUE,
             value=queue,
             set_default_type=Queue,
         )
 
-        # Note: The actual processing logic will be implemented in the worker thread method, which will be started separately after initialization.
+        # Note: The actual processing logic will be implemented in the worker thread
+        # method, which will be started separately after initialization.
         self._set_data(
-            key=_Keys.DIALOG_QUEUE,
+            key=_IntKeys.DIALOG_QUEUE,
             value=Queue(),
             set_default_type=Queue,
         )
 
+    # #[PUBLIC METHODS]####################################################################
     def start(self) -> None:
         """Start the screenshot processor thread."""
         if self._thread and self._thread.is_alive():
@@ -164,19 +132,7 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
             self._thread.join()
             time.sleep(0.2)  # Allow thread to stop
 
-    def _run(self) -> None:
-        """Run loop for background worker thread.
-
-        Continuously processes queued journal events until the thread
-        is stopped via the stopped flag (inherited from ThBaseObject).
-        """
-        while not self.stopped:
-            try:
-                cmdr, journal = self.__event_dispatch_queue.get(timeout=0.2)
-            except queue.Empty:
-                continue
-            self._process_entry(cmdr, journal)
-
+    # #[PROTECTED METHODS]#################################################################
     def _process_entry(self, cmdr: str, journal: Dict[str, Any]) -> None:
         """Process a single journal entry.
 
@@ -191,16 +147,30 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
 
         # create data dict for PicConverter
         data: Dict[str, Any] = {
-            SSC_Keys.TIMESTAMP: self.__str_time(journal.get(SSC_Keys.TIMESTAMP, "")),
-            SSC_Keys.FILENAME: self.__filename(journal.get(SSC_Keys.FILENAME, "")),
-            SSC_Keys.WIDTH: journal.get(SSC_Keys.WIDTH, 0),
-            SSC_Keys.HEIGHT: journal.get(SSC_Keys.HEIGHT, 0),
-            SSC_Keys.SYSTEM: journal.get(SSC_Keys.SYSTEM, ""),
-            SSC_Keys.BODY: journal.get(SSC_Keys.BODY, ""),
+            _PCKeys.TIMESTAMP: self.__str_time(journal.get(_PCKeys.TIMESTAMP, "")),
+            _PCKeys.FILENAME: self.__filename(journal.get(_PCKeys.FILENAME, "")),
+            _PCKeys.WIDTH: journal.get(_PCKeys.WIDTH, 0),
+            _PCKeys.HEIGHT: journal.get(_PCKeys.HEIGHT, 0),
+            _PCKeys.SYSTEM: journal.get(_PCKeys.SYSTEM, ""),
+            _PCKeys.BODY: journal.get(_PCKeys.BODY, ""),
         }
         # send data to PicConverter via dialog queue
         self.dialog_queue.put(data)
 
+    def _run(self) -> None:
+        """Run loop for background worker thread.
+
+        Continuously processes queued journal events until the thread
+        is stopped via the stopped flag (inherited from ThBaseObject).
+        """
+        while not self.stopped:
+            try:
+                cmdr, journal = self.__event_dispatch_queue.get(timeout=0.2)
+            except queue.Empty:
+                continue
+            self._process_entry(cmdr, journal)
+
+    # #[PRIVATE METHODS]###################################################################
     def __filename(self, file_path: str) -> str:
         """Extract filename from file path.
 
@@ -235,26 +205,7 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
 
         return dt_obj2.strftime("%Y%m%d-%H%M%S")
 
-    @property
-    def __event_dispatch_queue(self) -> Queue:
-        """Get event dispatch queue.
-
-        ### Returns:
-        Queue - The event operation queue.
-
-        ### Raises:
-        * RuntimeError: If event dispatch queue is not initialized.
-        """
-        queue: Optional[Queue] = self._get_data(key=_Keys.EVENT_QUEUE)
-        if queue is None:
-            raise Raise.error(
-                "Event dispatch queue not properly initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return queue
-
+    # #[PUBLIC PROPERTIES]#################################################################
     @property
     def dialog_queue(self) -> Queue:
         """Get the dialog communication queue.
@@ -269,11 +220,32 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
         * RuntimeError: If dialog queue is not initialized.
         """
         queue: Optional[Queue] = self._get_data(
-            key=_Keys.DIALOG_QUEUE, default_value=None
+            key=_IntKeys.DIALOG_QUEUE, default_value=None
         )
         if queue is None:
             raise Raise.error(
                 f"Dialog queue not properly initialized: {type(queue)}",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return queue
+
+    # #[PRIVATE PROPERTIES]################################################################
+    @property
+    def __event_dispatch_queue(self) -> Queue:
+        """Get event dispatch queue.
+
+        ### Returns:
+        Queue - The event operation queue.
+
+        ### Raises:
+        * RuntimeError: If event dispatch queue is not initialized.
+        """
+        queue: Optional[Queue] = self._get_data(key=_IntKeys.EVENT_QUEUE)
+        if queue is None:
+            raise Raise.error(
+                "Event dispatch queue not properly initialized",
                 RuntimeError,
                 self._c_name,
                 currentframe(),
@@ -293,6 +265,7 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
     Communication with ScreenshotProcessor happens via Queue for loose coupling.
     """
 
+    # #[CONSTRUCTOR]#######################################################################
     def __init__(self, app: "App", dialog_queue: Queue) -> None:
         """Initialize the PicConverter.
 
@@ -308,22 +281,22 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
 
         # Store dialog queue for communication (loose coupling - no direct ScreenshotProcessor dependency)
         self._set_data(
-            key=_Keys.DIALOG_QUEUE,
+            key=_IntKeys.DIALOG_QUEUE,
             value=dialog_queue,
             set_default_type=Queue,
         )
 
         # Initialize configuration with defaults (will be loaded via load_config)
-        self._set_data(key=_Keys.SRC_DIR, value="", set_default_type=str)
-        self._set_data(key=_Keys.DST_DIR, value="", set_default_type=str)
-        self._set_data(key=_Keys.MOVE, value=False, set_default_type=bool)
-        self._set_data(key=_Keys.CONVERT, value=False, set_default_type=bool)
-        self._set_data(key=_Keys.TYPE, value="jpg", set_default_type=str)
+        self._set_data(key=_IntKeys.SRC_DIR, value="", set_default_type=str)
+        self._set_data(key=_IntKeys.DST_DIR, value="", set_default_type=str)
+        self._set_data(key=_IntKeys.MOVE, value=False, set_default_type=bool)
+        self._set_data(key=_IntKeys.CONVERT, value=False, set_default_type=bool)
+        self._set_data(key=_IntKeys.TYPE, value="jpg", set_default_type=str)
 
         # Initialize worker thread control
-        self._set_data(key=_Keys.WORKER_RUNNING, value=False, set_default_type=bool)
+        self._set_data(key=_IntKeys.WORKER_RUNNING, value=False, set_default_type=bool)
         self._set_data(
-            key=_Keys.WORKER_THREAD,
+            key=_IntKeys.WORKER_THREAD,
             value=None,
             set_default_type=Optional[threading.Thread],
         )
@@ -331,11 +304,28 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
         # Frame reference (will be set when create_frame is called)
         # Note: Type will be set when frame is created (forward reference issue)
         self._set_data(
-            key=_Keys.FRAME_REF,
+            key=_IntKeys.FRAME_REF,
             value=None,
         )
 
         self.logger.message_info = "PicConverter initialized"
+
+    # #[PUBLIC METHODS]####################################################################
+    def create_frame(self, parent: tk.Widget) -> "PicConverterFrame":
+        """Create GUI frame for runtime display.
+
+        ### Arguments:
+        * parent: tk.Widget - Parent widget for the frame.
+
+        ### Returns:
+        PicConverterFrame - The created frame instance.
+        """
+        frame = PicConverterFrame(parent=parent, pic_converter=self)
+        # Store reference for future updates (now we can use real type)
+        self._set_data(
+            key=_IntKeys.FRAME_REF, value=frame, set_default_type=PicConverterFrame
+        )
+        return frame
 
     def load_config(self) -> None:
         """Load configuration from EDMC config API.
@@ -367,59 +357,10 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
         self.load_config()
 
         # Refresh frame if it exists
-        frame = self._get_data(key=_Keys.FRAME_REF, default_value=None)
+        frame = self._get_data(key=_IntKeys.FRAME_REF, default_value=None)
         if frame is not None:
             frame.refresh_buttons()
             self.logger.message_debug = "Frame buttons refreshed after config reload"
-
-    def _start_worker(self) -> None:
-        """Start the worker thread for processing screenshot conversion queue."""
-        # Check if worker is already running
-        if self._get_data(key=_Keys.WORKER_RUNNING, default_value=False):
-            self.logger.message_warning = "Worker thread already running"
-            return
-
-        # Set running flag
-        self._set_data(key=_Keys.WORKER_RUNNING, value=True)
-
-        # Create and start worker thread
-        worker = threading.Thread(
-            target=self._worker_thread, name="PicConverter-Worker", daemon=True
-        )
-        self._set_data(key=_Keys.WORKER_THREAD, value=worker)
-        worker.start()
-
-        self.logger.message_info = "Worker thread started"
-
-    def _worker_thread(self) -> None:
-        """Worker thread for processing screenshot conversion requests.
-
-        Reads from dialog_queue in a loop with 0.5s timeout. When a Dict is
-        received, processes the screenshot conversion request.
-        """
-        self.logger.message_info = "Worker thread running"
-
-        while self._get_data(key=_Keys.WORKER_RUNNING, default_value=False):
-            try:
-                # Try to get data from queue with timeout
-                data: Dict[str, Any] = self.__dialog_queue.get(timeout=0.5)
-
-                # Log received data
-                self.logger.message_info = f"Received screenshot data: {data}"
-
-                # Process screenshot conversion
-                self._process_screenshot(data)
-
-            except queue.Empty:
-                # Timeout - no data available, continue loop
-                continue
-            except Exception as exc:
-                # Log any unexpected errors
-                self.logger.message_error = (
-                    f"Error in worker thread: {exc.__class__.__name__}: {exc}"
-                )
-
-        self.logger.message_info = "Worker thread stopped"
 
     def stop(self) -> None:
         """Stop the worker thread gracefully.
@@ -427,18 +368,18 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
         Sets the running flag to False and waits for the thread to finish.
         Should be called during plugin shutdown.
         """
-        if not self._get_data(key=_Keys.WORKER_RUNNING, default_value=False):
+        if not self._get_data(key=_IntKeys.WORKER_RUNNING, default_value=False):
             self.logger.message_debug = "Worker thread not running, nothing to stop"
             return
 
         self.logger.message_info = "Stopping worker thread..."
 
         # Signal thread to stop
-        self._set_data(key=_Keys.WORKER_RUNNING, value=False)
+        self._set_data(key=_IntKeys.WORKER_RUNNING, value=False)
 
         # Wait for thread to finish
         worker: Optional[threading.Thread] = self._get_data(
-            key=_Keys.WORKER_THREAD, default_value=None
+            key=_IntKeys.WORKER_THREAD, default_value=None
         )
         if worker and worker.is_alive():
             worker.join(timeout=2.0)  # Wait max 2 seconds
@@ -450,6 +391,7 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
             else:
                 self.logger.message_info = "Worker thread stopped successfully"
 
+    # #[PROTECTED METHODS]#################################################################
     def _add_status_entry(
         self, message: str, result_file_path: Optional[str] = None
     ) -> None:
@@ -459,7 +401,7 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
         * message: str - Status message to display in frame.
         * result_file_path: Optional[str] - Path to result file for "view" button.
         """
-        frame = self._get_data(key=_Keys.FRAME_REF, default_value=None)
+        frame = self._get_data(key=_IntKeys.FRAME_REF, default_value=None)
         if frame is not None:
             frame.add_status_entry(message, result_file_path)
 
@@ -468,13 +410,13 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
 
         ### Arguments:
         * data: Dict[str, Any] - Screenshot data from ScreenshotProcessor containing
-          SSC_Keys: TIMESTAMP, FILENAME, WIDTH, HEIGHT, SYSTEM, BODY.
+          _PCKeys: TIMESTAMP, FILENAME, WIDTH, HEIGHT, SYSTEM, BODY.
         """
         # Extract data
-        filename = data.get(SSC_Keys.FILENAME, "unknown.bmp")
-        timestamp = data.get(SSC_Keys.TIMESTAMP, "")
-        system = data.get(SSC_Keys.SYSTEM, "")
-        body = data.get(SSC_Keys.BODY, "")
+        filename = data.get(_PCKeys.FILENAME, "unknown.bmp")
+        timestamp = data.get(_PCKeys.TIMESTAMP, "")
+        system = data.get(_PCKeys.SYSTEM, "")
+        body = data.get(_PCKeys.BODY, "")
 
         # Validate directories
         src_dir = self.src_dir
@@ -593,101 +535,56 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
                 f"Error processing {filename}: {exc.__class__.__name__}: {exc}"
             )
 
-    @property
-    def __dialog_queue(self) -> Queue:
-        """Get the dialog communication queue.
+    def _start_worker(self) -> None:
+        """Start the worker thread for processing screenshot conversion queue."""
+        # Check if worker is already running
+        if self._get_data(key=_IntKeys.WORKER_RUNNING, default_value=False):
+            self.logger.message_warning = "Worker thread already running"
+            return
 
-        ### Returns:
-        Queue - The dialog communication queue from ScreenshotProcessor.
+        # Set running flag
+        self._set_data(key=_IntKeys.WORKER_RUNNING, value=True)
 
-        ### Raises:
-        * RuntimeError: Dialog queue not properly initialized.
+        # Create and start worker thread
+        worker = threading.Thread(
+            target=self._worker_thread, name="PicConverter-Worker", daemon=True
+        )
+        self._set_data(key=_IntKeys.WORKER_THREAD, value=worker)
+        worker.start()
+
+        self.logger.message_info = "Worker thread started"
+
+    def _worker_thread(self) -> None:
+        """Worker thread for processing screenshot conversion requests.
+
+        Reads from dialog_queue in a loop with 0.5s timeout. When a Dict is
+        received, processes the screenshot conversion request.
         """
-        queue = self._get_data(key=_Keys.DIALOG_QUEUE, default_value=None)
-        if queue is None:
-            raise Raise.error(
-                "Dialog queue not properly initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return queue
+        self.logger.message_info = "Worker thread running"
 
-    @property
-    def src_dir(self) -> str:
-        """Get source directory path.
+        while self._get_data(key=_IntKeys.WORKER_RUNNING, default_value=False):
+            try:
+                # Try to get data from queue with timeout
+                data: Dict[str, Any] = self.__dialog_queue.get(timeout=0.5)
 
-        ### Returns:
-        str - Source directory path.
+                # Log received data
+                self.logger.message_info = f"Received screenshot data: {data}"
 
-        ### Raises:
-        * RuntimeError: Source directory not properly initialized.
-        """
-        obj = self._get_data(key=_Keys.SRC_DIR, default_value="")
-        if obj is None:
-            raise Raise.error(
-                "Source directory not properly initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return obj
+                # Process screenshot conversion
+                self._process_screenshot(data)
 
-    @src_dir.setter
-    def src_dir(self, value: str) -> None:
-        """Set source directory path."""
-        self._set_data(key=_Keys.SRC_DIR, value=value)
+            except queue.Empty:
+                # Timeout - no data available, continue loop
+                continue
+            except Exception as exc:
+                # Log any unexpected errors
+                self.logger.message_error = (
+                    f"Error in worker thread: {exc.__class__.__name__}: {exc}"
+                )
 
-    @property
-    def dst_dir(self) -> str:
-        """Get destination directory path.
+        self.logger.message_info = "Worker thread stopped"
 
-        ### Returns:
-        str - Destination directory path.
-
-        ### Raises:
-        * RuntimeError: Destination directory not properly initialized.
-        """
-        obj = self._get_data(key=_Keys.DST_DIR, default_value="")
-        if obj is None:
-            raise Raise.error(
-                "Destination directory not properly initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return obj
-
-    @dst_dir.setter
-    def dst_dir(self, value: str) -> None:
-        """Set destination directory path."""
-        self._set_data(key=_Keys.DST_DIR, value=value)
-
-    @property
-    def move(self) -> bool:
-        """Get move flag (True = move, False = copy).
-
-        ### Returns:
-        bool - Move flag value.
-
-        ### Raises:
-        * RuntimeError: Move flag not properly initialized.
-        """
-        obj = self._get_data(key=_Keys.MOVE, default_value=False)
-        if obj is None:
-            raise Raise.error(
-                "Move flag not properly initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return obj
-
-    @move.setter
-    def move(self, value: bool) -> None:
-        """Set move flag."""
-        self._set_data(key=_Keys.MOVE, value=value)
-
+    # #[PUBLIC PROPERTIES]#################################################################
     @property
     def convert(self) -> bool:
         """Get convert flag (True = enabled, False = disabled).
@@ -698,7 +595,7 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
         ### Raises:
         * RuntimeError: Convert flag not properly initialized.
         """
-        obj = self._get_data(key=_Keys.CONVERT, default_value=False)
+        obj = self._get_data(key=_IntKeys.CONVERT, default_value=False)
         if obj is None:
             raise Raise.error(
                 "Convert flag not properly initialized",
@@ -711,7 +608,82 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
     @convert.setter
     def convert(self, value: bool) -> None:
         """Set convert flag."""
-        self._set_data(key=_Keys.CONVERT, value=value)
+        self._set_data(key=_IntKeys.CONVERT, value=value)
+
+    @property
+    def dst_dir(self) -> str:
+        """Get destination directory path.
+
+        ### Returns:
+        str - Destination directory path.
+
+        ### Raises:
+        * RuntimeError: Destination directory not properly initialized.
+        """
+        obj = self._get_data(key=_IntKeys.DST_DIR, default_value="")
+        if obj is None:
+            raise Raise.error(
+                "Destination directory not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return obj
+
+    @dst_dir.setter
+    def dst_dir(self, value: str) -> None:
+        """Set destination directory path."""
+        self._set_data(key=_IntKeys.DST_DIR, value=value)
+
+    @property
+    def move(self) -> bool:
+        """Get move flag (True = move, False = copy).
+
+        ### Returns:
+        bool - Move flag value.
+
+        ### Raises:
+        * RuntimeError: Move flag not properly initialized.
+        """
+        obj = self._get_data(key=_IntKeys.MOVE, default_value=False)
+        if obj is None:
+            raise Raise.error(
+                "Move flag not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return obj
+
+    @move.setter
+    def move(self, value: bool) -> None:
+        """Set move flag."""
+        self._set_data(key=_IntKeys.MOVE, value=value)
+
+    @property
+    def src_dir(self) -> str:
+        """Get source directory path.
+
+        ### Returns:
+        str - Source directory path.
+
+        ### Raises:
+        * RuntimeError: Source directory not properly initialized.
+        """
+        obj = self._get_data(key=_IntKeys.SRC_DIR, default_value="")
+        if obj is None:
+            raise Raise.error(
+                "Source directory not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return obj
+
+    @src_dir.setter
+    def src_dir(self, value: str) -> None:
+        """Set source directory path."""
+        self._set_data(key=_IntKeys.SRC_DIR, value=value)
 
     @property
     def type(self) -> str:
@@ -723,7 +695,7 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
         ### Raises:
         * RuntimeError: Conversion type not properly initialized.
         """
-        obj = self._get_data(key=_Keys.TYPE, default_value="jpg")
+        obj = self._get_data(key=_IntKeys.TYPE, default_value="jpg")
         if obj is None:
             raise Raise.error(
                 "Conversion type not properly initialized",
@@ -738,28 +710,33 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
         """Set selected conversion type."""
         if value not in ["jpg", "png", "tiff"]:
             raise Raise.error(
-                f"Invalid conversion type: {value}. Must be 'jpg', 'png', or 'tiff'.",
+                f"Invalid conversion type: {value}. Must be \"jpg\", \"png\", or \"tiff\".",
                 ValueError,
                 self._c_name,
                 currentframe(),
             )
-        self._set_data(key=_Keys.TYPE, value=value)
+        self._set_data(key=_IntKeys.TYPE, value=value)
 
-    def create_frame(self, parent: tk.Widget) -> "PicConverterFrame":
-        """Create GUI frame for runtime display.
-
-        ### Arguments:
-        * parent: tk.Widget - Parent widget for the frame.
+    # #[PRIVATE PROPERTIES]################################################################
+    @property
+    def __dialog_queue(self) -> Queue:
+        """Get the dialog communication queue.
 
         ### Returns:
-        PicConverterFrame - The created frame instance.
+        Queue - The dialog communication queue from ScreenshotProcessor.
+
+        ### Raises:
+        * RuntimeError: Dialog queue not properly initialized.
         """
-        frame = PicConverterFrame(parent=parent, pic_converter=self)
-        # Store reference for future updates (now we can use real type)
-        self._set_data(
-            key=_Keys.FRAME_REF, value=frame, set_default_type=PicConverterFrame
-        )
-        return frame
+        queue = self._get_data(key=_IntKeys.DIALOG_QUEUE, default_value=None)
+        if queue is None:
+            raise Raise.error(
+                "Dialog queue not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return queue
 
 
 class PicConverterFrame(ttk.Frame, TkBase, BData):
@@ -773,6 +750,7 @@ class PicConverterFrame(ttk.Frame, TkBase, BData):
     for accessing configuration and status information.
     """
 
+    # #[CONSTRUCTOR]#######################################################################
     def __init__(self, parent: tk.Widget, pic_converter: PicConverter) -> None:
         """Initialize the PicConverter display frame.
 
@@ -788,7 +766,7 @@ class PicConverterFrame(ttk.Frame, TkBase, BData):
 
         # Store reference to PicConverter
         self._set_data(
-            key=_Keys.PIC_CONVERTER_REF,
+            key=_IntKeys.PIC_CONVERTER_REF,
             value=pic_converter,
             set_default_type=PicConverter,
         )
@@ -796,84 +774,7 @@ class PicConverterFrame(ttk.Frame, TkBase, BData):
         # Create UI
         self._create_ui()
 
-    def _create_ui(self) -> None:
-        """Create the user interface.
-
-        Creates two rows:
-        - Row 0: Directory browser buttons (source and destination)
-        - Row 1: Status/controls placeholder
-        """
-        # Create inner frame with groove border
-        inner_frame = tk.Frame(
-            self,
-            relief=tk.GROOVE,
-            borderwidth=2,
-        )
-        inner_frame.grid(row=0, column=0, sticky=tk.NSEW, padx=0, pady=0)
-
-        # Configure grid for main frame
-        self.columnconfigure(0, weight=1)
-        self.rowconfigure(0, weight=1)
-
-        # Configure grid for inner frame (2 rows)
-        inner_frame.columnconfigure(0, weight=1)
-        inner_frame.columnconfigure(1, weight=1)
-        inner_frame.rowconfigure(0, weight=0)  # Buttons row - no expansion
-        inner_frame.rowconfigure(1, weight=1)  # Content row - expand
-
-        # === ROW 0: Directory browser buttons ===
-
-        # Get directories from PicConverter
-        converter = self.pic_converter
-        src_dir = converter.src_dir
-        dst_dir = converter.dst_dir
-
-        # Check if directories exist
-        src_exists = os.path.isdir(src_dir) if src_dir else False
-        dst_exists = os.path.isdir(dst_dir) if dst_dir else False
-
-        # Source directory button
-        src_button = ttk.Button(
-            inner_frame,
-            text=f"📁 Source: {src_dir if src_dir else '(not set)'}",
-            command=lambda: self._open_directory(src_dir),
-            state=tk.NORMAL if src_exists else tk.DISABLED,
-        )
-        src_button.grid(row=0, column=0, sticky=tk.EW, padx=5, pady=5)
-        CreateToolTip(src_button, "Open source directory in file browser")
-        self._set_data(
-            key=_Keys.SRC_BUTTON, value=src_button, set_default_type=ttk.Button
-        )
-
-        # Destination directory button
-        dst_button = ttk.Button(
-            inner_frame,
-            text=f"📁 Destination: {dst_dir if dst_dir else '(not set)'}",
-            command=lambda: self._open_directory(dst_dir),
-            state=tk.NORMAL if dst_exists else tk.DISABLED,
-        )
-        dst_button.grid(row=0, column=1, sticky=tk.EW, padx=5, pady=5)
-        self._set_data(
-            key=_Keys.DST_BUTTON, value=dst_button, set_default_type=ttk.Button
-        )
-        CreateToolTip(dst_button, "Open destination directory in file browser")
-
-        # === ROW 1: Scrolled content area ===
-
-        # Create VerticalScrolledTtkFrame
-        scrolled_frame = VerticalScrolledTtkFrame(inner_frame)
-        scrolled_frame.grid(
-            row=1, column=0, columnspan=2, sticky=tk.NSEW, padx=5, pady=5
-        )
-        self._set_data(
-            key=_Keys.SCROLLED_FRAME,
-            value=scrolled_frame,
-            set_default_type=VerticalScrolledTtkFrame,
-        )
-
-        # Initialize first entry tracker for reverse order
-        self._set_data(key=_Keys.FIRST_ENTRY, value=None)
-
+    # #[PUBLIC METHODS]####################################################################
     def add_status_entry(
         self, message: str, result_file_path: Optional[str] = None
     ) -> None:
@@ -888,7 +789,7 @@ class PicConverterFrame(ttk.Frame, TkBase, BData):
         * result_file_path: Optional[str] - Path to result file for "view" button.
         """
         scrolled: Optional[VerticalScrolledTtkFrame] = self._get_data(
-            key=_Keys.SCROLLED_FRAME
+            key=_IntKeys.SCROLLED_FRAME
         )
         if scrolled is None:
             raise Raise.error(
@@ -898,7 +799,7 @@ class PicConverterFrame(ttk.Frame, TkBase, BData):
                 currentframe(),
             )
 
-        first_entry: Optional[ttk.Frame] = self._get_data(key=_Keys.FIRST_ENTRY)
+        first_entry: Optional[ttk.Frame] = self._get_data(key=_IntKeys.FIRST_ENTRY)
 
         # Create entry frame with GROOVE border
         entry_frame = ttk.Frame(
@@ -946,8 +847,122 @@ class PicConverterFrame(ttk.Frame, TkBase, BData):
 
         # Update first entry reference
         self._set_data(
-            key=_Keys.FIRST_ENTRY, value=entry_frame, set_default_type=ttk.Frame
+            key=_IntKeys.FIRST_ENTRY, value=entry_frame, set_default_type=ttk.Frame
         )
+
+    def refresh_buttons(self) -> None:
+        """Refresh directory buttons state and text.
+
+        Should be called when configuration changes to update button states
+        and displayed paths.
+        """
+        # Get current directories from PicConverter
+        converter = self.pic_converter
+        src_dir = converter.src_dir
+        dst_dir = converter.dst_dir
+
+        # Check if directories exist
+        src_exists = os.path.isdir(src_dir) if src_dir else False
+        dst_exists = os.path.isdir(dst_dir) if dst_dir else False
+
+        # Get button references
+        src_button = self._get_data(key=_IntKeys.SRC_BUTTON, default_value=None)
+        dst_button = self._get_data(key=_IntKeys.DST_BUTTON, default_value=None)
+
+        # Update source button
+        if src_button is not None:
+            src_button.configure(
+                text=f"📁 Source: {src_dir if src_dir else '(not set)'}",
+                command=lambda: self._open_directory(src_dir),
+                state=tk.NORMAL if src_exists else tk.DISABLED,
+            )
+
+        # Update destination button
+        if dst_button is not None:
+            dst_button.configure(
+                text=f"📁 Destination: {dst_dir if dst_dir else '(not set)'}",
+                command=lambda: self._open_directory(dst_dir),
+                state=tk.NORMAL if dst_exists else tk.DISABLED,
+            )
+
+    # #[PROTECTED METHODS]#################################################################
+    def _create_ui(self) -> None:
+        """Create the user interface.
+
+        Creates two rows:
+        - Row 0: Directory browser buttons (source and destination)
+        - Row 1: Status/controls placeholder
+        """
+        # Create inner frame with groove border
+        inner_frame = tk.Frame(
+            self,
+            relief=tk.GROOVE,
+            borderwidth=2,
+        )
+        inner_frame.grid(row=0, column=0, sticky=tk.NSEW, padx=0, pady=0)
+
+        # Configure grid for main frame
+        self.columnconfigure(0, weight=1)
+        self.rowconfigure(0, weight=1)
+
+        # Configure grid for inner frame (2 rows)
+        inner_frame.columnconfigure(0, weight=1)
+        inner_frame.columnconfigure(1, weight=1)
+        inner_frame.rowconfigure(0, weight=0)  # Buttons row - no expansion
+        inner_frame.rowconfigure(1, weight=1)  # Content row - expand
+
+        # === ROW 0: Directory browser buttons ===
+
+        # Get directories from PicConverter
+        converter = self.pic_converter
+        src_dir = converter.src_dir
+        dst_dir = converter.dst_dir
+
+        # Check if directories exist
+        src_exists = os.path.isdir(src_dir) if src_dir else False
+        dst_exists = os.path.isdir(dst_dir) if dst_dir else False
+
+        # Source directory button
+        src_button = ttk.Button(
+            inner_frame,
+            text=f"📁 Source: {src_dir if src_dir else '(not set)'}",
+            command=lambda: self._open_directory(src_dir),
+            state=tk.NORMAL if src_exists else tk.DISABLED,
+        )
+        src_button.grid(row=0, column=0, sticky=tk.EW, padx=5, pady=5)
+        CreateToolTip(src_button, "Open source directory in file browser")
+        self._set_data(
+            key=_IntKeys.SRC_BUTTON, value=src_button, set_default_type=ttk.Button
+        )
+
+        # Destination directory button
+        dst_button = ttk.Button(
+            inner_frame,
+            text=f"📁 Destination: {dst_dir if dst_dir else '(not set)'}",
+            command=lambda: self._open_directory(dst_dir),
+            state=tk.NORMAL if dst_exists else tk.DISABLED,
+        )
+        dst_button.grid(row=0, column=1, sticky=tk.EW, padx=5, pady=5)
+        self._set_data(
+            key=_IntKeys.DST_BUTTON, value=dst_button, set_default_type=ttk.Button
+        )
+        CreateToolTip(dst_button, "Open destination directory in file browser")
+
+        # === ROW 1: Scrolled content area ===
+
+        # Create VerticalScrolledTtkFrame
+        scrolled_frame = VerticalScrolledTtkFrame(inner_frame)
+        scrolled_frame.grid(
+            row=1, column=0, columnspan=2, sticky=tk.NSEW, padx=5, pady=5
+        )
+        self._set_data(
+            key=_IntKeys.SCROLLED_FRAME,
+            value=scrolled_frame,
+            set_default_type=VerticalScrolledTtkFrame,
+        )
+
+        # Initialize first entry tracker for reverse order
+        self._set_data(key=_IntKeys.FIRST_ENTRY, value=None)
 
     def _open_directory(self, directory: str) -> None:
         """Open directory in system file browser.
@@ -995,41 +1010,7 @@ class PicConverterFrame(ttk.Frame, TkBase, BData):
             # Silently ignore errors (file might be inaccessible)
             pass
 
-    def refresh_buttons(self) -> None:
-        """Refresh directory buttons state and text.
-
-        Should be called when configuration changes to update button states
-        and displayed paths.
-        """
-        # Get current directories from PicConverter
-        converter = self.pic_converter
-        src_dir = converter.src_dir
-        dst_dir = converter.dst_dir
-
-        # Check if directories exist
-        src_exists = os.path.isdir(src_dir) if src_dir else False
-        dst_exists = os.path.isdir(dst_dir) if dst_dir else False
-
-        # Get button references
-        src_button = self._get_data(key=_Keys.SRC_BUTTON, default_value=None)
-        dst_button = self._get_data(key=_Keys.DST_BUTTON, default_value=None)
-
-        # Update source button
-        if src_button is not None:
-            src_button.configure(
-                text=f"📁 Source: {src_dir if src_dir else '(not set)'}",
-                command=lambda: self._open_directory(src_dir),
-                state=tk.NORMAL if src_exists else tk.DISABLED,
-            )
-
-        # Update destination button
-        if dst_button is not None:
-            dst_button.configure(
-                text=f"📁 Destination: {dst_dir if dst_dir else '(not set)'}",
-                command=lambda: self._open_directory(dst_dir),
-                state=tk.NORMAL if dst_exists else tk.DISABLED,
-            )
-
+    # #[PUBLIC PROPERTIES]#################################################################
     @property
     def pic_converter(self) -> PicConverter:
         """Get the parent PicConverter instance.
@@ -1040,7 +1021,7 @@ class PicConverterFrame(ttk.Frame, TkBase, BData):
         ### Raises:
         * RuntimeError: PicConverter reference not properly initialized.
         """
-        obj = self._get_data(key=_Keys.PIC_CONVERTER_REF)
+        obj = self._get_data(key=_IntKeys.PIC_CONVERTER_REF)
         if obj is None:
             raise Raise.error(
                 "PicConverter reference not properly initialized",

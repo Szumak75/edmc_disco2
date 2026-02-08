@@ -93,6 +93,7 @@ class App(BData):
         app.stop()    # Clean shutdown
     """
 
+    # #[CONSTRUCTOR]#######################################################################
     def __init__(self) -> None:
         """Initialize App object.
 
@@ -125,6 +126,7 @@ class App(BData):
             set_default_type=LoggerEngineConfig,
         )
 
+    # #[PUBLIC METHODS]####################################################################
     def commit(self) -> None:
         """Commit App initialization.
 
@@ -140,40 +142,6 @@ class App(BData):
         * IOError: Cannot create logs directory.
         """
         self.__logging_srv_initialization()
-
-    def __logging_srv_initialization(self) -> None:
-        """Initialize logging server.
-
-        Internal method called by commit() to set up the logging infrastructure.
-        Creates the logs directory and instantiates LoggingServer with
-        configured settings.
-
-        ### Raises:
-        * IOError: Cannot create logs directory.
-        """
-        # logs path
-        path_checker = PathChecker(self.plugin_dir + "/logs/")
-        if not path_checker.exists:
-            if not path_checker.create():
-                raise Raise.error(
-                    f"Cannot create logs directory: '{path_checker.path}'",
-                    IOError,
-                    self._c_name,
-                    currentframe(),
-                )
-
-        log_srv = LoggingServer(
-            self.plugin_name,
-            Path(f"{path_checker.path}/{self.plugin_name}.log"),
-            self.logger_engine_config,
-            self.debug,
-        )
-
-        # Don't change the type - it's already set as Optional[LoggingServer]
-        self._set_data(
-            key=_Keys.LOG_SRV,
-            value=log_srv,
-        )
 
     def start(self) -> None:
         """Start application services.
@@ -209,42 +177,42 @@ class App(BData):
             set_default_type=Optional[LoggingServer],
         )
 
-    @property
-    def logging_server(self) -> LoggingServer:
-        """Get logging server.
+    # #[PRIVATE METHODS]###################################################################
+    def __logging_srv_initialization(self) -> None:
+        """Initialize logging server.
 
-        ### Returns:
-        LoggingServer - The logging server instance.
+        Internal method called by commit() to set up the logging infrastructure.
+        Creates the logs directory and instantiates LoggingServer with
+        configured settings.
+
+        ### Raises:
+        * IOError: Cannot create logs directory.
         """
-        log_srv: Optional[LoggingServer] = self._get_data(key=_Keys.LOG_SRV)
-        if log_srv is None:
-            raise Raise.error(
-                "Logging server not properly initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return log_srv
+        # logs path
+        path_checker = PathChecker(self.plugin_dir + "/logs/")
+        if not path_checker.exists:
+            if not path_checker.create():
+                raise Raise.error(
+                    f"Cannot create logs directory: '{path_checker.path}'",
+                    IOError,
+                    self._c_name,
+                    currentframe(),
+                )
 
-    @property
-    def logger_engine_config(self) -> LoggerEngineConfig:
-        """Get logger engine config.
-
-        ### Returns:
-        LoggerEngineConfig - The logger engine configuration instance.
-        """
-        lec: Optional[LoggerEngineConfig] = self._get_data(
-            key=_Keys.LOGGER_ENGINE_CONFIG
+        log_srv = LoggingServer(
+            self.plugin_name,
+            Path(f"{path_checker.path}/{self.plugin_name}.log"),
+            self.logger_engine_config,
+            self.debug,
         )
-        if lec is None:
-            raise Raise.error(
-                "Logger engine config not properly initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return lec
 
+        # Don't change the type - it's already set as Optional[LoggingServer]
+        self._set_data(
+            key=_Keys.LOG_SRV,
+            value=log_srv,
+        )
+
+    # #[PUBLIC PROPERTIES]#################################################################
     @property
     def debug(self) -> bool:
         """Get debug mode status.
@@ -281,22 +249,40 @@ class App(BData):
         )
 
     @property
-    def plugin_name(self) -> str:
-        """Get plugin name.
+    def logger_engine_config(self) -> LoggerEngineConfig:
+        """Get logger engine config.
 
         ### Returns:
-        str - The plugin name.
+        LoggerEngineConfig - The logger engine configuration instance.
         """
-        return __plugin_name__
+        lec: Optional[LoggerEngineConfig] = self._get_data(
+            key=_Keys.LOGGER_ENGINE_CONFIG
+        )
+        if lec is None:
+            raise Raise.error(
+                "Logger engine config not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return lec
 
     @property
-    def plugin_version(self) -> str:
-        """Get plugin version.
+    def logging_server(self) -> LoggingServer:
+        """Get logging server.
 
         ### Returns:
-        str - The plugin version string.
+        LoggingServer - The logging server instance.
         """
-        return __version_string__
+        log_srv: Optional[LoggingServer] = self._get_data(key=_Keys.LOG_SRV)
+        if log_srv is None:
+            raise Raise.error(
+                "Logging server not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return log_srv
 
     @property
     def plugin_author(self) -> str:
@@ -355,6 +341,24 @@ class App(BData):
             key=_Keys.PLUGIN_DIR,
             value=value,
         )
+
+    @property
+    def plugin_name(self) -> str:
+        """Get plugin name.
+
+        ### Returns:
+        str - The plugin name.
+        """
+        return __plugin_name__
+
+    @property
+    def plugin_version(self) -> str:
+        """Get plugin version.
+
+        ### Returns:
+        str - The plugin version string.
+        """
+        return __version_string__
 
     @property
     def status_client_queue(self) -> Queue:
@@ -431,6 +435,7 @@ class Disco2(LoggingComponentMixin):
         disco.journal_dispatcher(cmdr, journal_entry)
     """
 
+    # #[CONSTRUCTOR]#######################################################################
     def __init__(
         self, app: App, config: Configuration, master: Optional[tk.Misc] = None
     ) -> None:
@@ -522,6 +527,96 @@ class Disco2(LoggingComponentMixin):
                 set_default_type=tk.Misc,
             )
 
+    # #[PUBLIC METHODS]####################################################################
+    def edmc_plugin_app(self, parent: Any) -> tk.Frame:
+        """Get EDMC plugin panel.
+
+        ### Arguments:
+        * parent: Any - Parent widget (nb.Frame in EDMC, tk.Widget in tests).
+
+        ### Returns:
+        tk.Frame - Plugin panel frame.
+        """
+        frame = tk.Frame(parent)
+
+        # Panel UI setup goes here
+        button = tk.Button(
+            frame,
+            text="Disco2 Plugin Panel Button",
+            command=self.__edmc_plugin_app_action,
+        )
+        button.pack(padx=10, pady=10)
+        CreateToolTip(button, "Disco2 Plugin Panel Button")
+
+        if theme:
+            theme.update(frame)
+        return frame
+
+    def journal_dispatcher(self, cmdr: str, journal: Dict[str, Any]) -> None:
+        """Dispatch journal events to background processor.
+
+        Non-blocking method that queues journal events for processing by
+        the EdJournalDispatcher worker thread. This ensures the EDMC main
+        thread remains responsive while journal events are processed.
+
+        This method should be called from EDMC's journal_entry() callback
+        to forward journal events to the plugin's processing pipeline.
+
+        ### Arguments:
+        * cmdr: str - The current commander name.
+        * journal: Dict[str, Any] - The journal event data dictionary.
+        """
+        dispatcher: EdJournalDispatcher = self._journal_dispatcher
+        dispatcher.journal_dispatch_queue.put((cmdr, journal))
+
+    def refresh_screenshot_converter(self) -> None:
+        """Refresh screenshot converter configuration and GUI.
+
+        Should be called when screenshot converter configuration changes
+        (e.g., from prefs_changed callback). Only refreshes if dialog exists.
+        """
+        # Check if dialog exists (lazy initialization - might not exist yet)
+        dialog: Optional[Disco2MainDialog] = self._get_data(
+            key=_Keys.WINDOW, default_value=None
+        )
+        if dialog is None:
+            # Dialog doesn't exist yet, nothing to refresh
+            return
+
+        if isinstance(dialog, Disco2MainDialog):
+            # Access PicConverter using the dialog's _Keys
+            try:
+                # Import _Keys from dialogs module
+                from disco2.dialogs import _Keys as DialogKeys
+
+                pic_converter: Optional[PicConverter] = dialog._get_data(
+                    key=DialogKeys.PIC_CONVERTER, default_value=None
+                )
+                if pic_converter is not None:
+                    pic_converter.reload_config()
+                    self.logger.message_debug = (
+                        "Screenshot converter configuration refreshed"
+                    )
+            except Exception as exc:
+                self.logger.message_warning = (
+                    f"Failed to refresh screenshot converter: {exc}"
+                )
+
+    def set_master_widget(self, master: tk.Misc) -> None:
+        """Store master widget reference for dialog creation.
+
+        This method should be called from plugin_app() to provide the parent
+        widget reference needed for lazy dialog initialization.
+
+        ### Arguments:
+        * master: tk.Misc - Parent widget (typically EDMC main window).
+        """
+        self._set_data(
+            key=_Keys.MASTER,
+            value=master,
+            set_default_type=tk.Misc,
+        )
+
     def stop(self) -> None:
         """Stop the Disco2 plugin.
 
@@ -560,72 +655,58 @@ class Disco2(LoggingComponentMixin):
 
         self.logger.message_info = "Disco2 plugin stopped"
 
-    def journal_dispatcher(self, cmdr: str, journal: Dict[str, Any]) -> None:
-        """Dispatch journal events to background processor.
+    # #[PRIVATE METHODS]###################################################################
+    def __edmc_plugin_app_action(self) -> None:
+        """Get EDMC plugin app action.
 
-        Non-blocking method that queues journal events for processing by
-        the EdJournalDispatcher worker thread. This ensures the EDMC main
-        thread remains responsive while journal events are processed.
-
-        This method should be called from EDMC's journal_entry() callback
-        to forward journal events to the plugin's processing pipeline.
-
-        ### Arguments:
-        * cmdr: str - The current commander name.
-        * journal: Dict[str, Any] - The journal event data dictionary.
+        ### Returns:
+        None - Placeholder for EDMC plugin app method.
         """
-        dispatcher: EdJournalDispatcher = self._journal_dispatcher
-        dispatcher.journal_dispatch_queue.put((cmdr, journal))
+        self.logger.message_info = "EDMC plugin app action invoked"
+        self._main_dialog.show()
 
-    def set_master_widget(self, master: tk.Misc) -> None:
-        """Store master widget reference for dialog creation.
+    # #[PROTECTED PROPERTIES]##############################################################
+    @property
+    def _db_processor(self) -> DbProcessor:
+        """Get database processor instance.
 
-        This method should be called from plugin_app() to provide the parent
-        widget reference needed for lazy dialog initialization.
+        ### Returns:
+        DbProcessor - The database processor instance.
 
-        ### Arguments:
-        * master: tk.Misc - Parent widget (typically EDMC main window).
+        ### Raises:
+        * RuntimeError: If database processor is not initialized.
         """
-        self._set_data(
-            key=_Keys.MASTER,
-            value=master,
-            set_default_type=tk.Misc,
-        )
+        dbp: Optional[DbProcessor] = self._get_data(_Keys.DBP)
+        if dbp is None:
+            raise Raise.error(
+                "Database processor not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return dbp
 
-    def refresh_screenshot_converter(self) -> None:
-        """Refresh screenshot converter configuration and GUI.
+    @property
+    def _journal_dispatcher(self) -> "EdJournalDispatcher":
+        """Get journal dispatcher instance.
 
-        Should be called when screenshot converter configuration changes
-        (e.g., from prefs_changed callback). Only refreshes if dialog exists.
+        ### Returns:
+        EdJournalDispatcher - The journal dispatcher instance.
+
+        ### Raises:
+        * RuntimeError: If journal dispatcher is not initialized.
         """
-        # Check if dialog exists (lazy initialization - might not exist yet)
-        dialog: Optional[Disco2MainDialog] = self._get_data(
-            key=_Keys.WINDOW, default_value=None
-        )
-        if dialog is None:
-            # Dialog doesn't exist yet, nothing to refresh
-            return
+        from disco2.engines import EdJournalDispatcher
 
-        if isinstance(dialog, Disco2MainDialog):
-            # Access PicConverter using the dialog's _Keys
-            try:
-                # Import _Keys from dialogs module
-                from disco2.dialogs import _Keys as DialogKeys
-
-                pic_converter: Optional[PicConverter] = dialog._get_data(
-                    key=DialogKeys.PIC_CONVERTER, default_value=None
-                )
-                if pic_converter is not None:
-                    pic_converter.reload_config()
-                    self.logger.message_debug = (
-                        "Screenshot converter configuration refreshed"
-                    )
-            except Exception as exc:
-                self.logger.message_warning = (
-                    f"Failed to refresh screenshot converter: {exc}"
-                )
-
-    # #[Protected properties]##################################################
+        dispatcher: Optional[EdJournalDispatcher] = self._get_data(_Keys.EJD)
+        if dispatcher is None:
+            raise Raise.error(
+                "Journal dispatcher not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return dispatcher
 
     @property
     def _main_dialog(self) -> Disco2MainDialog:
@@ -688,48 +769,6 @@ class Disco2(LoggingComponentMixin):
         return dialog
 
     @property
-    def _journal_dispatcher(self) -> "EdJournalDispatcher":
-        """Get journal dispatcher instance.
-
-        ### Returns:
-        EdJournalDispatcher - The journal dispatcher instance.
-
-        ### Raises:
-        * RuntimeError: If journal dispatcher is not initialized.
-        """
-        from disco2.engines import EdJournalDispatcher
-
-        dispatcher: Optional[EdJournalDispatcher] = self._get_data(_Keys.EJD)
-        if dispatcher is None:
-            raise Raise.error(
-                "Journal dispatcher not properly initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return dispatcher
-
-    @property
-    def _db_processor(self) -> DbProcessor:
-        """Get database processor instance.
-
-        ### Returns:
-        DbProcessor - The database processor instance.
-
-        ### Raises:
-        * RuntimeError: If database processor is not initialized.
-        """
-        dbp: Optional[DbProcessor] = self._get_data(_Keys.DBP)
-        if dbp is None:
-            raise Raise.error(
-                "Database processor not properly initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return dbp
-
-    @property
     def _screenshot_processor(self) -> ScreenshotProcessor:
         """Get screenshot processor instance.
 
@@ -789,7 +828,7 @@ class Disco2(LoggingComponentMixin):
             )
         return statp
 
-    # #[Private properties]######################################################
+    # #[PRIVATE PROPERTIES]################################################################
     @property
     def __app(self) -> App:
         """Get the App instance.
@@ -809,43 +848,6 @@ class Disco2(LoggingComponentMixin):
                 currentframe(),
             )
         return app
-
-    # #[Public methods]#########################################################
-    def edmc_plugin_app(self, parent: Any) -> tk.Frame:
-        """Get EDMC plugin panel.
-
-        ### Arguments:
-        * parent: Any - Parent widget (nb.Frame in EDMC, tk.Widget in tests).
-
-        ### Returns:
-        tk.Frame - Plugin panel frame.
-        """
-        frame = tk.Frame(parent)
-
-        # Panel UI setup goes here
-        button = tk.Button(
-            frame,
-            text="Disco2 Plugin Panel Button",
-            command=self.__edmc_plugin_app_action,
-        )
-        button.pack(padx=10, pady=10)
-        CreateToolTip(button, "Disco2 Plugin Panel Button")
-
-        if theme:
-            theme.update(frame)
-        return frame
-
-    # #[Protected methods]#####################################################
-
-    # #[Private methods]#######################################################
-    def __edmc_plugin_app_action(self) -> None:
-        """Get EDMC plugin app action.
-
-        ### Returns:
-        None - Placeholder for EDMC plugin app method.
-        """
-        self.logger.message_info = "EDMC plugin app action invoked"
-        self._main_dialog.show()
 
 
 # #[EOF]#######################################################################

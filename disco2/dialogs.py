@@ -75,6 +75,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
 class FormContainer(BData):
     """Container for holding references to dialog forms and widgets."""
 
+    # #[CONSTRUCTOR]#######################################################################
     def __init__(self, idx_form_tuple: Tuple[int, Union[tk.Frame, ttk.Frame]]) -> None:
         """Initialize the FormContainer.
 
@@ -88,26 +89,7 @@ class FormContainer(BData):
             key=_Keys.FORM, value=form, set_default_type=Union[tk.Frame, ttk.Frame]
         )
 
-    @property
-    def idx(self) -> int:
-        """Get the index of the form.
-
-        ### Returns:
-        int - The index of the form.
-
-        ### Raises:
-        * RuntimeError: If idx is None.
-        """
-        data: Optional[int] = self._get_data(key=_Keys.IDX, default_value=None)
-        if data is None:
-            raise Raise.error(
-                f"FormContainer idx is None, expected int.",
-                RuntimeError,
-                self._c_name,
-                currentframe=currentframe(),
-            )
-        return data
-
+    # #[PUBLIC PROPERTIES]#################################################################
     @property
     def form(self) -> Union[tk.Frame, ttk.Frame]:
         """Get the form frame widget.
@@ -130,6 +112,26 @@ class FormContainer(BData):
             )
         return data
 
+    @property
+    def idx(self) -> int:
+        """Get the index of the form.
+
+        ### Returns:
+        int - The index of the form.
+
+        ### Raises:
+        * RuntimeError: If idx is None.
+        """
+        data: Optional[int] = self._get_data(key=_Keys.IDX, default_value=None)
+        if data is None:
+            raise Raise.error(
+                f"FormContainer idx is None, expected int.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return data
+
 
 class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientMixin):
     """Main dialog for the Disco2 plugin.
@@ -137,6 +139,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
     Inherits from StatusClientMixin to send status messages to the StatusProcessor.
     """
 
+    # #[CONSTRUCTOR]#######################################################################
     def __init__(
         self,
         master: Optional[tk.Widget],
@@ -224,6 +227,40 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
         self.withdraw()
 
     # #[PUBLIC METHODS]####################################################################
+    def close(self) -> None:
+        """Close the dialog window."""
+        self.logger.message_info = "Main dialog closed"
+
+        # Save geometry before closing
+        self._save_geometry()
+
+        # Stop PicConverter worker thread
+        pic_converter = self._get_data(key=_Keys.PIC_CONVERTER, default_value=None)
+        if pic_converter:
+            pic_converter.stop()
+
+        # Stop status listener
+        try:
+            self.__status_stop_event.set()
+        except RuntimeError:
+            # Ignore if not initialized
+            pass
+
+        thread: Optional[threading.Thread] = self._get_data(
+            key=_Keys.STATUS_THREAD, default_value=None
+        )
+        if thread and thread.is_alive():
+            thread.join(timeout=1.0)
+
+        self.destroy()
+
+    def hide(self) -> None:
+        """Hide the dialog window without destroying it."""
+        # Save geometry before hiding
+        self._save_geometry()
+        self.withdraw()
+        self.logger.message_info = "Main dialog hidden"
+
     def show(self) -> None:
         """Show the dialog window."""
         # Set maxsize on first show (querying screen size during __init__ can affect parent)
@@ -252,41 +289,74 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
         self.logger.message_info = "Main dialog shown"
         self.send_status_message("Main dialog opened")
 
-    def hide(self) -> None:
-        """Hide the dialog window without destroying it."""
-        # Save geometry before hiding
-        self._save_geometry()
-        self.withdraw()
-        self.logger.message_info = "Main dialog hidden"
+    # #[PROTECTED METHODS]#################################################################
+    def _on_configure(self, event: tk.Event) -> None:
+        """Handle window configure event to save geometry.
 
-    def close(self) -> None:
-        """Close the dialog window."""
-        self.logger.message_info = "Main dialog closed"
+        ### Arguments:
+        * event: tk.Event - Configure event containing window geometry.
+        """
+        # Don't save during initialization
+        if not self._get_data(key=_Keys.GEOMETRY_INITIALIZED, default_value=False):
+            return
 
-        # Save geometry before closing
-        self._save_geometry()
+        # Only save geometry if window is visible (not withdrawn)
+        if self.state() == "withdrawn":
+            return
 
-        # Stop PicConverter worker thread
-        pic_converter = self._get_data(key=_Keys.PIC_CONVERTER, default_value=None)
-        if pic_converter:
-            pic_converter.stop()
+        # Debounce - save only if window is in normal state
+        if self.state() != "normal":
+            return
 
-        # Stop status listener
-        try:
-            self.__status_stop_event.set()
-        except RuntimeError:
-            # Ignore if not initialized
-            pass
+        config = self._get_data(key=_Keys.CONFIGURATION, default_value=None)
+        if not config:
+            return
 
-        thread: Optional[threading.Thread] = self._get_data(
-            key=_Keys.STATUS_THREAD, default_value=None
+        # Save current geometry
+        config.window_x = self.winfo_x()
+        config.window_y = self.winfo_y()
+        config.window_width = self.winfo_width()
+        config.window_height = self.winfo_height()
+
+    def _restore_geometry(self) -> None:
+        """Restore window geometry from configuration."""
+        config: Optional[Configuration] = self._get_data(
+            key=_Keys.CONFIGURATION, default_value=None
         )
-        if thread and thread.is_alive():
-            thread.join(timeout=1.0)
+        if not config:
+            return
 
-        self.destroy()
+        x = config.window_x
+        y = config.window_y
+        width = config.window_width
+        height = config.window_height
 
-    # #[PROTECTED METHODS]####################################################################
+        if x is not None and y is not None and width is not None and height is not None:
+            # Apply saved geometry
+            self.geometry(f"{width}x{height}+{x}+{y}")
+            self.logger.message_debug = (
+                f"Restored window geometry: {width}x{height}+{x}+{y}"
+            )
+
+    def _save_geometry(self) -> None:
+        """Save current window geometry to configuration."""
+        config: Optional[Configuration] = self._get_data(
+            key=_Keys.CONFIGURATION, default_value=None
+        )
+        if not config:
+            return
+
+        # Save current geometry
+        config.window_x = self.winfo_x()
+        config.window_y = self.winfo_y()
+        config.window_width = self.winfo_width()
+        config.window_height = self.winfo_height()
+
+        self.logger.message_debug = (
+            f"Saved window geometry: {config.window_width}x{config.window_height}"
+            f"+{config.window_x}+{config.window_y}"
+        )
+
     def _setup_ui(self) -> None:
         """Set up the user interface components."""
         self.title(f"{__plugin_name__} v{__version_string__}")
@@ -355,74 +425,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
         self.__status_bar.clear()
         self.__status_bar.set("Ready")
 
-    def _restore_geometry(self) -> None:
-        """Restore window geometry from configuration."""
-        config: Optional[Configuration] = self._get_data(
-            key=_Keys.CONFIGURATION, default_value=None
-        )
-        if not config:
-            return
-
-        x = config.window_x
-        y = config.window_y
-        width = config.window_width
-        height = config.window_height
-
-        if x is not None and y is not None and width is not None and height is not None:
-            # Apply saved geometry
-            self.geometry(f"{width}x{height}+{x}+{y}")
-            self.logger.message_debug = (
-                f"Restored window geometry: {width}x{height}+{x}+{y}"
-            )
-
-    def _on_configure(self, event: tk.Event) -> None:
-        """Handle window configure event to save geometry.
-
-        ### Arguments:
-        * event: tk.Event - Configure event containing window geometry.
-        """
-        # Don't save during initialization
-        if not self._get_data(key=_Keys.GEOMETRY_INITIALIZED, default_value=False):
-            return
-
-        # Only save geometry if window is visible (not withdrawn)
-        if self.state() == "withdrawn":
-            return
-
-        # Debounce - save only if window is in normal state
-        if self.state() != "normal":
-            return
-
-        config = self._get_data(key=_Keys.CONFIGURATION, default_value=None)
-        if not config:
-            return
-
-        # Save current geometry
-        config.window_x = self.winfo_x()
-        config.window_y = self.winfo_y()
-        config.window_width = self.winfo_width()
-        config.window_height = self.winfo_height()
-
-    def _save_geometry(self) -> None:
-        """Save current window geometry to configuration."""
-        config: Optional[Configuration] = self._get_data(
-            key=_Keys.CONFIGURATION, default_value=None
-        )
-        if not config:
-            return
-
-        # Save current geometry
-        config.window_x = self.winfo_x()
-        config.window_y = self.winfo_y()
-        config.window_width = self.winfo_width()
-        config.window_height = self.winfo_height()
-
-        self.logger.message_debug = (
-            f"Saved window geometry: {config.window_width}x{config.window_height}"
-            f"+{config.window_x}+{config.window_y}"
-        )
-
-    # #[PRIVATE METHODS]####################################################################
+    # #[PRIVATE METHODS]###################################################################
     def __status_listener(self) -> None:
         """Worker thread for status messages."""
         stop_event: threading.Event = self.__status_stop_event
@@ -464,9 +467,30 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
 
         self.logger.message_info = "Status listener stopped"
 
-    # #[PUBLIC PROPERTIES]####################################################################
+    # #[PROTECTED PROPERTIES]##############################################################
+    @property
+    def _star_system_tab(self) -> FormContainer:
+        """Get the star system tab widget.
 
-    # #[PRIVATE PROPERTIES]####################################################################
+        ### Returns:
+        FormContainer - The star system tab widget container.
+
+        ### Raises:
+        * RuntimeError: If star_system_tab is None.
+        """
+        data: Optional[FormContainer] = self._get_data(
+            key=_Keys.STAR_SYSTEM_TAB, default_value=None
+        )
+        if data is None:
+            raise Raise.error(
+                f"Main dialog _star_system_tab is None, expected FormContainer.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return data
+
+    # #[PRIVATE PROPERTIES]################################################################
     @property
     def __app(self) -> "App":
         """Get App instance.
@@ -483,26 +507,6 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
                 "App not initialized", RuntimeError, self._c_name, currentframe()
             )
         return app
-
-    @property
-    def __status_stop_event(self) -> threading.Event:
-        """Get status stop event.
-
-        ### Returns:
-        threading.Event - The status stop event.
-
-        ### Raises:
-        * RuntimeError: If status stop event is not initialized.
-        """
-        event: Optional[threading.Event] = self._get_data(key=_Keys.STATUS_STOP)
-        if event is None:
-            raise Raise.error(
-                "Status stop event not initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return event
 
     @property
     def __status_bar(self) -> StatusBarTkFrame:
@@ -527,6 +531,26 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
         return data
 
     @property
+    def __status_stop_event(self) -> threading.Event:
+        """Get status stop event.
+
+        ### Returns:
+        threading.Event - The status stop event.
+
+        ### Raises:
+        * RuntimeError: If status stop event is not initialized.
+        """
+        event: Optional[threading.Event] = self._get_data(key=_Keys.STATUS_STOP)
+        if event is None:
+            raise Raise.error(
+                "Status stop event not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return event
+
+    @property
     def __tabbed_form(self) -> TabbedForm:
         """Get the tabbed form widget.
 
@@ -542,30 +566,6 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
         if data is None:
             raise Raise.error(
                 f"Main dialog __tabbed_form is None, expected TabbedForm.",
-                RuntimeError,
-                self._c_name,
-                currentframe=currentframe(),
-            )
-        return data
-
-    # #[PROTECTED PROPERTIES]####################################################################
-
-    @property
-    def _star_system_tab(self) -> FormContainer:
-        """Get the star system tab widget.
-
-        ### Returns:
-        FormContainer - The star system tab widget container.
-
-        ### Raises:
-        * RuntimeError: If star_system_tab is None.
-        """
-        data: Optional[FormContainer] = self._get_data(
-            key=_Keys.STAR_SYSTEM_TAB, default_value=None
-        )
-        if data is None:
-            raise Raise.error(
-                f"Main dialog _star_system_tab is None, expected FormContainer.",
                 RuntimeError,
                 self._c_name,
                 currentframe=currentframe(),

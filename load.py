@@ -11,7 +11,7 @@ configuration, journal event handling, and shutdown. Manages plugin lifecycle
 and provides UI integration for EDMC settings and status display.
 """
 
-# #[Modules]###################################################################
+# #[MODULES]###########################################################################
 from inspect import currentframe
 import tkinter as tk
 from tkinter import ttk
@@ -33,7 +33,7 @@ from disco2.widgets import TabbedForm
 from disco2.config_panels import ScreenshotConfigPanel
 
 
-# #[Plugin global variables]###################################################
+# #[PLUGIN GLOBAL VARIABLES]###########################################################
 disco_settings: Configuration = Configuration()
 status: Optional[tk.Label] = None
 app_button: Optional[tk.Button] = None
@@ -44,7 +44,146 @@ app.debug = True
 disco: Optional[Disco2] = None
 
 
-# #[Functions]#################################################################
+# #[FUNCTIONS]#########################################################################
+def capi_fleetcarrier(data) -> None:
+    """Process Fleet Carrier API data.
+
+    Called by EDMC when Fleet Carrier data is available.
+    Currently a placeholder function.
+
+    ### Arguments:
+    * data: Dict[str, Any] - The Fleet Carrier API data.
+
+    ### Returns:
+    None
+    """
+    if config.get_int("capi_fleetcarrier") == 0:
+        return
+    # Placeholder for future Fleet Carrier data processing
+    print(f"FC DATA: {data}")
+
+    # Determining source galaxy for the data
+    if data.source_host == SERVER_LIVE:
+        pass
+
+    elif data.source_host == SERVER_BETA:
+        pass
+
+    elif data.source_host == SERVER_LEGACY:
+        pass
+
+
+def cmdr_data(data, is_beta) -> None:
+    """Process Commander Data API information.
+
+    Called by EDMC when Commander Data API information is available.
+    Currently a placeholder function.
+
+    ### Arguments:
+    * data: Dict[str, Any] - The Commander Data API information.
+
+    ### Returns:
+    None
+    """
+    print(f"CMDR DATA: {data}")
+
+    if data.source_host == SERVER_LIVE:
+        pass
+
+    elif data.source_host == SERVER_BETA:
+        pass
+
+    elif data.source_host == SERVER_LEGACY:
+        pass
+
+
+def journal_entry(
+    cmdr: str,
+    is_beta: bool,
+    system: Optional[str],
+    station: Optional[str],
+    entry: Dict[str, Any],
+    state: Dict[str, Any],
+) -> Optional[str]:
+    """Process new journal event from Elite Dangerous.
+
+    Called by EDMC whenever a new event is written to the game journal.
+    Events are filtered and dispatched to background processor for
+    non-blocking handling. Unwanted events (like Music, Friends) are
+    filtered out before processing.
+
+    The journal event is queued for background processing to avoid
+    blocking the EDMC main thread. The actual processing happens in
+    EdJournalDispatcher worker thread.
+
+    ### Arguments:
+    * cmdr: str - The current commander name.
+    * is_beta: bool - True if the game is running in beta mode.
+    * system: Optional[str] - Current star system name, if known.
+    * station: Optional[str] - Current station name, if docked.
+    * entry: Dict[str, Any] - The journal event data dictionary.
+    * state: Dict[str, Any] - Current game state including commander, ship, and cargo info.
+
+    ### Returns:
+    None - This function always returns None per EDMC plugin API.
+
+    ### Raises:
+    * RuntimeError: If Disco2 plugin is not properly initialized.
+    """
+    global disco
+    if not disco:
+        raise Raise.error(
+            "Disco2 plugin is not initialized",
+            RuntimeError,
+            currentframe=currentframe(),
+        )
+    # Event Filter
+    if entry.get(EDKeys.EVENT) in EDMCEventFilter.unwanted_event_filter:
+        return None
+
+    # Dispatch journal entry to Disco2
+    disco.journal_dispatcher(cmdr, entry)
+    return None
+
+
+def plugin_app(parent: nb.Frame) -> tk.Frame:
+    """Create plugin UI button for the EDMarketConnector main window.
+
+    Creates a clickable button that provides access to plugin functionality.
+    The button includes a tooltip with plugin information and is styled
+    according to the current EDMC theme.
+
+    Uses tk.Button instead of nb.Button (ttk.Button) because EDMC's theme
+    system only supports tk widgets, not ttk widgets. ttk widgets use style
+    system which is not compatible with theme.update() mechanism.
+
+    ### Arguments:
+    * parent: nb.Frame - The root EDMarketConnector window frame.
+
+    ### Returns:
+    tk.Button - A button widget to be added to the main window.
+
+    ### Raises:
+    * RuntimeError: If Disco2 plugin is not properly initialized.
+    """
+    global disco, disco_settings
+
+    # Store master reference for lazy dialog initialization
+    # Disco2 is already initialized in plugin_start3(), here we just store the master
+    if disco:
+        disco.set_master_widget(parent.winfo_toplevel())
+        disco.logger.message_debug = "Master window reference stored"
+    else:
+        raise Raise.error(
+            "Disco2 plugin is not initialized",
+            RuntimeError,
+            currentframe=currentframe(),
+        )
+
+    frame: tk.Frame = disco.edmc_plugin_app(parent)
+    return frame
+
+
 def plugin_prefs(
     parent: nb.Notebook, cmdr: str, is_beta: bool
 ) -> Union[tk.Frame, nb.Frame]:
@@ -79,32 +218,6 @@ def plugin_prefs(
     theme.update(frame)
 
     return frame
-
-
-def prefs_changed(cmdr: str, is_beta: bool) -> None:
-    """Save settings and refresh UI theme.
-
-    Called when settings dialog closes. Saves plugin configuration
-    and updates widget themes to match current EDMC theme selection
-    (light/dark mode changes).
-
-    ### Arguments:
-    * cmdr: str - The current commander.
-    * is_beta: bool - If the game is currently a beta version.
-    """
-    global disco_settings, app_button, disco, screenshot_config_panel
-
-    # Save Screenshot Converter configuration
-    if screenshot_config_panel:
-        screenshot_config_panel.save()
-
-    # Refresh PicConverter configuration and GUI if exists
-    if disco:
-        disco.refresh_screenshot_converter()
-
-    # Refresh theme for main window button when theme changes
-    if app_button:
-        theme.update(app_button)
 
 
 def plugin_start3(plugin_dir: str) -> str:
@@ -205,143 +318,30 @@ def plugin_stop() -> None:
         app.stop()
 
 
-def plugin_app(parent: nb.Frame) -> tk.Frame:
-    """Create plugin UI button for the EDMarketConnector main window.
+def prefs_changed(cmdr: str, is_beta: bool) -> None:
+    """Save settings and refresh UI theme.
 
-    Creates a clickable button that provides access to plugin functionality.
-    The button includes a tooltip with plugin information and is styled
-    according to the current EDMC theme.
-
-    Uses tk.Button instead of nb.Button (ttk.Button) because EDMC's theme
-    system only supports tk widgets, not ttk widgets. ttk widgets use style
-    system which is not compatible with theme.update() mechanism.
+    Called when settings dialog closes. Saves plugin configuration
+    and updates widget themes to match current EDMC theme selection
+    (light/dark mode changes).
 
     ### Arguments:
-    * parent: nb.Frame - The root EDMarketConnector window frame.
-
-    ### Returns:
-    tk.Button - A button widget to be added to the main window.
-
-    ### Raises:
-    * RuntimeError: If Disco2 plugin is not properly initialized.
+    * cmdr: str - The current commander.
+    * is_beta: bool - If the game is currently a beta version.
     """
-    global disco, disco_settings
+    global disco_settings, app_button, disco, screenshot_config_panel
 
-    # Store master reference for lazy dialog initialization
-    # Disco2 is already initialized in plugin_start3(), here we just store the master
+    # Save Screenshot Converter configuration
+    if screenshot_config_panel:
+        screenshot_config_panel.save()
+
+    # Refresh PicConverter configuration and GUI if exists
     if disco:
-        disco.set_master_widget(parent.winfo_toplevel())
-        disco.logger.message_debug = "Master window reference stored"
-    else:
-        raise Raise.error(
-            "Disco2 plugin is not initialized",
-            RuntimeError,
-            currentframe=currentframe(),
-        )
+        disco.refresh_screenshot_converter()
 
-    frame: tk.Frame = disco.edmc_plugin_app(parent)
-    return frame
-
-
-def journal_entry(
-    cmdr: str,
-    is_beta: bool,
-    system: Optional[str],
-    station: Optional[str],
-    entry: Dict[str, Any],
-    state: Dict[str, Any],
-) -> Optional[str]:
-    """Process new journal event from Elite Dangerous.
-
-    Called by EDMC whenever a new event is written to the game journal.
-    Events are filtered and dispatched to background processor for
-    non-blocking handling. Unwanted events (like Music, Friends) are
-    filtered out before processing.
-
-    The journal event is queued for background processing to avoid
-    blocking the EDMC main thread. The actual processing happens in
-    EdJournalDispatcher worker thread.
-
-    ### Arguments:
-    * cmdr: str - The current commander name.
-    * is_beta: bool - True if the game is running in beta mode.
-    * system: Optional[str] - Current star system name, if known.
-    * station: Optional[str] - Current station name, if docked.
-    * entry: Dict[str, Any] - The journal event data dictionary.
-    * state: Dict[str, Any] - Current game state including commander, ship, and cargo info.
-
-    ### Returns:
-    None - This function always returns None per EDMC plugin API.
-
-    ### Raises:
-    * RuntimeError: If Disco2 plugin is not properly initialized.
-    """
-    global disco
-    if not disco:
-        raise Raise.error(
-            "Disco2 plugin is not initialized",
-            RuntimeError,
-            currentframe=currentframe(),
-        )
-    # Event Filter
-    if entry.get(EDKeys.EVENT) in EDMCEventFilter.unwanted_event_filter:
-        return None
-
-    # Dispatch journal entry to Disco2
-    disco.journal_dispatcher(cmdr, entry)
-    return None
-
-
-def capi_fleetcarrier(data) -> None:
-    """Process Fleet Carrier API data.
-
-    Called by EDMC when Fleet Carrier data is available.
-    Currently a placeholder function.
-
-    ### Arguments:
-    * data: Dict[str, Any] - The Fleet Carrier API data.
-
-    ### Returns:
-    None
-    """
-    if config.get_int("capi_fleetcarrier") == 0:
-        return
-    # Placeholder for future Fleet Carrier data processing
-    print(f"FC DATA: {data}")
-
-    # Determining source galaxy for the data
-    if data.source_host == SERVER_LIVE:
-        pass
-
-    elif data.source_host == SERVER_BETA:
-        pass
-
-    elif data.source_host == SERVER_LEGACY:
-        pass
-
-
-def cmdr_data(data, is_beta) -> None:
-    """Process Commander Data API information.
-
-    Called by EDMC when Commander Data API information is available.
-    Currently a placeholder function.
-
-    ### Arguments:
-    * data: Dict[str, Any] - The Commander Data API information.
-
-    ### Returns:
-    None
-    """
-    print(f"CMDR DATA: {data}")
-
-    if data.source_host == SERVER_LIVE:
-        pass
-
-    elif data.source_host == SERVER_BETA:
-        pass
-
-    elif data.source_host == SERVER_LEGACY:
-        pass
+    # Refresh theme for main window button when theme changes
+    if app_button:
+        theme.update(app_button)
 
 
 # #[EOF]#######################################################################

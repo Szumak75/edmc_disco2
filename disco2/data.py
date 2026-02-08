@@ -43,6 +43,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
 class Configuration(BData):
     """Data structure representing plugin configuration."""
 
+    # #[CONSTRUCTOR]#######################################################################
     def __init__(self) -> None:
         """Initialize the Configuration data structure."""
         # Set default values
@@ -51,6 +52,7 @@ class Configuration(BData):
             key=_Keys.CONF_EXAMPLE_SETTINGS, value=False, set_default_type=bool
         )
 
+    # #[PUBLIC PROPERTIES]#################################################################
     @property
     def example_setting(self) -> bool:
         """Get the example setting."""
@@ -77,6 +79,44 @@ class Configuration(BData):
                 currentframe=currentframe(),
             )
         self._set_data(key=_Keys.CONF_EXAMPLE_SETTINGS, value=value)
+
+    @property
+    def window_height(self) -> Optional[int]:
+        """Get window height."""
+        return self._get_data(key=_Keys.WINDOW_HEIGHT, default_value=None)
+
+    @window_height.setter
+    def window_height(self, value: Optional[int]) -> None:
+        """Set window height."""
+        if value is not None and not isinstance(value, int):
+            raise Raise.error(
+                f"Configuration.window_height expected int or None, got {type(value)}.",
+                TypeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        self._set_data(
+            key=_Keys.WINDOW_HEIGHT, value=value, set_default_type=Optional[int]
+        )
+
+    @property
+    def window_width(self) -> Optional[int]:
+        """Get window width."""
+        return self._get_data(key=_Keys.WINDOW_WIDTH, default_value=None)
+
+    @window_width.setter
+    def window_width(self, value: Optional[int]) -> None:
+        """Set window width."""
+        if value is not None and not isinstance(value, int):
+            raise Raise.error(
+                f"Configuration.window_width expected int or None, got {type(value)}.",
+                TypeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        self._set_data(
+            key=_Keys.WINDOW_WIDTH, value=value, set_default_type=Optional[int]
+        )
 
     @property
     def window_x(self) -> Optional[int]:
@@ -112,48 +152,11 @@ class Configuration(BData):
             )
         self._set_data(key=_Keys.WINDOW_Y, value=value, set_default_type=Optional[int])
 
-    @property
-    def window_width(self) -> Optional[int]:
-        """Get window width."""
-        return self._get_data(key=_Keys.WINDOW_WIDTH, default_value=None)
-
-    @window_width.setter
-    def window_width(self, value: Optional[int]) -> None:
-        """Set window width."""
-        if value is not None and not isinstance(value, int):
-            raise Raise.error(
-                f"Configuration.window_width expected int or None, got {type(value)}.",
-                TypeError,
-                self._c_name,
-                currentframe=currentframe(),
-            )
-        self._set_data(
-            key=_Keys.WINDOW_WIDTH, value=value, set_default_type=Optional[int]
-        )
-
-    @property
-    def window_height(self) -> Optional[int]:
-        """Get window height."""
-        return self._get_data(key=_Keys.WINDOW_HEIGHT, default_value=None)
-
-    @window_height.setter
-    def window_height(self, value: Optional[int]) -> None:
-        """Set window height."""
-        if value is not None and not isinstance(value, int):
-            raise Raise.error(
-                f"Configuration.window_height expected int or None, got {type(value)}.",
-                TypeError,
-                self._c_name,
-                currentframe=currentframe(),
-            )
-        self._set_data(
-            key=_Keys.WINDOW_HEIGHT, value=value, set_default_type=Optional[int]
-        )
-
 
 class StarSystem(BData):
     """Data structure representing a star system."""
 
+    # #[CONSTRUCTOR]#######################################################################
     def __init__(self) -> None:
         """Initialize the StarSystem data structure."""
         # Set default values
@@ -176,6 +179,7 @@ class StarSystem(BData):
         # Body Name
         self._set_data(key=_Keys.BODY_NAME, value=None, set_default_type=Optional[str])
 
+    # #[PUBLIC METHODS]####################################################################
     def clear(self) -> None:
         """Clear the StarSystem data structure."""
         self._clear_data(key=_Keys.STAR_SYSTEM)
@@ -232,36 +236,7 @@ class StarSystem(BData):
             self.body_id = None
             self.body_name = None
 
-    @property
-    def star_system(self) -> Optional[str]:
-        """Get the star system name."""
-        return self._get_data(key=_Keys.STAR_SYSTEM)
-
-    @star_system.setter
-    def star_system(self, value: Optional[str]) -> None:
-        """Set the star system name."""
-        self._set_data(key=_Keys.STAR_SYSTEM, value=value)
-
-    @property
-    def system_address(self) -> Optional[int]:
-        """Get the system address."""
-        return self._get_data(key=_Keys.SYSTEM_ADDRESS)
-
-    @system_address.setter
-    def system_address(self, value: Optional[int]) -> None:
-        """Set the system address."""
-        self._set_data(key=_Keys.SYSTEM_ADDRESS, value=value)
-
-    @property
-    def star_position(self) -> Optional[tuple[float, float, float]]:
-        """Get the star position."""
-        return self._get_data(key=_Keys.STAR_POSITION)
-
-    @star_position.setter
-    def star_position(self, value: Optional[tuple[float, float, float]]) -> None:
-        """Set the star position."""
-        self._set_data(key=_Keys.STAR_POSITION, value=value)
-
+    # #[PUBLIC PROPERTIES]#################################################################
     @property
     def body_id(self) -> Optional[int]:
         """Get the body ID."""
@@ -281,6 +256,36 @@ class StarSystem(BData):
     def body_name(self, value: Optional[str]) -> None:
         """Set the body name."""
         self._set_data(key=_Keys.BODY_NAME, value=value)
+
+    @property
+    def star_position(self) -> Optional[tuple[float, float, float]]:
+        """Get the star position."""
+        return self._get_data(key=_Keys.STAR_POSITION)
+
+    @star_position.setter
+    def star_position(self, value: Optional[tuple[float, float, float]]) -> None:
+        """Set the star position."""
+        self._set_data(key=_Keys.STAR_POSITION, value=value)
+
+    @property
+    def star_system(self) -> Optional[str]:
+        """Get the star system name."""
+        return self._get_data(key=_Keys.STAR_SYSTEM)
+
+    @star_system.setter
+    def star_system(self, value: Optional[str]) -> None:
+        """Set the star system name."""
+        self._set_data(key=_Keys.STAR_SYSTEM, value=value)
+
+    @property
+    def system_address(self) -> Optional[int]:
+        """Get the system address."""
+        return self._get_data(key=_Keys.SYSTEM_ADDRESS)
+
+    @system_address.setter
+    def system_address(self, value: Optional[int]) -> None:
+        """Set the system address."""
+        self._set_data(key=_Keys.SYSTEM_ADDRESS, value=value)
 
 
 # #[EOF]#######################################################################

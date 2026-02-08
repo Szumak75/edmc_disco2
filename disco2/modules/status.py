@@ -11,6 +11,7 @@ Provides components for handling status messages in a decoupled architecture:
 - StatusProcessor: Background thread that processes status messages
 """
 
+# #[MODULES]###########################################################################
 from inspect import currentframe
 from queue import Queue
 import queue
@@ -43,6 +44,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
 class StatusClientMixin(BData):
     """Mixin class for components that need to send status messages."""
 
+    # #[PUBLIC METHODS]####################################################################
     def attach_status_queue(self, queue: Queue) -> None:
         """Attach a status message queue to the component.
 
@@ -67,6 +69,7 @@ class StatusClientMixin(BData):
         status_message = StatusMessage(message=message, timeout=timeout)
         self.__status_client_queue.put(status_message)
 
+    # #[PRIVATE PROPERTIES]################################################################
     @property
     def __status_client_queue(self) -> Queue:
         """Get the client communication queue.
@@ -95,6 +98,7 @@ class StatusClientMixin(BData):
 class StatusMessage(BData):
     """Data class for status messages."""
 
+    # #[CONSTRUCTOR]#######################################################################
     def __init__(self, message: str, timeout: int = 10) -> None:
         """Initialize the StatusMessage.
 
@@ -119,6 +123,7 @@ class StatusMessage(BData):
             set_default_type=int,
         )
 
+    # #[PUBLIC PROPERTIES]#################################################################
     @property
     def message(self) -> str:
         """Get the status message content.
@@ -155,6 +160,7 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
 
     _thread: Optional[threading.Thread] = None
 
+    # #[CONSTRUCTOR]#######################################################################
     def __init__(self, app: "App") -> None:
         """Initialize the StatusProcessor.
 
@@ -178,7 +184,8 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
             set_default_type=Queue,
         )
 
-        # Note: The actual processing logic will be implemented in the worker thread method, which will be started separately after initialization.
+        # Note: The actual processing logic will be implemented in the worker thread
+        # method, which will be started separately after initialization.
         self._set_data(
             key=_Keys.STATUS_DIALOG_QUEUE,
             value=Queue(),
@@ -189,6 +196,7 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
         app.status_client_queue = self.client_queue
         app.status_dialog_queue = self.dialog_queue
 
+    # #[PUBLIC METHODS]####################################################################
     def start(self) -> None:
         """Start the status processor thread.
 
@@ -217,6 +225,20 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
             self._thread.join()
             time.sleep(0.2)  # Allow thread to stop
 
+    # #[PROTECTED METHODS]#################################################################
+    def _process_entry(self, message: StatusMessage) -> None:
+        """Process a single journal entry.
+
+        ### Arguments:
+        * message: StatusMessage - Status message data to process.
+        """
+        # Placeholder for actual processing logic
+        self.logger.message_info = (
+            f"Processing status event with message: {message.message} "
+            f"and timeout: {message.timeout} seconds"
+        )
+        self.dialog_queue.put(message)
+
     def _run(self) -> None:
         """Worker thread method for processing status events.
 
@@ -237,15 +259,30 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
                 )
         self.logger.message_info = "Status Processor thread stopped"
 
-    def _process_entry(self, message: StatusMessage) -> None:
-        """Process a single journal entry.
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def client_queue(self) -> Queue:
+        """Get the client communication queue.
 
-        ### Arguments:
-        * message: StatusMessage - Status message data to process.
+        This queue is used for sending messages from the client to the StatusProcessor (loose coupling).
+
+        ### Returns:
+        Queue - The client communication queue.
+
+        ### Raises:
+        * RuntimeError: If client queue is not initialized.
         """
-        # Placeholder for actual processing logic
-        self.logger.message_info = f"Processing status event with message: {message.message} and timeout: {message.timeout} seconds"
-        self.dialog_queue.put(message)
+        queue: Optional[Queue] = self._get_data(
+            key=_Keys.STATUS_CLIENT_QUEUE, default_value=None
+        )
+        if queue is None:
+            raise Raise.error(
+                f"Client queue not properly initialized: {type(queue)}",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return queue
 
     @property
     def dialog_queue(self) -> Queue:
@@ -266,30 +303,6 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
         if queue is None:
             raise Raise.error(
                 f"Dialog queue not properly initialized: {type(queue)}",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return queue
-
-    @property
-    def client_queue(self) -> Queue:
-        """Get the client communication queue.
-
-        This queue is used for sending messages from the client to the StatusProcessor (loose coupling).
-
-        ### Returns:
-        Queue - The client communication queue.
-
-        ### Raises:
-        * RuntimeError: If client queue is not initialized.
-        """
-        queue: Optional[Queue] = self._get_data(
-            key=_Keys.STATUS_CLIENT_QUEUE, default_value=None
-        )
-        if queue is None:
-            raise Raise.error(
-                f"Client queue not properly initialized: {type(queue)}",
                 RuntimeError,
                 self._c_name,
                 currentframe(),

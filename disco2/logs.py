@@ -34,6 +34,7 @@ class LogsBackgroundWorker(ThBaseObject, LoggingComponentMixin):
     _worker_id: int = 0
     _thread: Optional[threading.Thread] = None
 
+    # #[CONSTRUCTOR]#######################################################################
     def __init__(
         self,
         app: App,
@@ -54,6 +55,7 @@ class LogsBackgroundWorker(ThBaseObject, LoggingComponentMixin):
         self._debug = app.debug
         self.attach_logger(app.logging_server, name=f"Worker-{worker_id}")
 
+    # #[PUBLIC METHODS]####################################################################
     def start(self) -> None:
         """Start the worker loop in a dedicated thread."""
         if self._thread and self._thread.is_alive():
@@ -73,6 +75,7 @@ class LogsBackgroundWorker(ThBaseObject, LoggingComponentMixin):
             self._thread.join(timeout=5.0)
             self.logger.message_info = f"Worker {self._worker_id} stopped"
 
+    # #[PROTECTED METHODS]#################################################################
     def _run_loop(self) -> None:
         """Execute the worker loop until the stop event is triggered."""
         iteration = 0
