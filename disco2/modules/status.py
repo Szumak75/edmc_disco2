@@ -180,6 +180,10 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
             set_default_type=Queue,
         )
 
+        # Expose the queues to the app for loose coupling
+        app.status_client_queue = self.client_queue
+        app.status_dialog_queue = self.dialog_queue
+
     def start(self) -> None:
         """Start the status processor thread.
 

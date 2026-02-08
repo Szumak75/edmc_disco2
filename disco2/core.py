@@ -11,6 +11,7 @@ workers, and journal event coordination. Implements three-tier architecture:
 App (lifecycle) → Disco2 (controller) → EdJournalDispatcher (worker).
 """
 
+from queue import Queue, SimpleQueue
 import time
 from disco2 import __author__, __author_email__, __plugin_name__, __version_string__
 from disco2.data import Configuration
@@ -26,7 +27,7 @@ from disco2.jsktoolbox.raisetool import Raise
 
 
 from inspect import currentframe
-from typing import Any, Dict, Optional, cast, TYPE_CHECKING
+from typing import Any, Dict, Optional, Union, cast, TYPE_CHECKING
 import tkinter as tk
 from disco2.jsktoolbox.tktool import CreateToolTip
 from disco2.modules import (
@@ -57,6 +58,7 @@ from disco2.dialogs import Disco2MainDialog
 class _Keys(object, metaclass=ReadOnlyClass):
     """Disco2 keys class."""
 
+    APP: str = "__app__"
     BACKGROUND_WORKERS: str = "__background_workers__"
     CONFIGURATION: str = "__configuration__"
     DBP: str = "__database_processor__"
@@ -67,11 +69,12 @@ class _Keys(object, metaclass=ReadOnlyClass):
     LOG_SRV: str = "__logging_server__"
     MASTER: str = "__master_widget__"
     PLUGIN_DIR: str = "__plugin_directory__"
-    WINDOW: str = "__main_window__"
     SSP: str = "__screenshot_processor__"
     SSysP: str = "__starsystem_processor__"
     STATP: str = "__status_processor__"
-    APP: str = "__app__"
+    STATUS_CLIENT_QUEUE: str = "__status_client_queue__"
+    STATUS_DIALOG_QUEUE: str = "__status_dialog_queue__"
+    WINDOW: str = "__main_window__"
 
 
 class App(BData):
@@ -345,6 +348,60 @@ class App(BData):
         self._set_data(
             key=_Keys.PLUGIN_DIR,
             value=value,
+        )
+
+    @property
+    def status_client_queue(self) -> Union[Queue, SimpleQueue]:
+        """Get status client queue.
+
+        ### Returns:
+        Union[Queue, SimpleQueue] - The status client queue instance.
+        """
+        stat_queue: Optional[Queue] = self._get_data(
+            key=_Keys.STATUS_CLIENT_QUEUE, default_value=None
+        )
+        if stat_queue is None:
+            return SimpleQueue()  # Return an empty queue if not set
+        return stat_queue
+
+    @status_client_queue.setter
+    def status_client_queue(self, value: Queue) -> None:
+        """Set status client queue.
+
+        ### Arguments:
+        * value: Queue - The status client queue instance.
+        """
+        self._set_data(
+            key=_Keys.STATUS_CLIENT_QUEUE,
+            value=value,
+            set_default_type=Queue,
+        )
+
+    @property
+    def status_dialog_queue(self) -> Union[Queue, SimpleQueue]:
+        """Get status dialog queue.
+
+        ### Returns:
+        Union[Queue, SimpleQueue] - The status dialog queue instance.
+        """
+        stat_queue: Optional[Queue] = self._get_data(
+            key=_Keys.STATUS_DIALOG_QUEUE, default_value=None
+        )
+        if stat_queue is None:
+            return SimpleQueue()  # Return an empty queue if not initialized
+        return stat_queue
+
+    @status_dialog_queue.setter
+    def status_dialog_queue(self, value: Queue) -> None:
+        """Set status dialog queue.
+
+        ### Arguments:
+        * value: Queue - The status dialog queue instance.
+        """
+        self._set_data(
+            key=_Keys.STATUS_DIALOG_QUEUE,
+            value=value,
+            set_default_type=Queue,
         )
 
 
@@ -698,6 +755,25 @@ class Disco2(LoggingComponentMixin):
             )
         return statp
 
+    # #[Private properties]######################################################
+    @property
+    def __app(self) -> App:
+        """Get the App instance.
+
+        ### Returns:
+        App - The application lifecycle manager instance.
+        """
+        app: Optional[App] = self._get_data(key=_Keys.APP, default_value=None)
+        if app is None:
+            raise Raise.error(
+                "App instance not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return app
+
+    # #[Public methods]#########################################################
     def edmc_plugin_app(self, parent: Any) -> tk.Frame:
         """Get EDMC plugin panel.
 
@@ -722,6 +798,9 @@ class Disco2(LoggingComponentMixin):
             theme.update(frame)
         return frame
 
+    # #[Protected methods]#####################################################
+
+    # #[Private methods]#######################################################
     def __edmc_plugin_app_action(self) -> None:
         """Get EDMC plugin app action.
 
