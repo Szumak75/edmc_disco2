@@ -185,73 +185,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         self._setup_ui()
         self.withdraw()
 
-    def _setup_ui(self) -> None:
-        """Set up the user interface components."""
-        self.title(f"{__plugin_name__} v{__version_string__}")
-        self.minsize(640, 480)
-
-        # Don't query screen dimensions during init - can affect parent window
-        # Will be set when window is shown
-
-        self.protocol("WM_DELETE_WINDOW", self.hide)
-
-        # Bind configure event to save geometry
-        self.bind("<Configure>", self._on_configure)
-
-        # Create TabbedForm for main content
-        tabbed_form = TabbedForm(self)
-        tabbed_form.pack(expand=True, fill=tk.BOTH)
-        self._set_data(
-            key=_Keys.TAB_FORM, value=tabbed_form, set_default_type=TabbedForm
-        )
-
-        # Create tabs and store references in FormContainer
-
-        # Create Star System tab if StarSystemGui is available
-        starsystem_gui = self._get_data(key=_Keys.STARSYSTEM_GUI, default_value=None)
-        if starsystem_gui:
-            # Use StarSystemGui.create_frame() method
-            starsystem_frame = starsystem_gui.create_frame(parent=self.tabbed_form)
-
-            self._set_data(
-                key=_Keys.STAR_SYSTEM_TAB,
-                value=FormContainer(
-                    self.tabbed_form.add_tab("Star System", frame=starsystem_frame)
-                ),
-                set_default_type=FormContainer,
-            )
-        else:
-            # Fallback to empty tab if StarSystemGui not available
-            self._set_data(
-                key=_Keys.STAR_SYSTEM_TAB,
-                value=FormContainer(self.tabbed_form.add_tab("Star System")),
-                set_default_type=FormContainer,
-            )
-
-        # Create Screenshot Converter tab if PicConverter is available
-        pic_converter = self._get_data(key=_Keys.PIC_CONVERTER, default_value=None)
-        if pic_converter:
-            # Use PicConverter.create_frame() method
-            screenshot_frame = pic_converter.create_frame(parent=self.tabbed_form)
-
-            self._set_data(
-                key=_Keys.SCREENSHOT_TAB,
-                value=FormContainer(
-                    self.tabbed_form.add_tab(
-                        "Screenshot Converter", frame=screenshot_frame
-                    )
-                ),
-                set_default_type=FormContainer,
-            )
-
-        # Create status bar
-        status_bar = StatusBarTkFrame(self)
-        status_bar.pack(side=tk.BOTTOM, fill=tk.X)
-        self._set_data(
-            key=_Keys.STATUS_BAR, value=status_bar, set_default_type=StatusBarTkFrame
-        )
-        self.status_bar.clear()
-
+    # #[PUBLIC METHODS]####################################################################
     def show(self) -> None:
         """Show the dialog window."""
         # Set maxsize on first show (querying screen size during __init__ can affect parent)
@@ -278,6 +212,95 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         self.lift()
         self.focus_force()
         self.logger.message_info = "Main dialog shown"
+
+    def hide(self) -> None:
+        """Hide the dialog window without destroying it."""
+        # Save geometry before hiding
+        self._save_geometry()
+        self.withdraw()
+        self.logger.message_info = "Main dialog hidden"
+
+    def close(self) -> None:
+        """Close the dialog window."""
+        self.logger.message_info = "Main dialog closed"
+
+        # Save geometry before closing
+        self._save_geometry()
+
+        # Stop PicConverter worker thread
+        pic_converter = self._get_data(key=_Keys.PIC_CONVERTER, default_value=None)
+        if pic_converter:
+            pic_converter.stop()
+
+        self.destroy()
+
+    # #[PROTECTED METHODS]####################################################################
+    def _setup_ui(self) -> None:
+        """Set up the user interface components."""
+        self.title(f"{__plugin_name__} v{__version_string__}")
+        self.minsize(640, 480)
+
+        # Don't query screen dimensions during init - can affect parent window
+        # Will be set when window is shown
+
+        self.protocol("WM_DELETE_WINDOW", self.hide)
+
+        # Bind configure event to save geometry
+        self.bind("<Configure>", self._on_configure)
+
+        # Create TabbedForm for main content
+        tabbed_form = TabbedForm(self)
+        tabbed_form.pack(expand=True, fill=tk.BOTH)
+        self._set_data(
+            key=_Keys.TAB_FORM, value=tabbed_form, set_default_type=TabbedForm
+        )
+
+        # Create tabs and store references in FormContainer
+
+        # Create Star System tab if StarSystemGui is available
+        starsystem_gui = self._get_data(key=_Keys.STARSYSTEM_GUI, default_value=None)
+        if starsystem_gui:
+            # Use StarSystemGui.create_frame() method
+            starsystem_frame = starsystem_gui.create_frame(parent=self.__tabbed_form)
+
+            self._set_data(
+                key=_Keys.STAR_SYSTEM_TAB,
+                value=FormContainer(
+                    self.__tabbed_form.add_tab("Star System", frame=starsystem_frame)
+                ),
+                set_default_type=FormContainer,
+            )
+        else:
+            # Fallback to empty tab if StarSystemGui not available
+            self._set_data(
+                key=_Keys.STAR_SYSTEM_TAB,
+                value=FormContainer(self.__tabbed_form.add_tab("Star System")),
+                set_default_type=FormContainer,
+            )
+
+        # Create Screenshot Converter tab if PicConverter is available
+        pic_converter = self._get_data(key=_Keys.PIC_CONVERTER, default_value=None)
+        if pic_converter:
+            # Use PicConverter.create_frame() method
+            screenshot_frame = pic_converter.create_frame(parent=self.__tabbed_form)
+
+            self._set_data(
+                key=_Keys.SCREENSHOT_TAB,
+                value=FormContainer(
+                    self.__tabbed_form.add_tab(
+                        "Screenshot Converter", frame=screenshot_frame
+                    )
+                ),
+                set_default_type=FormContainer,
+            )
+
+        # Create status bar
+        status_bar = StatusBarTkFrame(self)
+        status_bar.pack(side=tk.BOTTOM, fill=tk.X)
+        self._set_data(
+            key=_Keys.STATUS_BAR, value=status_bar, set_default_type=StatusBarTkFrame
+        )
+        self.__status_bar.clear()
 
     def _restore_geometry(self) -> None:
         """Restore window geometry from configuration."""
@@ -327,13 +350,6 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         config.window_width = self.winfo_width()
         config.window_height = self.winfo_height()
 
-    def hide(self) -> None:
-        """Hide the dialog window without destroying it."""
-        # Save geometry before hiding
-        self._save_geometry()
-        self.withdraw()
-        self.logger.message_info = "Main dialog hidden"
-
     def _save_geometry(self) -> None:
         """Save current window geometry to configuration."""
         config: Optional[Configuration] = self._get_data(
@@ -353,22 +369,13 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
             f"+{config.window_x}+{config.window_y}"
         )
 
-    def close(self) -> None:
-        """Close the dialog window."""
-        self.logger.message_info = "Main dialog closed"
+    # #[PRIVATE METHODS]####################################################################
 
-        # Save geometry before closing
-        self._save_geometry()
+    # #[PUBLIC PROPERTIES]####################################################################
 
-        # Stop PicConverter worker thread
-        pic_converter = self._get_data(key=_Keys.PIC_CONVERTER, default_value=None)
-        if pic_converter:
-            pic_converter.stop()
-
-        self.destroy()
-
+    # #[PRIVATE PROPERTIES]####################################################################
     @property
-    def status_bar(self) -> StatusBarTkFrame:
+    def __status_bar(self) -> StatusBarTkFrame:
         """Get the status bar widget.
 
         ### Returns:
@@ -387,7 +394,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         return data
 
     @property
-    def tabbed_form(self) -> TabbedForm:
+    def __tabbed_form(self) -> TabbedForm:
         """Get the tabbed form widget.
 
         ### Returns:
@@ -398,7 +405,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         )
         if data is None:
             raise Raise.error(
-                f"Main dialog tabbed_form is None, expected TabbedForm.",
+                f"Main dialog __tabbed_form is None, expected TabbedForm.",
                 RuntimeError,
                 self._c_name,
                 currentframe=currentframe(),
@@ -419,7 +426,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         )
         if data is None:
             raise Raise.error(
-                f"Main dialog star_system_tab is None, expected FormContainer.",
+                f"Main dialog _star_system_tab is None, expected FormContainer.",
                 RuntimeError,
                 self._c_name,
                 currentframe=currentframe(),
