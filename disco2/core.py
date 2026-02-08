@@ -360,6 +360,8 @@ class App(BData):
     def status_client_queue(self) -> Queue:
         """Get status client queue.
 
+        This queue is used for sending messages from the client to the StatusProcessor (loose coupling).
+
         ### Returns:
         Queue - The status client queue instance.
         """
@@ -386,6 +388,8 @@ class App(BData):
     @property
     def status_dialog_queue(self) -> Queue:
         """Get status dialog queue.
+
+        This queue is used for sending messages from the StatusProcessor to the client dialog (loose coupling).
 
         ### Returns:
         Queue - The status dialog queue instance.

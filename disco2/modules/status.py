@@ -46,6 +46,8 @@ class StatusClientMixin(BData):
     def attach_status_queue(self, queue: Queue) -> None:
         """Attach a status message queue to the component.
 
+        This queue is used for sending messages from the client to the StatusProcessor (loose coupling).
+
         ### Arguments:
         * queue: Queue - The queue to which status messages will be sent.
         """

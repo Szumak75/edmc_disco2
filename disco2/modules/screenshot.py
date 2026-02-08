@@ -67,6 +67,7 @@ from disco2.jsktoolbox.basetool.threads import ThBaseObject
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.tktool import TkBase, VerticalScrolledTtkFrame, CreateToolTip
+from disco2.modules.status import StatusClientMixin
 
 if TYPE_CHECKING:
     from disco2.core import App
@@ -280,7 +281,7 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
         return queue
 
 
-class PicConverter(LoggingComponentMixin):
+class PicConverter(LoggingComponentMixin, StatusClientMixin):
     """Runtime processor for converting screenshots.
 
     Handles configuration loading and screenshot conversion. This class is
@@ -301,6 +302,9 @@ class PicConverter(LoggingComponentMixin):
         """
         # Attach logger
         self.attach_logger(server=app.logging_server, name=self._c_name)
+
+        # Attach status client
+        self.attach_status_queue(queue=app.status_client_queue)
 
         # Store dialog queue for communication (loose coupling - no direct ScreenshotProcessor dependency)
         self._set_data(
@@ -562,6 +566,7 @@ class PicConverter(LoggingComponentMixin):
                     result_file_path=str(dst_path),
                 )
                 self.logger.message_info = f"Converted: {filename} -> {new_filename}"
+                self.send_status_message(f"Screenshot converted: {new_filename}")
 
                 # Remove source if move flag is set
                 if move_flag:
@@ -579,7 +584,7 @@ class PicConverter(LoggingComponentMixin):
                     result_file_path=str(dst_path),
                 )
                 self.logger.message_info = f"Moved: {filename} -> {new_filename}"
-
+                self.send_status_message(f"Screenshot moved: {new_filename}")
         except Exception as exc:
             self._add_status_entry(
                 f"❌ {filename}: Error - {exc.__class__.__name__}: {exc}"
