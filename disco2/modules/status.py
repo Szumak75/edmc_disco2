@@ -19,8 +19,8 @@ import time
 
 from typing import TYPE_CHECKING, Optional
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
-from disco2.jsktoolbox.basetool.data import BData
-from disco2.jsktoolbox.basetool.threads import ThBaseObject
+from disco2.jsktoolbox.basetool import BData
+from disco2.jsktoolbox.basetool import ThBaseObject
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
 

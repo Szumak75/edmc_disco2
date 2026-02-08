@@ -18,17 +18,15 @@ from typing import Dict, Any, Optional
 from unittest.mock import MagicMock, patch, PropertyMock
 
 from disco2.core import App
-from disco2.modules.status import (
-    StatusProcessor,
-    StatusClientMixin,
-    StatusMessage,
-)
-from disco2.modules.screenshot import (
-    ScreenshotProcessor,
+from disco2.modules import (
     PicConverter,
     SSC_Keys,
+    ScreenshotProcessor,
+    StarSystemProcessor,
+    StatusClientMixin,
+    StatusMessage,
+    StatusProcessor,
 )
-from disco2.modules.starsystem import StarSystemProcessor
 
 
 class TestModulesBase(unittest.TestCase):
@@ -129,6 +127,18 @@ class TestStatusProcessor(TestModulesBase):
         self.assertIsInstance(msg, StatusMessage)
         self.assertEqual(msg.message, "Hello")
         self.assertEqual(msg.timeout, 2)
+
+    def test_status_client_mixin_uninitialized(self):
+        """Test StatusClientMixin raises error when queue not attached."""
+
+        class TestClient(StatusClientMixin):
+            _c_name = "TestClient"
+
+        client = TestClient()
+        # No attach_status_queue
+
+        with self.assertRaises(RuntimeError):
+            client.send_status_message("Fail")
 
     def test_status_processor_run_loop(self):
         """Test StatusProcessor run loop processing."""

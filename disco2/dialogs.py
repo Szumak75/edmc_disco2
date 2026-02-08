@@ -17,7 +17,7 @@ from disco2 import __author__, __author_email__, __plugin_name__, __version_stri
 from disco2.data import Configuration
 from disco2.database import DbProcessor
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
-from disco2.jsktoolbox.basetool.data import BData
+from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.edmctool.logs2 import (
     LoggerEngineConfig,
     LoggingComponentMixin,

@@ -30,7 +30,7 @@ from disco2.keys import EDEventNames, EDMCEventFilter, EDKeys
 
 from .jsktoolbox.attribtool import ReadOnlyClass
 from .jsktoolbox.raisetool import Raise
-from .jsktoolbox.basetool.threads import ThBaseObject
+from .jsktoolbox.basetool import ThBaseObject
 from .jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 
 

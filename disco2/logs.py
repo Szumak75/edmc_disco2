@@ -18,7 +18,7 @@ from typing import Optional
 
 from disco2.core import App
 
-from .jsktoolbox.basetool.threads import ThBaseObject
+from .jsktoolbox.basetool import ThBaseObject
 from .jsktoolbox.edmctool.logs2 import LoggingComponentMixin, LoggingServer
 
 

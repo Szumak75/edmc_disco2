@@ -184,7 +184,10 @@ class TestDisco2(unittest.TestCase):
 
         # Check that logger is attached
         self.assertIsNotNone(disco.logger)
-        
+
+        # Check that status processor is initialized
+        self.assertIsNotNone(disco._status_processor)
+
         # Cleanup
         disco.stop()
 

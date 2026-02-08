@@ -29,8 +29,12 @@ from inspect import currentframe
 from typing import Any, Dict, Optional, cast, TYPE_CHECKING
 import tkinter as tk
 from disco2.jsktoolbox.tktool import CreateToolTip
-from disco2.modules.screenshot import ScreenshotProcessor
-from disco2.modules.starsystem import StarSystemProcessor
+from disco2.modules import (
+    PicConverter,
+    ScreenshotProcessor,
+    StarSystemProcessor,
+    StatusProcessor,
+)
 
 # Optional EDMC imports (not available during testing)
 try:
@@ -48,7 +52,6 @@ if TYPE_CHECKING:
     from disco2.engines import EdJournalDispatcher
 
 from disco2.dialogs import Disco2MainDialog
-from disco2.modules import PicConverter
 
 
 class _Keys(object, metaclass=ReadOnlyClass):
@@ -67,6 +70,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
     WINDOW: str = "__main_window__"
     SSP: str = "__screenshot_processor__"
     SSysP: str = "__starsystem_processor__"
+    STATP: str = "__status_processor__"
     APP: str = "__app__"
 
 
@@ -421,6 +425,13 @@ class Disco2(LoggingComponentMixin):
             set_default_type=StarSystemProcessor,
         )
 
+        # Initialize status processor
+        self._set_data(
+            key=_Keys.STATP,
+            value=StatusProcessor(app),
+            set_default_type=StatusProcessor,
+        )
+
         # Start database processor
         self._db_processor.start()
 
@@ -432,6 +443,9 @@ class Disco2(LoggingComponentMixin):
 
         # Start star system processor
         self._starsystem_processor.start()
+
+        # Start status processor
+        self._status_processor.start()
 
         # Store master widget reference for lazy dialog creation
         if master is not None:
@@ -468,6 +482,10 @@ class Disco2(LoggingComponentMixin):
         # Stop star system processor
         self._starsystem_processor.stop()
         time.sleep(0.2)  # Allow star system processor to stop
+
+        # Stop status processor
+        self._status_processor.stop()
+        time.sleep(0.2)  # Allow status processor to stop
 
         # Stop database processor
         self._db_processor.stop()
@@ -659,6 +677,26 @@ class Disco2(LoggingComponentMixin):
                 currentframe(),
             )
         return ssysp
+
+    @property
+    def _status_processor(self) -> StatusProcessor:
+        """Get status processor instance.
+
+        ### Returns:
+        StatusProcessor - The status processor instance.
+
+        ### Raises:
+        * RuntimeError: Status processor not properly initialized.
+        """
+        statp: Optional[StatusProcessor] = self._get_data(_Keys.STATP)
+        if statp is None:
+            raise Raise.error(
+                "Status processor not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return statp
 
     def edmc_plugin_app(self, parent: Any) -> tk.Frame:
         """Get EDMC plugin panel.

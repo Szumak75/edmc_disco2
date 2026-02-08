@@ -1,7 +1,7 @@
 # EDMC-Disco2 Plugin TODO
 
 **Author:**  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
-**Version:** 0.3.7
+**Version:** 0.3.8
 **Last Updated:** 2026-02-08
 
 ## ⚠️ CRITICAL NOTICE - External Libraries
@@ -28,6 +28,8 @@ The following directories contain **local copies** of external libraries and **M
 - [x] Review and update `modules.status` docstrings
 - [x] Review and update `modules.screenshot` docstrings
 - [x] Review and update `dialogs.py` docstrings and typing
+- [x] Add `StatusProcessor` to `core.Disco2` lifecycle
+- [x] Implement lazy loading for `modules` package exports
 - [ ] Review `modules.starsystem` docstrings (already mostly good, but worth a final pass)
 
 ### Testing
