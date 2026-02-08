@@ -1,10 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-screenshot.py
-Author : Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
-Created: 7.02.2026, 10:48:44
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: 2026-02-07
 
 Purpose: Screenshot event processing module.
+
+Provides components for handling screenshot events and conversion:
+- ScreenshotProcessor: Background thread for processing journal events
+- PicConverter: Logic for converting and moving screenshot files
+- PicConverterFrame: UI for screenshot converter settings and status
 """
 
 # Event examples:
@@ -69,7 +73,7 @@ if TYPE_CHECKING:
 
 
 class SSC_Keys(object, metaclass=ReadOnlyClass):
-    """Disco2 screenshot module settings class."""
+    """Keys for screenshot data dictionary."""
 
     TIMESTAMP: str = "timestamp"
     FILENAME: str = "Filename"
@@ -80,7 +84,7 @@ class SSC_Keys(object, metaclass=ReadOnlyClass):
 
 
 class _Keys(object, metaclass=ReadOnlyClass):
-    """Disco2 screenshot module keys class."""
+    """Keys for internal storage."""
 
     EVENT_QUEUE: str = "__event_queue__"
     DIALOG_QUEUE: str = "__dialog_queue__"
@@ -164,12 +168,6 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
 
         Continuously processes queued journal events until the thread
         is stopped via the stopped flag (inherited from ThBaseObject).
-
-        The method blocks on queue.get() with a 0.2 second timeout,
-        allowing periodic checks of the stopped flag for clean shutdown.
-
-        This method should not be called directly - it's invoked by
-        threading.Thread.start() when the worker thread is started.
         """
         while not self.stopped:
             try:

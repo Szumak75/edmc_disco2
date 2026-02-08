@@ -70,8 +70,8 @@ class FormContainer(BData):
         """Initialize the FormContainer.
 
         ### Arguments:
-        * idx: int - The index of the form in the tabbed interface.
-        * form: Union[tk.Frame, ttk.Frame] - The frame widget representing the form.
+        * idx_form_tuple: Tuple[int, Union[tk.Frame, ttk.Frame]] - A tuple containing
+          the index of the form and the form frame widget.
         """
         idx, form = idx_form_tuple
         self._set_data(key=_Keys.IDX, value=idx, set_default_type=int)
@@ -81,7 +81,11 @@ class FormContainer(BData):
 
     @property
     def idx(self) -> int:
-        """Get the index of the form."""
+        """Get the index of the form.
+
+        ### Returns:
+        int - The index of the form.
+        """
         data: Optional[int] = self._get_data(key=_Keys.IDX, default_value=None)
         if data is None:
             raise Raise.error(
@@ -94,7 +98,11 @@ class FormContainer(BData):
 
     @property
     def form(self) -> Union[tk.Frame, ttk.Frame]:
-        """Get the form frame widget."""
+        """Get the form frame widget.
+
+        ### Returns:
+        Union[tk.Frame, ttk.Frame] - The form frame widget.
+        """
         data: Optional[Union[tk.Frame, ttk.Frame]] = self._get_data(
             key=_Keys.FORM, default_value=None
         )
@@ -273,7 +281,9 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
 
     def _restore_geometry(self) -> None:
         """Restore window geometry from configuration."""
-        config = self._get_data(key=_Keys.CONFIGURATION, default_value=None)
+        config: Optional[Configuration] = self._get_data(
+            key=_Keys.CONFIGURATION, default_value=None
+        )
         if not config:
             return
 
@@ -326,7 +336,9 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
 
     def _save_geometry(self) -> None:
         """Save current window geometry to configuration."""
-        config = self._get_data(key=_Keys.CONFIGURATION, default_value=None)
+        config: Optional[Configuration] = self._get_data(
+            key=_Keys.CONFIGURATION, default_value=None
+        )
         if not config:
             return
 
@@ -357,7 +369,11 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
 
     @property
     def status_bar(self) -> StatusBarTkFrame:
-        """Get the status bar widget."""
+        """Get the status bar widget.
+
+        ### Returns:
+        StatusBarTkFrame - The status bar widget.
+        """
         data: Optional[StatusBarTkFrame] = self._get_data(
             key=_Keys.STATUS_BAR, default_value=None
         )
@@ -372,7 +388,11 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
 
     @property
     def tabbed_form(self) -> TabbedForm:
-        """Get the tabbed form widget."""
+        """Get the tabbed form widget.
+
+        ### Returns:
+        TabbedForm - The tabbed form widget.
+        """
         data: Optional[TabbedForm] = self._get_data(
             key=_Keys.TAB_FORM, default_value=None
         )
@@ -389,7 +409,11 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
 
     @property
     def _star_system_tab(self) -> FormContainer:
-        """Get the star system tab widget."""
+        """Get the star system tab widget.
+
+        ### Returns:
+        FormContainer - The star system tab widget container.
+        """
         data: Optional[FormContainer] = self._get_data(
             key=_Keys.STAR_SYSTEM_TAB, default_value=None
         )
