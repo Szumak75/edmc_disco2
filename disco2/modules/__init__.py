@@ -23,7 +23,6 @@ if TYPE_CHECKING:
     from .starsystem import StarSystemGui as StarSystemGui
     from .starsystem import StarSystemProcessor as StarSystemProcessor
     from .starsystem import _SSGuiKeys as _SSGuiKeys
-    from .status import StatusClientMixin as StatusClientMixin
     from .status import StatusProcessor as StatusProcessor
 
 __all__ = [
@@ -33,7 +32,6 @@ __all__ = [
     "StarSystemGui",
     "StarSystemProcessor",
     "_SSGuiKeys",
-    "StatusClientMixin",
     "StatusProcessor",
 ]
 
@@ -44,7 +42,6 @@ _EXPORT_MAP = {
     "StarSystemGui": ("starsystem", "StarSystemGui"),
     "StarSystemProcessor": ("starsystem", "StarSystemProcessor"),
     "_SSGuiKeys": ("starsystem", "_SSGuiKeys"),
-    "StatusClientMixin": ("status", "StatusClientMixin"),
     "StatusProcessor": ("status", "StatusProcessor"),
 }
 

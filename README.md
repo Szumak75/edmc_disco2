@@ -60,6 +60,12 @@ Complete documentation for developing and extending the plugin:
   - Schema definition and queries
   - Threading and queue architecture
 
+- **[Messages Module](docs/MESSAGES.md)** - Messaging infrastructure
+  - StatusMessage - UI status updates
+  - CurrentStarSystemMessage - Current system tracking
+  - JumpToStarSystemMessage - Jump target tracking
+  - Type-safe communication patterns
+
 - **[Dependencies Documentation](docs/DEPENDENCIES.md)** - Comprehensive guide to all dependencies
   - EDMC API modules and their usage
   - Internal disco2 modules
@@ -160,6 +166,9 @@ See [EXAMPLES.md](docs/EXAMPLES.md) for complete templates and patterns.
 - **`disco2/database.py`** - Database management
   - `DatabaseManager` - Database connection and initialization
   - `DbProcessor` - Background database operations processor
+- **`disco2/messages.py`** - Messaging system
+  - `StatusMessage` - Status updates
+  - `CurrentStarSystemMessage` - Star system data
 - **`disco2/data.py`** - Data models (reserved for future use)
 - **`disco2/logs.py`** - Example background worker with logging
 - **`disco2/jsktoolbox/`** - Utility library (**READ ONLY** - external copy)

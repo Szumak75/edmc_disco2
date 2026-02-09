@@ -56,6 +56,12 @@ This directory contains comprehensive documentation for the EDMC-Disco2 plugin d
    - **Queue-based Architecture** - Non-blocking database access
    - **Complete Examples** - Schema, operations, testing
 
+6. **[MESSAGES.md](MESSAGES.md)** - Messages module documentation
+   - **StatusMessage** - UI status updates
+   - **CurrentStarSystemMessage** - Current system data
+   - **JumpToStarSystemMessage** - Jump target data
+   - **Type-safe Communication** - Inter-component messaging
+
 ---
 
 ## Quick Navigation
@@ -302,6 +308,7 @@ The following directories contain **local copies** of external libraries:
 | EXAMPLES.md | 1.0 | 2025-10-19 | ✅ Complete |
 | ENGINES.md | 1.0 | 2025-10-19 | ✅ Complete |
 | DATABASE.md | 1.0 | 2025-10-19 | ✅ Complete |
+| MESSAGES.md | 1.0 | 2026-02-09 | ✅ Complete |
 
 ---
 

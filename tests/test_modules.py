@@ -19,12 +19,12 @@ from unittest.mock import MagicMock, patch, PropertyMock
 
 from disco2.core import App
 from disco2.messages import StatusMessage
+from disco2.mixins import StatusClientMixin
 from disco2.modules import (
     PicConverter,
     _PCKeys,
     ScreenshotProcessor,
     StarSystemProcessor,
-    StatusClientMixin,
     StatusProcessor,
 )
 

@@ -22,8 +22,8 @@ class _Keys(object, metaclass=ReadOnlyClass):
     STATUS_MESSAGE_TIMEOUT: str = "__status_message_timeout__"
 
 
-class __SystemMessageBase(BData):
-    """Base data class for system messages."""
+class __StarSystemMessageBase(BData):
+    """Base data class for star system messages."""
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
@@ -155,13 +155,13 @@ class __SystemMessageBase(BData):
             self.star_class = journal[EDKeys.STAR_CLASS]
 
 
-class CurrentSystemMessage(__SystemMessageBase):
-    """Data class for current system messages."""
+class CurrentStarSystemMessage(__StarSystemMessageBase):
+    """Data class for current star system messages."""
     pass
 
 
-class JumpToSystemMessage(__SystemMessageBase):
-    """Data class for jump to system messages."""
+class JumpToStarSystemMessage(__StarSystemMessageBase):
+    """Data class for jump to star system messages."""
     pass
 
 
