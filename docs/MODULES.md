@@ -429,8 +429,8 @@ class Disco2:
         """Stop all processors."""
         if self._screenshot_processor:
             self._screenshot_processor.stop()
-        if self._journal_dispatcher:
-            self._journal_dispatcher.stop()
+        if self._dispatcher:
+            self._dispatcher.stop()
 ```
 
 ---

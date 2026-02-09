@@ -114,7 +114,7 @@ def journal_entry(
 
     The journal event is queued for background processing to avoid
     blocking the EDMC main thread. The actual processing happens in
-    EdJournalDispatcher worker thread.
+    Dispatcher worker thread.
 
     ### Arguments:
     * cmdr: str - The current commander name.
@@ -277,7 +277,7 @@ def plugin_start3(plugin_dir: str) -> str:
     disco_settings.window_height = window_height if window_height != -1 else None
 
     # Initialize Disco2 early (without master - master will be set in plugin_app)
-    # This ensures all background threads (EdJournalDispatcher, DbProcessor, ScreenshotProcessor)
+    # This ensures all background threads (Dispatcher, DbProcessor, ScreenshotProcessor)
     # are running from plugin start, not just when user clicks the button
     if disco is None:
         disco = Disco2(app, disco_settings, master=None)

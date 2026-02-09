@@ -40,7 +40,7 @@ from disco2.widgets import LabeledEntry, TabbedForm, RotatingLabel
 from disco2.mixins import StatusClientMixin
 
 if TYPE_CHECKING:
-    from disco2.engines import EdJournalDispatcher
+    from disco2.engines import Dispatcher
     from disco2.modules import ScreenshotProcessor, StarSystemProcessor
     from disco2.messages import StatusMessage
     from disco2.core import App

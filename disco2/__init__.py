@@ -7,7 +7,7 @@ Purpose: Package initialization for disco2 EDMC plugin.
 
 This module provides lazy loading exports for core disco2 components,
 enabling clean import syntax while maintaining efficient module initialization.
-Exports App, Disco2, and EdJournalDispatcher classes.
+Exports App, Disco2, and Dispatcher classes.
 """
 
 from importlib import import_module
@@ -24,19 +24,19 @@ __version_string__: str = ".".join(map(str, __version_info__))
 if TYPE_CHECKING:
     from .core import App
     from .core import Disco2
-    from .engines import EdJournalDispatcher
+    from .engines import Dispatcher
 
 __all__: list[str] = [
     "App",
     "Disco2",
-    "EdJournalDispatcher",
+    "Dispatcher",
 ]
 
 
 _EXPORT_MAP: Dict[str, Tuple[str, str]] = {
     "App": ("core", "App"),
     "Disco2": ("core", "Disco2"),
-    "EdJournalDispatcher": ("engines", "EdJournalDispatcher"),
+    "Dispatcher": ("engines", "Dispatcher"),
 }
 
 

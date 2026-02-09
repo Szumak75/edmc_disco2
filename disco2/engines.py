@@ -9,7 +9,7 @@ This module provides the fundamental infrastructure for the Disco2 plugin:
 - Application lifecycle management (App class)
 - Advanced logging system integration (LoggingServer)
 - Journal event coordination (Disco2 class)
-- Background journal processing (EdJournalDispatcher class)
+- Background journal processing (Dispatcher class)
 
 The module integrates with EDMC's plugin API and provides a three-tier
 architecture: Application → Controller → Worker, enabling non-blocking
@@ -47,8 +47,8 @@ class _Keys(object, metaclass=ReadOnlyClass):
     THREAD: str = "__thread__"
 
 
-class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
-    """ED Journal dispatcher for background journal event processing.
+class Dispatcher(ThBaseObject, LoggingComponentMixin):
+    """Dispatcher for background journal event processing.
 
     Background worker thread that processes queued journal events without
     blocking the EDMC main thread. Implements the worker tier of the
@@ -65,7 +65,7 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, app: App) -> None:
-        """Initialize EDJournalDispatcher object.
+        """Initialize Dispatcher object.
 
         ### Arguments:
         * app: App - Application instance providing logging server and configuration.
@@ -119,9 +119,9 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
         if thread and thread.is_alive():
             return
 
-        self.logger.message_info = "Starting ED Journal Dispatcher"
+        self.logger.message_info = "Starting Dispatcher"
         thread = threading.Thread(
-            target=self._run, name="EdJournalDispatcherThread", daemon=False
+            target=self._run, name="DispatcherThread", daemon=False
         )
         self._set_data(key=_Keys.THREAD, value=thread)
         thread.start()
@@ -130,7 +130,7 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
         """Stop the background worker thread."""
         thread: Optional[threading.Thread] = self._get_data(key=_Keys.THREAD)
         if thread and thread.is_alive():
-            self.logger.message_info = "Stopping ED Journal Dispatcher"
+            self.logger.message_info = "Stopping Dispatcher"
             # Use property from ThBaseObject
             if self._stop_event:
                 self._stop_event.set()
@@ -162,16 +162,12 @@ class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
             + list(EDMCEventFilter.body_signals_event_filter.keys())
             + list(EDMCEventFilter.star_system_data_container_event_filter.keys())
         ):
-            self.logger.message_debug = (
-                f"Queuing database operation for journal event: {journal.get(EDKeys.EVENT)}"
-            )
+            self.logger.message_debug = f"Queuing database operation for journal event: {journal.get(EDKeys.EVENT)}"
             self.database_dispatch_queue.put((cmdr, journal))
         elif journal.get(EDKeys.EVENT) in (
             list(EDMCEventFilter.screenshot_event_filter.keys())
         ):
-            self.logger.message_debug = (
-                f"Queuing picture converter operation for journal event: {journal.get(EDKeys.EVENT)}"
-            )
+            self.logger.message_debug = f"Queuing picture converter operation for journal event: {journal.get(EDKeys.EVENT)}"
             self.screenshot_dispatch_queue.put((cmdr, journal))
         else:
             self.logger.message_debug = (

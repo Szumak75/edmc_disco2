@@ -19,7 +19,7 @@ from unittest.mock import MagicMock, patch, PropertyMock
 
 from disco2.core import App, Disco2
 from disco2.data import Configuration
-from disco2.engines import EdJournalDispatcher, _Keys
+from disco2.engines import Dispatcher, _Keys
 from disco2.jsktoolbox.edmctool.logs2 import LoggingServer
 
 
@@ -195,7 +195,7 @@ class TestDisco2(unittest.TestCase):
         """Test if journal_dispatcher correctly adds an item to the queue."""
         # Setup
         disco = Disco2(app=self.app, config=self.config)
-        dispatcher: EdJournalDispatcher = disco._journal_dispatcher
+        dispatcher: Dispatcher = disco._dispatcher
 
         self.assertEqual(dispatcher.journal_dispatch_queue.qsize(), 0)
 
@@ -216,7 +216,7 @@ class TestDisco2(unittest.TestCase):
     def test_journal_dispatcher_multiple_entries(self) -> None:
         """Test journal_dispatcher with multiple entries."""
         disco = Disco2(app=self.app, config=self.config)
-        dispatcher: EdJournalDispatcher = disco._journal_dispatcher
+        dispatcher: Dispatcher = disco._dispatcher
 
         entries = [
             ("Cmdr1", {"event": "FSDJump", "StarSystem": "Sol"}),
@@ -241,8 +241,8 @@ class TestDisco2(unittest.TestCase):
         disco.stop()
 
 
-class TestEdJournalDispatcher(unittest.TestCase):
-    """Tests for EdJournalDispatcher class."""
+class TestDispatcher(unittest.TestCase):
+    """Tests for Dispatcher class."""
 
     def setUp(self) -> None:
         """Set up test fixtures."""
@@ -287,8 +287,8 @@ class TestEdJournalDispatcher(unittest.TestCase):
             shutil.rmtree(self.logs_dir)
 
     def test_dispatcher_initialization(self) -> None:
-        """Test EdJournalDispatcher initialization."""
-        dispatcher = EdJournalDispatcher(app=self.app)
+        """Test Dispatcher initialization."""
+        dispatcher = Dispatcher(app=self.app)
 
         # Check that queue is initialized
         self.assertIsNotNone(dispatcher.journal_dispatch_queue)
@@ -299,7 +299,7 @@ class TestEdJournalDispatcher(unittest.TestCase):
 
     def test_dispatcher_queue_property(self) -> None:
         """Test dispatcher queue property."""
-        dispatcher = EdJournalDispatcher(app=self.app)
+        dispatcher = Dispatcher(app=self.app)
 
         # Queue should be empty initially
         self.assertEqual(dispatcher.journal_dispatch_queue.qsize(), 0)
@@ -312,7 +312,7 @@ class TestEdJournalDispatcher(unittest.TestCase):
 
     def test_run_method_processes_queue_item(self) -> None:
         """Test if the run method correctly processes an item from the queue."""
-        dispatcher = EdJournalDispatcher(app=self.app)
+        dispatcher = Dispatcher(app=self.app)
 
         # Add a fake entry to the queue
         fake_cmdr = "TestCmdr"
@@ -338,7 +338,7 @@ class TestEdJournalDispatcher(unittest.TestCase):
 
     def test_process_entry_method_exists(self) -> None:
         """Test that _process_entry method exists."""
-        dispatcher = EdJournalDispatcher(app=self.app)
+        dispatcher = Dispatcher(app=self.app)
 
         # Method should exist
         self.assertTrue(hasattr(dispatcher, "_process_entry"))
@@ -348,7 +348,7 @@ class TestEdJournalDispatcher(unittest.TestCase):
 
 
 class TestIntegration(unittest.TestCase):
-    """Integration tests for App, Disco2, and EdJournalDispatcher."""
+    """Integration tests for App, Disco2, and Dispatcher."""
 
     def setUp(self) -> None:
         """Set up test fixtures."""
@@ -404,7 +404,7 @@ class TestIntegration(unittest.TestCase):
         disco.journal_dispatcher("TestCmdr", {"event": "FSDJump"})
 
         # Get dispatcher
-        dispatcher: EdJournalDispatcher = disco._journal_dispatcher
+        dispatcher: Dispatcher = disco._dispatcher
 
         # Verify entry was queued
         self.assertEqual(dispatcher.journal_dispatch_queue.qsize(), 1)

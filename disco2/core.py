@@ -50,7 +50,7 @@ except ImportError:
 from disco2.jsktoolbox.systemtool import Path, PathChecker
 
 if TYPE_CHECKING:
-    from disco2.engines import EdJournalDispatcher
+    from disco2.engines import Dispatcher
 
 from disco2.dialogs import Disco2MainDialog
 
@@ -63,8 +63,8 @@ class _Keys(object, metaclass=ReadOnlyClass):
     CONFIGURATION: str = "__configuration__"
     DBP: str = "__database_processor__"
     DEBUG: str = "__debug_mode__"
-    EJD: str = "__ed_journal_dispatcher__"
-    EJD_QUEUE: str = "__ed_journal_dispatcher_queue__"
+    DISP: str = "__dispatcher__"
+    DISP_QUEUE: str = "__dispatcher_queue__"
     LOGGER_ENGINE_CONFIG: str = "__logger_engine_config__"
     LOG_SRV: str = "__logging_server__"
     MASTER: str = "__master_widget__"
@@ -423,7 +423,7 @@ class Disco2(LoggingComponentMixin):
     """Main controller for Disco2 plugin journal event coordination.
 
     Coordinates journal event processing by dispatching events to the
-    background EdJournalDispatcher worker. Implements the controller tier
+    background Dispatcher worker. Implements the controller tier
     of the application architecture.
 
     Inherits LoggingComponentMixin for automatic logger attachment,
@@ -446,7 +446,7 @@ class Disco2(LoggingComponentMixin):
         * config: Configuration - Configuration data structure.
         * master: Optional[tk.Misc] - Parent widget for the main dialog. Defaults to None.
         """
-        from disco2.engines import EdJournalDispatcher
+        from disco2.engines import Dispatcher
 
         # Store app reference for lazy dialog initialization
         self._set_data(
@@ -467,15 +467,15 @@ class Disco2(LoggingComponentMixin):
 
         # Initialize journal dispatcher
         self._set_data(
-            key=_Keys.EJD,
-            value=EdJournalDispatcher(app),
-            set_default_type=EdJournalDispatcher,
+            key=_Keys.DISP,
+            value=Dispatcher(app),
+            set_default_type=Dispatcher,
         )
 
         # Initialize database processor
         self._set_data(
             key=_Keys.DBP,
-            value=DbProcessor(app, self._journal_dispatcher.database_dispatch_queue),
+            value=DbProcessor(app, self._dispatcher.database_dispatch_queue),
             set_default_type=DbProcessor,
         )
 
@@ -483,7 +483,7 @@ class Disco2(LoggingComponentMixin):
         self._set_data(
             key=_Keys.SSP,
             value=ScreenshotProcessor(
-                app, self._journal_dispatcher.screenshot_dispatch_queue
+                app, self._dispatcher.screenshot_dispatch_queue
             ),
             set_default_type=ScreenshotProcessor,
         )
@@ -492,7 +492,7 @@ class Disco2(LoggingComponentMixin):
         self._set_data(
             key=_Keys.SSysP,
             value=StarSystemProcessor(
-                app, self._journal_dispatcher.starsystem_dispatch_queue
+                app, self._dispatcher.starsystem_dispatch_queue
             ),
             set_default_type=StarSystemProcessor,
         )
@@ -508,7 +508,7 @@ class Disco2(LoggingComponentMixin):
         self._db_processor.start()
 
         # Start journal dispatcher
-        self._journal_dispatcher.start()
+        self._dispatcher.start()
 
         # Start screenshot processor
         self._screenshot_processor.start()
@@ -574,7 +574,7 @@ class Disco2(LoggingComponentMixin):
         """Dispatch journal events to background processor.
 
         Non-blocking method that queues journal events for processing by
-        the EdJournalDispatcher worker thread. This ensures the EDMC main
+        the Dispatcher worker thread. This ensures the EDMC main
         thread remains responsive while journal events are processed.
 
         This method should be called from EDMC's journal_entry() callback
@@ -584,7 +584,7 @@ class Disco2(LoggingComponentMixin):
         * cmdr: str - The current commander name.
         * journal: Dict[str, Any] - The journal event data dictionary.
         """
-        dispatcher: EdJournalDispatcher = self._journal_dispatcher
+        dispatcher: Dispatcher = self._dispatcher
         dispatcher.journal_dispatch_queue.put((cmdr, journal))
 
     def refresh_screenshot_converter(self) -> None:
@@ -652,7 +652,7 @@ class Disco2(LoggingComponentMixin):
             dialog.close()
 
         # Stop journal dispatcher and database processor
-        self._journal_dispatcher.stop()
+        self._dispatcher.stop()
         time.sleep(0.2)  # Allow dispatcher to stop
 
         # Stop screenshot processor
@@ -705,18 +705,18 @@ class Disco2(LoggingComponentMixin):
         return dbp
 
     @property
-    def _journal_dispatcher(self) -> "EdJournalDispatcher":
+    def _dispatcher(self) -> "Dispatcher":
         """Get journal dispatcher instance.
 
         ### Returns:
-        EdJournalDispatcher - The journal dispatcher instance.
+        Dispatcher - The journal dispatcher instance.
 
         ### Raises:
         * RuntimeError: If journal dispatcher is not initialized.
         """
-        from disco2.engines import EdJournalDispatcher
+        from disco2.engines import Dispatcher
 
-        dispatcher: Optional[EdJournalDispatcher] = self._get_data(_Keys.EJD)
+        dispatcher: Optional[Dispatcher] = self._get_data(_Keys.DISP)
         if dispatcher is None:
             raise Raise.error(
                 "Journal dispatcher not properly initialized",
