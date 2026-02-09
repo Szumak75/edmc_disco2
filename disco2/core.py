@@ -11,11 +11,11 @@ workers, and journal event coordination. Implements three-tier architecture:
 App (lifecycle) → Disco2 (controller) → EdJournalDispatcher (worker).
 """
 
-from queue import Queue, SimpleQueue
+from queue import Queue
+import os
 import time
 from disco2 import __author__, __author_email__, __plugin_name__, __version_string__
 from disco2.data import Configuration
-from disco2.database import DbProcessor
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool.data import BData
 from disco2.jsktoolbox.edmctool.logs2 import (
@@ -32,10 +32,17 @@ import tkinter as tk
 from disco2.jsktoolbox.tktool import CreateToolTip
 from disco2.modules import (
     PicConverter,
-    ScreenshotProcessor,
-    StarSystemProcessor,
     StatusProcessor,
 )
+
+if TYPE_CHECKING:
+    from disco2.comm_dispatcher import Dispatcher
+    from disco2.comm_db_processor import DbProcessor
+    from disco2.comm_wrappers import (
+        ScreenshotProcessorAdapter,
+        StarSystemProcessorAdapter,
+    )
+    from disco2.modules import ScreenshotProcessor, StarSystemProcessor
 
 # Optional EDMC imports (not available during testing)
 try:
@@ -48,9 +55,6 @@ except ImportError:
 
 
 from disco2.jsktoolbox.systemtool import Path, PathChecker
-
-if TYPE_CHECKING:
-    from disco2.engines import Dispatcher
 
 from disco2.dialogs import Disco2MainDialog
 
@@ -446,7 +450,13 @@ class Disco2(LoggingComponentMixin):
         * config: Configuration - Configuration data structure.
         * master: Optional[tk.Misc] - Parent widget for the main dialog. Defaults to None.
         """
-        from disco2.engines import Dispatcher
+        # Import V2 components
+        from disco2.comm_dispatcher import Dispatcher
+        from disco2.comm_db_processor import DbProcessor
+        from disco2.comm_wrappers import (
+            ScreenshotProcessorAdapter,
+            StarSystemProcessorAdapter,
+        )
 
         # Store app reference for lazy dialog initialization
         self._set_data(
@@ -465,37 +475,45 @@ class Disco2(LoggingComponentMixin):
         # Attach logger
         self.attach_logger(server=app.logging_server, name=self._c_name)
 
-        # Initialize journal dispatcher
+        # Initialize V2 Dispatcher
+        dispatcher = Dispatcher(app)
         self._set_data(
             key=_Keys.DISP,
-            value=Dispatcher(app),
+            value=dispatcher,
             set_default_type=Dispatcher,
         )
 
-        # Initialize database processor
+        # Initialize V2 Database Processor
+        # Get DB path from config or default
+        # Assuming database.sqlite in plugin dir
+        db_path = os.path.join(app.plugin_dir, "data", "disco2_star_system.db")
+        db_processor = DbProcessor(app, db_path)
+
         self._set_data(
             key=_Keys.DBP,
-            value=DbProcessor(app, self._dispatcher.database_dispatch_queue),
+            value=db_processor,
             set_default_type=DbProcessor,
         )
 
-        # Initialize screenshot processor
+        # Initialize Adapters
+        screenshot_processor = ScreenshotProcessorAdapter(app)
         self._set_data(
             key=_Keys.SSP,
-            value=ScreenshotProcessor(
-                app, self._dispatcher.screenshot_dispatch_queue
-            ),
-            set_default_type=ScreenshotProcessor,
+            value=screenshot_processor,
+            set_default_type=ScreenshotProcessorAdapter,
         )
 
-        # Initialize star system processor
+        starsystem_processor = StarSystemProcessorAdapter(app)
         self._set_data(
             key=_Keys.SSysP,
-            value=StarSystemProcessor(
-                app, self._dispatcher.starsystem_dispatch_queue
-            ),
-            set_default_type=StarSystemProcessor,
+            value=starsystem_processor,
+            set_default_type=StarSystemProcessorAdapter,
         )
+
+        # Register Queues with Dispatcher
+        dispatcher.register_db_queue(db_processor.input_queue)
+        dispatcher.register_screenshot_queue(screenshot_processor.input_queue)
+        # Register GUI queues later when created
 
         # Initialize status processor
         self._set_data(
@@ -504,20 +522,14 @@ class Disco2(LoggingComponentMixin):
             set_default_type=StatusProcessor,
         )
 
-        # Start database processor
+        # Start Processors
         self._db_processor.start()
-
-        # Start journal dispatcher
-        self._dispatcher.start()
-
-        # Start screenshot processor
         self._screenshot_processor.start()
-
-        # Start star system processor
         self._starsystem_processor.start()
-
-        # Start status processor
         self._status_processor.start()
+
+        # Start Dispatcher last
+        self._dispatcher.start()
 
         # Store master widget reference for lazy dialog creation
         if master is not None:
@@ -550,10 +562,10 @@ class Disco2(LoggingComponentMixin):
         tk.Label(frame, text="Jump to:").grid(
             row=1, column=0, padx=1, pady=1, sticky=tk.W
         )
-        
+
         system_label = tk.Label(frame, text="")
         jump_to_label = tk.Label(frame, text="")
-        
+
         system_label.grid(row=0, column=1, padx=1, pady=1, sticky=tk.W)
         jump_to_label.grid(row=1, column=1, padx=1, pady=1, sticky=tk.W)
 
@@ -584,8 +596,8 @@ class Disco2(LoggingComponentMixin):
         * cmdr: str - The current commander name.
         * journal: Dict[str, Any] - The journal event data dictionary.
         """
-        dispatcher: Dispatcher = self._dispatcher
-        dispatcher.journal_dispatch_queue.put((cmdr, journal))
+        dispatcher: "Dispatcher" = self._dispatcher
+        dispatcher.journal_dispatcher(cmdr, journal)
 
     def refresh_screenshot_converter(self) -> None:
         """Refresh screenshot converter configuration and GUI.
@@ -685,7 +697,7 @@ class Disco2(LoggingComponentMixin):
 
     # #[PROTECTED PROPERTIES]##############################################################
     @property
-    def _db_processor(self) -> DbProcessor:
+    def _db_processor(self) -> "DbProcessor":
         """Get database processor instance.
 
         ### Returns:
@@ -694,6 +706,8 @@ class Disco2(LoggingComponentMixin):
         ### Raises:
         * RuntimeError: If database processor is not initialized.
         """
+        from disco2.comm_db_processor import DbProcessor
+
         dbp: Optional[DbProcessor] = self._get_data(_Keys.DBP)
         if dbp is None:
             raise Raise.error(
@@ -714,7 +728,7 @@ class Disco2(LoggingComponentMixin):
         ### Raises:
         * RuntimeError: If journal dispatcher is not initialized.
         """
-        from disco2.engines import Dispatcher
+        from disco2.comm_dispatcher import Dispatcher
 
         dispatcher: Optional[Dispatcher] = self._get_data(_Keys.DISP)
         if dispatcher is None:
@@ -743,8 +757,12 @@ class Disco2(LoggingComponentMixin):
         if dialog is None:
             master = self._get_data(key=_Keys.MASTER, default_value=None)
             app: Optional[App] = self._get_data(key=_Keys.APP, default_value=None)
-            screenshot_processor: ScreenshotProcessor = self._screenshot_processor
-            starsystem_processor: StarSystemProcessor = self._starsystem_processor
+            screenshot_processor: "ScreenshotProcessorAdapter" = (
+                self._screenshot_processor
+            )
+            starsystem_processor: "StarSystemProcessorAdapter" = (
+                self._starsystem_processor
+            )
             configuration: Optional[Configuration] = self._get_data(
                 key=_Keys.CONFIGURATION, default_value=None
             )
@@ -787,16 +805,18 @@ class Disco2(LoggingComponentMixin):
         return dialog
 
     @property
-    def _screenshot_processor(self) -> ScreenshotProcessor:
+    def _screenshot_processor(self) -> "ScreenshotProcessorAdapter":
         """Get screenshot processor instance.
 
         ### Returns:
-        ScreenshotProcessor - The screenshot processor instance.
+        ScreenshotProcessorAdapter - The screenshot processor instance.
 
         ### Raises:
         * RuntimeError: If screenshot processor is not initialized.
         """
-        ssp: Optional[ScreenshotProcessor] = self._get_data(_Keys.SSP)
+        from disco2.comm_wrappers import ScreenshotProcessorAdapter
+
+        ssp: Optional[ScreenshotProcessorAdapter] = self._get_data(_Keys.SSP)
         if ssp is None:
             raise Raise.error(
                 "Screenshot processor not properly initialized",
@@ -807,16 +827,18 @@ class Disco2(LoggingComponentMixin):
         return ssp
 
     @property
-    def _starsystem_processor(self) -> StarSystemProcessor:
+    def _starsystem_processor(self) -> "StarSystemProcessorAdapter":
         """Get star system processor instance.
 
         ### Returns:
-        StarSystemProcessor - The star system processor instance.
+        StarSystemProcessorAdapter - The star system processor instance.
 
         ### Raises:
         * RuntimeError: Star system processor not properly initialized.
         """
-        ssysp: Optional[StarSystemProcessor] = self._get_data(_Keys.SSysP)
+        from disco2.comm_wrappers import StarSystemProcessorAdapter
+
+        ssysp: Optional[StarSystemProcessorAdapter] = self._get_data(_Keys.SSysP)
         if ssysp is None:
             raise Raise.error(
                 "Star system processor not properly initialized",

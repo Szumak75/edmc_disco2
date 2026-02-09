@@ -19,8 +19,9 @@ from unittest.mock import MagicMock, patch, PropertyMock
 
 from disco2.core import App, Disco2
 from disco2.data import Configuration
-from disco2.engines import Dispatcher, _Keys
+from disco2.comm_dispatcher import Dispatcher
 from disco2.jsktoolbox.edmctool.logs2 import LoggingServer
+from disco2.comm_messages import RawJournalMessage
 
 
 class TestApp(unittest.TestCase):
@@ -197,7 +198,7 @@ class TestDisco2(unittest.TestCase):
         disco = Disco2(app=self.app, config=self.config)
         dispatcher: Dispatcher = disco._dispatcher
 
-        self.assertEqual(dispatcher.journal_dispatch_queue.qsize(), 0)
+        self.assertEqual(dispatcher.input_dispatcher.input_queue.qsize(), 0)
 
         cmdr: str = "TestCmdr"
         journal: Dict[str, Any] = {"event": "FSDJump", "StarSystem": "Sol"}
@@ -206,9 +207,11 @@ class TestDisco2(unittest.TestCase):
         disco.journal_dispatcher(cmdr, journal)
 
         # Assert
-        self.assertEqual(dispatcher.journal_dispatch_queue.qsize(), 1)
-        item = dispatcher.journal_dispatch_queue.get()
-        self.assertEqual(item, (cmdr, journal))
+        self.assertEqual(dispatcher.input_dispatcher.input_queue.qsize(), 1)
+        item = dispatcher.input_dispatcher.input_queue.get()
+        self.assertIsInstance(item, RawJournalMessage)
+        self.assertEqual(item.cmdr, cmdr)
+        self.assertEqual(item.raw_data, journal)
         
         # Cleanup
         disco.stop()
@@ -229,13 +232,14 @@ class TestDisco2(unittest.TestCase):
             disco.journal_dispatcher(cmdr, journal)
 
         # Check queue size
-        self.assertEqual(dispatcher.journal_dispatch_queue.qsize(), len(entries))
+        self.assertEqual(dispatcher.input_dispatcher.input_queue.qsize(), len(entries))
 
         # Verify entries are in order
         for expected_cmdr, expected_journal in entries:
-            cmdr, journal = dispatcher.journal_dispatch_queue.get()
-            self.assertEqual(cmdr, expected_cmdr)
-            self.assertEqual(journal, expected_journal)
+            item = dispatcher.input_dispatcher.input_queue.get()
+            self.assertIsInstance(item, RawJournalMessage)
+            self.assertEqual(item.cmdr, expected_cmdr)
+            self.assertEqual(item.raw_data, expected_journal)
         
         # Cleanup
         disco.stop()
@@ -291,8 +295,8 @@ class TestDispatcher(unittest.TestCase):
         dispatcher = Dispatcher(app=self.app)
 
         # Check that queue is initialized
-        self.assertIsNotNone(dispatcher.journal_dispatch_queue)
-        self.assertEqual(dispatcher.journal_dispatch_queue.qsize(), 0)
+        self.assertIsNotNone(dispatcher.input_dispatcher.input_queue)
+        self.assertEqual(dispatcher.input_dispatcher.input_queue.qsize(), 0)
 
         # Check that logger is attached
         self.assertIsNotNone(dispatcher.logger)
@@ -302,49 +306,54 @@ class TestDispatcher(unittest.TestCase):
         dispatcher = Dispatcher(app=self.app)
 
         # Queue should be empty initially
-        self.assertEqual(dispatcher.journal_dispatch_queue.qsize(), 0)
+        self.assertEqual(dispatcher.input_dispatcher.input_queue.qsize(), 0)
 
         # Add item to queue
-        dispatcher.journal_dispatch_queue.put(("TestCmdr", {"event": "Test"}))
+        dispatcher.journal_dispatcher("TestCmdr", {"event": "Test"})
 
         # Queue should have one item
-        self.assertEqual(dispatcher.journal_dispatch_queue.qsize(), 1)
+        self.assertEqual(dispatcher.input_dispatcher.input_queue.qsize(), 1)
 
     def test_run_method_processes_queue_item(self) -> None:
         """Test if the run method correctly processes an item from the queue."""
         dispatcher = Dispatcher(app=self.app)
+        
+        # Access InputDispatcher
+        input_dispatcher = dispatcher.input_dispatcher
 
         # Add a fake entry to the queue
         fake_cmdr = "TestCmdr"
         fake_journal = {"event": "TestEvent"}
-        dispatcher.journal_dispatch_queue.put((fake_cmdr, fake_journal))
+        fake_msg = RawJournalMessage(cmdr=fake_cmdr, is_beta=False, raw_data=fake_journal)
+        
+        input_dispatcher.input_queue.put(fake_msg)
 
-        # Mock the processing method
+        # Mock the processing method on InputDispatcher
         with patch.object(
-            dispatcher, "_process_entry", MagicMock()
-        ) as mock_process_entry:
+            input_dispatcher, "process_message", MagicMock()
+        ) as mock_process_message:
             # Mock the 'stopped' property to control the run loop
             with patch.object(
-                type(dispatcher), "stopped", new_callable=PropertyMock
+                type(input_dispatcher), "stopped", new_callable=PropertyMock
             ) as mock_stopped:
                 # First call returns False (don't stop), subsequent calls return True (stop)
                 mock_stopped.side_effect = [False, True]
 
                 # Call the run method
-                dispatcher._run()
+                input_dispatcher._run()
 
             # Assert that our processing method was called once with the correct arguments
-            mock_process_entry.assert_called_once_with(fake_cmdr, fake_journal)
+            mock_process_message.assert_called_once_with(fake_msg)
 
     def test_process_entry_method_exists(self) -> None:
-        """Test that _process_entry method exists."""
+        """Test that process_message method exists."""
         dispatcher = Dispatcher(app=self.app)
 
-        # Method should exist
-        self.assertTrue(hasattr(dispatcher, "_process_entry"))
+        # Method should exist on InputDispatcher
+        self.assertTrue(hasattr(dispatcher.input_dispatcher, "process_message"))
 
         # Should be callable
-        self.assertTrue(callable(getattr(dispatcher, "_process_entry")))
+        self.assertTrue(callable(getattr(dispatcher.input_dispatcher, "process_message")))
 
 
 class TestIntegration(unittest.TestCase):
@@ -407,8 +416,8 @@ class TestIntegration(unittest.TestCase):
         dispatcher: Dispatcher = disco._dispatcher
 
         # Verify entry was queued
-        self.assertEqual(dispatcher.journal_dispatch_queue.qsize(), 1)
-
+        self.assertEqual(dispatcher.input_dispatcher.input_queue.qsize(), 1)
+        
         # Stop Disco2
         disco.stop()
 

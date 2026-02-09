@@ -1,0 +1,1779 @@
+# -*- coding: utf-8 -*-
+"""
+comm_db_processor.py
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: 2026-02-09
+
+Purpose: Database Processor implementation (v2 Architecture).
+Handles database operations via Pony ORM in a dedicated thread.
+"""
+
+from inspect import currentframe
+import sys
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Union, TYPE_CHECKING
+import queue
+import threading
+
+# Setup Pony ORM (Project specific)
+# Ensure project root is in path
+project_root = Path(__file__).parent.parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
+
+import disco2.pony312
+
+sys.modules["pony"] = disco2.pony312
+import disco2.pony312.orm
+import disco2.pony312.orm.dbproviders
+
+sys.modules["pony.orm"] = disco2.pony312.orm
+sys.modules["pony.orm.dbproviders"] = disco2.pony312.orm.dbproviders
+
+from disco2.pony312.orm.core import Database, db_session, commit
+
+if TYPE_CHECKING:
+    from disco2.core import App
+
+from disco2.keys import EDKeys, EDEventNames, EDScanOrganicTypes, EDMCEventFilter
+from disco2.jsktoolbox.attribtool import ReadOnlyClass
+from disco2.jsktoolbox.raisetool import Raise
+from disco2.jsktoolbox.basetool import BData, ThBaseObject
+from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
+
+from disco2.comm_messages import (
+    DiscoMessage,
+    DbArchivalMessage,
+    DbQueryMessage,
+    DbResponseMessage,
+    ScanMessage,
+)
+from disco2.comm_mixins import MessageConsumerMixin
+from disco2.models import define_entities_star_system, timestamp_formatter
+
+
+class _Keys(object, metaclass=ReadOnlyClass):
+    """Internal keys for DbProcessor."""
+
+    DB: str = "__db__"
+    DB_PATH: str = "__db_path__"
+    ENTITIES: str = "__entities__"
+    THREAD: str = "__thread__"
+    SCAN_ORGANIC: str = "__scan_organic__"
+
+
+class ScanOrganic(BData):
+    """ScanOrganic data class."""
+
+    class _Keys(object, metaclass=ReadOnlyClass):
+        BODY_ID: str = "BodyID"
+        SYSTEM_ADDRESS: str = "SystemAddress"
+        SCAN_TYPE: str = "ScanType"
+        GENUS: str = "Genus"
+        SPECIES: str = "Species"
+        VARIANT: str = "Variant"
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(self) -> None:
+        """Initialize ScanOrganic."""
+        self._set_data(key=self._Keys.BODY_ID, value=-1, set_default_type=int)
+        self._set_data(key=self._Keys.SYSTEM_ADDRESS, value=-1, set_default_type=int)
+        self._set_data(key=self._Keys.SCAN_TYPE, value="", set_default_type=str)
+        self._set_data(key=self._Keys.GENUS, value="", set_default_type=str)
+        self._set_data(key=self._Keys.SPECIES, value="", set_default_type=str)
+        self._set_data(key=self._Keys.VARIANT, value="", set_default_type=str)
+
+    # #[PUBLIC METHODS]####################################################################
+    def __str__(self) -> str:
+        """String representation of ScanOrganic.
+
+        ### Returns:
+        str - String representation of ScanOrganic data.
+        """
+        return (
+            f"ScanOrganic(BodyID={self.body_id}, SystemAddress={self.system_address}, "
+            f"ScanType='{self.scan_type}', Genus='{self.genus}', "
+            f"Species='{self.species}', Variant='{self.variant}')"
+        )
+
+    def clear(self) -> None:
+        """Clear ScanOrganic data."""
+        self.body_id = -1
+        self.system_address = -1
+        self.scan_type = ""
+        self.genus = ""
+        self.species = ""
+        self.variant = ""
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def body_id(self) -> int:
+        """Get body ID.
+
+        ### Returns:
+        int - The body ID.
+        """
+        out: Optional[int] = self._get_data(key=self._Keys.BODY_ID)
+        if out is None:
+            raise Raise.error(
+                "Body ID is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @body_id.setter
+    def body_id(self, value: int) -> None:
+        """Set body ID.
+
+        ### Arguments:
+        * value: int - The body ID.
+        """
+        self._set_data(key=self._Keys.BODY_ID, value=value)
+
+    @property
+    def genus(self) -> str:
+        """Get genus.
+
+        ### Returns:
+        str - The genus.
+        """
+        out: Optional[str] = self._get_data(key=self._Keys.GENUS)
+        if out is None:
+            raise Raise.error(
+                "Genus is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @genus.setter
+    def genus(self, value: str) -> None:
+        """Set genus.
+
+        ### Arguments:
+        * value: str - The genus.
+        """
+        self._set_data(key=self._Keys.GENUS, value=value)
+
+    @property
+    def scan_type(self) -> str:
+        """Get scan type.
+
+        ### Returns:
+        str - The scan type.
+        """
+        out: Optional[str] = self._get_data(key=self._Keys.SCAN_TYPE)
+        if out is None:
+            raise Raise.error(
+                "Scan type is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @scan_type.setter
+    def scan_type(self, value: str) -> None:
+        """Set scan type.
+
+        ### Arguments:
+        * value: str - The scan type.
+        """
+        self._set_data(key=self._Keys.SCAN_TYPE, value=value)
+
+    @property
+    def species(self) -> str:
+        """Get species.
+
+        ### Returns:
+        str - The species.
+        """
+        out: Optional[str] = self._get_data(key=self._Keys.SPECIES)
+        if out is None:
+            raise Raise.error(
+                "Species is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @species.setter
+    def species(self, value: str) -> None:
+        """Set species.
+
+        ### Arguments:
+        * value: str - The species.
+        """
+        self._set_data(key=self._Keys.SPECIES, value=value)
+
+    @property
+    def system_address(self) -> int:
+        """Get system address.
+
+        ### Returns:
+        int - The system address.
+        """
+        out: Optional[int] = self._get_data(key=self._Keys.SYSTEM_ADDRESS)
+        if out is None:
+            raise Raise.error(
+                "System address is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @system_address.setter
+    def system_address(self, value: int) -> None:
+        """Set system address.
+
+        ### Arguments:
+        * value: int - The system address.
+        """
+        self._set_data(key=self._Keys.SYSTEM_ADDRESS, value=value)
+
+    @property
+    def variant(self) -> str:
+        """Get variant.
+
+        ### Returns:
+        str - The variant.
+        """
+        out: Optional[str] = self._get_data(key=self._Keys.VARIANT)
+        if out is None:
+            raise Raise.error(
+                "Variant is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @variant.setter
+    def variant(self, value: str) -> None:
+        """Set variant.
+
+        ### Arguments:
+        * value: str - The variant.
+        """
+        self._set_data(key=self._Keys.VARIANT, value=value)
+
+
+class _DEntities_Keys(object, metaclass=ReadOnlyClass):
+    """Keys for Entities storage."""
+
+    ESystem: str = "ESystem"
+    ESystem_Features: str = "ESystem_Features"
+    ESystem_Factions: str = "ESystem_Factions"
+    EBody: str = "EBody"
+    EBody_Features: str = "EBody_Features"
+    ESignal: str = "ESignal"
+    EBody_Signals: str = "EBody_Signals"
+    EGenus_Scan: str = "EGenus_Scan"
+    EGenus: str = "EGenus"
+    EBody_Genuses: str = "EBody_Genuses"
+    EBody_Rings: str = "EBody_Rings"
+    EBody_Materials: str = "EBody_Materials"
+    EBody_Parents: str = "EBody_Parents"
+    EBody_Composition: str = "EBody_Composition"
+    EBody_Atmosphere_Composition: str = "EBody_Atmosphere_Composition"
+    ESystem_Codex: str = "ESystem_Codex"
+    EBody_Codex: str = "EBody_Codex"
+
+
+class Disco2Entities(BData):
+    """Container for Pony ORM Entity classes."""
+
+    # #[PRIVATE METHODS]###################################################################
+    def _register(self, key: str, value: Any) -> None:
+        """Register entity class.
+
+        ### Arguments:
+        * key: str - Entity key.
+        * value: Any - Entity class.
+        """
+        self._set_data(key=key, value=value, set_default_type=type(value))
+
+    def _get(self, key: str) -> Any:
+        """Get entity class.
+
+        ### Arguments:
+        * key: str - Entity key.
+
+        ### Returns:
+        Any - The entity class.
+        """
+        return self._get_data(key=key)
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def ESystem(self) -> Any:
+        return self._get(_DEntities_Keys.ESystem)
+
+    @ESystem.setter
+    def ESystem(self, v: Any) -> None:
+        self._register(_DEntities_Keys.ESystem, v)
+
+    @property
+    def ESystem_Features(self) -> Any:
+        return self._get(_DEntities_Keys.ESystem_Features)
+
+    @ESystem_Features.setter
+    def ESystem_Features(self, v: Any) -> None:
+        self._register(_DEntities_Keys.ESystem_Features, v)
+
+    @property
+    def ESystem_Factions(self) -> Any:
+        return self._get(_DEntities_Keys.ESystem_Factions)
+
+    @ESystem_Factions.setter
+    def ESystem_Factions(self, v: Any) -> None:
+        self._register(_DEntities_Keys.ESystem_Factions, v)
+
+    @property
+    def EBody(self) -> Any:
+        return self._get(_DEntities_Keys.EBody)
+
+    @EBody.setter
+    def EBody(self, v: Any) -> None:
+        self._register(_DEntities_Keys.EBody, v)
+
+    @property
+    def EBody_Features(self) -> Any:
+        return self._get(_DEntities_Keys.EBody_Features)
+
+    @EBody_Features.setter
+    def EBody_Features(self, v: Any) -> None:
+        self._register(_DEntities_Keys.EBody_Features, v)
+
+    @property
+    def ESignal(self) -> Any:
+        return self._get(_DEntities_Keys.ESignal)
+
+    @ESignal.setter
+    def ESignal(self, v: Any) -> None:
+        self._register(_DEntities_Keys.ESignal, v)
+
+    @property
+    def EBody_Signals(self) -> Any:
+        return self._get(_DEntities_Keys.EBody_Signals)
+
+    @EBody_Signals.setter
+    def EBody_Signals(self, v: Any) -> None:
+        self._register(_DEntities_Keys.EBody_Signals, v)
+
+    @property
+    def EGenus_Scan(self) -> Any:
+        return self._get(_DEntities_Keys.EGenus_Scan)
+
+    @EGenus_Scan.setter
+    def EGenus_Scan(self, v: Any) -> None:
+        self._register(_DEntities_Keys.EGenus_Scan, v)
+
+    @property
+    def EGenus(self) -> Any:
+        return self._get(_DEntities_Keys.EGenus)
+
+    @EGenus.setter
+    def EGenus(self, v: Any) -> None:
+        self._register(_DEntities_Keys.EGenus, v)
+
+    @property
+    def EBody_Genuses(self) -> Any:
+        return self._get(_DEntities_Keys.EBody_Genuses)
+
+    @EBody_Genuses.setter
+    def EBody_Genuses(self, v: Any) -> None:
+        self._register(_DEntities_Keys.EBody_Genuses, v)
+
+    @property
+    def EBody_Rings(self) -> Any:
+        return self._get(_DEntities_Keys.EBody_Rings)
+
+    @EBody_Rings.setter
+    def EBody_Rings(self, v: Any) -> None:
+        self._register(_DEntities_Keys.EBody_Rings, v)
+
+    @property
+    def EBody_Materials(self) -> Any:
+        return self._get(_DEntities_Keys.EBody_Materials)
+
+    @EBody_Materials.setter
+    def EBody_Materials(self, v: Any) -> None:
+        self._register(_DEntities_Keys.EBody_Materials, v)
+
+    @property
+    def EBody_Parents(self) -> Any:
+        return self._get(_DEntities_Keys.EBody_Parents)
+
+    @EBody_Parents.setter
+    def EBody_Parents(self, v: Any) -> None:
+        self._register(_DEntities_Keys.EBody_Parents, v)
+
+    @property
+    def EBody_Composition(self) -> Any:
+        return self._get(_DEntities_Keys.EBody_Composition)
+
+    @EBody_Composition.setter
+    def EBody_Composition(self, v: Any) -> None:
+        self._register(_DEntities_Keys.EBody_Composition, v)
+
+    @property
+    def EBody_Atmosphere_Composition(self) -> Any:
+        return self._get(_DEntities_Keys.EBody_Atmosphere_Composition)
+
+    @EBody_Atmosphere_Composition.setter
+    def EBody_Atmosphere_Composition(self, v: Any) -> None:
+        self._register(_DEntities_Keys.EBody_Atmosphere_Composition, v)
+
+    @property
+    def ESystem_Codex(self) -> Any:
+        return self._get(_DEntities_Keys.ESystem_Codex)
+
+    @ESystem_Codex.setter
+    def ESystem_Codex(self, v: Any) -> None:
+        self._register(_DEntities_Keys.ESystem_Codex, v)
+
+    @property
+    def EBody_Codex(self) -> Any:
+        return self._get(_DEntities_Keys.EBody_Codex)
+
+    @EBody_Codex.setter
+    def EBody_Codex(self, v: Any) -> None:
+        self._register(_DEntities_Keys.EBody_Codex, v)
+
+
+class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
+    """Database processor handling Pony ORM operations in a background thread."""
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(self, app: "App", db_path: str) -> None:
+        """Initialize DbProcessor.
+
+        ### Arguments:
+        * app: App - The main application instance.
+        * db_path: str - Path to the database file.
+        """
+        self._stop_event = threading.Event()
+        self._init_consumer()
+        self.attach_logger(server=app.logging_server, name=self._c_name)
+
+        self._set_data(key=_Keys.DB_PATH, value=db_path, set_default_type=str)
+        self._set_data(
+            key=_Keys.ENTITIES, value=Disco2Entities(), set_default_type=Disco2Entities
+        )
+        self._set_data(key=_Keys.SCAN_ORGANIC, value=ScanOrganic(), set_default_type=ScanOrganic)
+
+        # Initialize DB immediately (or lazy? Better immediately to fail fast)
+        self._init_db()
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def entities(self) -> Disco2Entities:
+        """Get entities container.
+
+        ### Returns:
+        Disco2Entities - The entities container.
+        """
+        obj: Optional[Disco2Entities] = self._get_data(key=_Keys.ENTITIES)
+        if obj is None:
+            raise Raise.error(
+                "Entities container not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return obj
+
+    @property
+    def scan_organic(self) -> ScanOrganic:
+        """Get scan organic container.
+
+        ### Returns:
+        ScanOrganic - The scan organic container.
+        """
+        obj: Optional[ScanOrganic] = self._get_data(key=_Keys.SCAN_ORGANIC)
+        if obj is None:
+            raise Raise.error(
+                "ScanOrganic container not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return obj
+
+    @property
+    def db(self) -> Database:
+        """Get database instance.
+
+        ### Returns:
+        Database - Pony ORM Database instance.
+        """
+        obj: Optional[Database] = self._get_data(key=_Keys.DB)
+        if obj is None:
+            raise Raise.error(
+                "Database not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return obj
+
+    # #[PRIVATE METHODS]###################################################################
+    def _get_body(self, system_address: int, body_id: int) -> Any:
+        """Get body by system address and body ID.
+
+        ### Arguments:
+        * system_address: int - System address.
+        * body_id: int - Body ID.
+
+        ### Returns:
+        Any - Body entity or None.
+        """
+        star_system = self._get_star_system(system_address)
+        if not star_system:
+            return None
+        EBody = self.entities.EBody
+        return EBody.get(system=star_system, body_id=body_id)
+
+    def _get_star_system(self, system_address: int) -> Any:
+        """Get star system by address.
+
+        ### Arguments:
+        * system_address: int - System address.
+
+        ### Returns:
+        Any - Star system entity or None.
+        """
+        ESystem = self.entities.ESystem
+        return ESystem.get(system_address=system_address)
+
+    def _init_db(self) -> None:
+        """Initialize Pony ORM database and entities."""
+        try:
+            db = Database()
+
+            # Define entities
+            (
+                ESystem,
+                TSystemFeatures,
+                TSystemFactions,
+                EBody,
+                TBodyFeatures,
+                TSignal,
+                TBodySignals,
+                TGenusScan,
+                TGenus,
+                TBodyGenuses,
+                TBodyRings,
+                TBodyMaterials,
+                TBodyParents,
+                TBodyComposition,
+                TBodyAtmosphereComposition,
+                TSystemCodex,
+                TBodyCodex,
+            ) = define_entities_star_system(db)
+
+            # Store in entities container
+            ent = self.entities
+            ent.ESystem = ESystem
+            ent.ESystem_Features = TSystemFeatures
+            ent.ESystem_Factions = TSystemFactions
+            ent.EBody = EBody
+            ent.EBody_Features = TBodyFeatures
+            ent.ESignal = TSignal
+            ent.EBody_Signals = TBodySignals
+            ent.EGenus_Scan = TGenusScan
+            ent.EGenus = TGenus
+            ent.EBody_Genuses = TBodyGenuses
+            ent.EBody_Rings = TBodyRings
+            ent.EBody_Materials = TBodyMaterials
+            ent.EBody_Parents = TBodyParents
+            ent.EBody_Composition = TBodyComposition
+            ent.EBody_Atmosphere_Composition = TBodyAtmosphereComposition
+            ent.ESystem_Codex = TSystemCodex
+            ent.EBody_Codex = TBodyCodex
+
+            # Bind to SQLite
+            db_path = self._get_data(key=_Keys.DB_PATH)
+            db.bind(provider="sqlite", filename=db_path, create_db=True)
+            db.generate_mapping(create_tables=True)
+
+            self._set_data(key=_Keys.DB, value=db, set_default_type=Database)
+            self.logger.message_info = f"Database initialized at {db_path}"
+
+        except Exception as e:
+            self.logger.message_error = f"Failed to initialize database: {e}"
+            raise
+
+    # #[PUBLIC METHODS]####################################################################
+    def process_message(self, msg: DiscoMessage) -> None:
+        """Process incoming DB message.
+
+        ### Arguments:
+        * msg: DiscoMessage - The message to process.
+        """
+        try:
+            if isinstance(msg, DbQueryMessage):
+                self._handle_query(msg)
+            elif isinstance(msg, DbArchivalMessage):
+                self._handle_archival(msg)
+            elif isinstance(msg, ScanMessage):
+                self._handle_scan(msg)
+            else:
+                self.logger.message_warning = f"Unknown message type: {type(msg)}"
+        except Exception as e:
+            self.logger.message_error = f"Error processing message {type(msg)}: {e}"
+
+    def start(self) -> None:
+        """Start the database processor thread."""
+        self.logger.message_info = "Starting DbProcessor"
+        thread = threading.Thread(
+            target=self._run, name="DbProcessorThread", daemon=False
+        )
+        self._set_data(
+            key=_Keys.THREAD, value=thread, set_default_type=threading.Thread
+        )
+        thread.start()
+
+    def stop(self) -> None:
+        """Stop the database processor thread."""
+        self.logger.message_info = "Stopping DbProcessor"
+        if self._stop_event:
+            self._stop_event.set()
+
+        thread: Optional[threading.Thread] = self._get_data(key=_Keys.THREAD)
+        if thread and thread.is_alive():
+            thread.join()
+
+    def _handle_archival(self, msg: DbArchivalMessage) -> None:
+        """Handle archival of journal data.
+
+        ### Arguments:
+        * msg: DbArchivalMessage - The archival message.
+        """
+        data = msg.data
+        event_name = data.get(EDKeys.EVENT)
+
+        with db_session:
+            if event_name in EDMCEventFilter.body_signals_event_filter:
+                if event_name == EDEventNames.CODEX_ENTRY:
+                    if data.get(EDKeys.BODY_ID) is None:
+                        self.__star_system_update_codex(data)
+                    else:
+                        self.__star_system_update_body_codex(data)
+                elif event_name == EDEventNames.SCAN_ORGANIC:
+                    self.__star_system_update_organic(data)
+                else:
+                    self.__star_system_update_signals(data)
+                return
+
+            # Logic ported from database.py star_system_event_update
+            event = data
+            system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
+
+            if system_address:
+                ESystem = self.entities.ESystem
+                star_system = ESystem.get(system_address=system_address)
+
+                if star_system:
+                    self.logger.message_debug = f"Star system found: {star_system.name} (Address: {system_address})"
+                    if self.__star_system_update(event):
+                        self.logger.message_debug = f"Star system updated: {star_system.name} (Address: {system_address})"
+                else:
+                    self.logger.message_debug = (
+                        f"No star system found with Address: {system_address}"
+                    )
+
+                    name = "Unknown"
+                    if event.get(EDKeys.NAME, None):
+                        name = event.get(EDKeys.NAME, None)
+                    elif event.get(EDKeys.SYSTEM_NAME, None):
+                        name = event.get(EDKeys.SYSTEM_NAME, None)
+                    elif event.get(EDKeys.STAR_SYSTEM, None):
+                        name = event.get(EDKeys.STAR_SYSTEM, None)
+
+                    new_system = ESystem(
+                        system_address=system_address,
+                        name=name,
+                        star_class=event.get(EDKeys.STAR_CLASS, ""),
+                        timestamp=timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0)),
+                        create_timestamp=timestamp_formatter(
+                            event.get(EDKeys.TIMESTAMP, 0)
+                        ),
+                    )
+                    commit()  # Need to commit to establish ID/existence for updates
+
+                    if self.__star_system_update(event):
+                        self.logger.message_debug = (
+                            f"New star system updated: {new_system.name}"
+                        )
+
+    def _handle_query(self, msg: DbQueryMessage) -> None:
+        """Handle synchronous query request.
+
+        ### Arguments:
+        * msg: DbQueryMessage - The query message.
+        """
+        query_obj = msg.query_object
+        reply_q = msg.reply_queue
+
+        try:
+            with db_session:
+                result_data = None
+                status = "OK"
+                error = None
+
+                # Example Logic: Fetch Star System
+                # Real logic should dispatch based on query_obj type
+                # For now, let's assume query_obj is a dict or simple object
+
+                # NOTE: Implementation depends on specific Query Objects defined later.
+                # Here is a placeholder generic handler
+
+                if hasattr(query_obj, "system_address"):
+                    ESystem = self.entities.ESystem
+                    sys_addr = getattr(query_obj, "system_address")
+                    entity = ESystem.get(system_address=sys_addr)
+                    if entity:
+                        result_data = entity.to_dict(with_collections=True)
+                    else:
+                        result_data = None  # Not found
+
+                # Send response
+                response = DbResponseMessage(
+                    status=status, data=result_data, error_msg=error
+                )
+                reply_q.put(response)
+
+        except Exception as e:
+            self.logger.message_error = f"Query failed: {e}"
+            response = DbResponseMessage(status="ERROR", error_msg=str(e))
+            reply_q.put(response)
+
+    def _handle_scan(self, msg: ScanMessage) -> None:
+        """Handle Scan event (Parallel Push).
+
+        ### Arguments:
+        * msg: ScanMessage - The scan message.
+        """
+        # Logic similar to archival but specific for ScanMessage DTO
+        # For now, reuse the generic update logic via scan_data
+        with db_session:
+            self.__star_system_update(msg.scan_data)
+
+    def __star_system_update(self, event: Dict) -> bool:
+        """Internal method to update star system entity from event data.
+        Ported from database.py.
+
+        ### Arguments:
+        * event: Dict - The event data.
+
+        ### Returns:
+        bool - True if updated, False otherwise.
+        """
+        updated = False
+
+        system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
+        if system_address is None:
+            return updated
+
+        ESystem = self.entities.ESystem
+        star_system = ESystem.get(system_address=system_address)
+        if not star_system:
+            return updated
+
+        # Update fields based on event data
+        if EDKeys.TIMESTAMP in event and star_system.timestamp <= timestamp_formatter(
+            event.get(EDKeys.TIMESTAMP, 0)
+        ):
+            star_system.timestamp = timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
+            updated = True
+
+            name = event.get(EDKeys.NAME, None)
+            if not name and event.get(EDKeys.SYSTEM_NAME, None):
+                name = event.get(EDKeys.SYSTEM_NAME, None)
+            if not name and event.get(EDKeys.STAR_SYSTEM, None):
+                name = event.get(EDKeys.STAR_SYSTEM, None)
+
+            if name and name != star_system.name:
+                star_system.name = name
+
+            star_class = event.get(EDKeys.STAR_CLASS, None)
+            if star_class and star_class != star_system.star_class:
+                star_system.star_class = star_class
+
+            star_pos = event.get(EDKeys.STAR_POS, None)
+            if star_pos and star_system.star_pos != star_pos:
+                star_system.pos_x = float(star_pos[0])
+                star_system.pos_y = float(star_pos[1])
+                star_system.pos_z = float(star_pos[2])
+
+            body_count = event.get(EDKeys.BODY_COUNT, None)
+            if body_count is not None and body_count != star_system.body_count:
+                star_system.body_count = body_count
+
+            non_body_count = event.get(EDKeys.NON_BODY_COUNT, None)
+            if (
+                non_body_count is not None
+                and non_body_count != star_system.non_body_count
+            ):
+                star_system.non_body_count = non_body_count
+
+        if updated:
+            # In Pony, commit happens automatically at end of db_session usually,
+            # but explicit commit might be needed if logic relies on it immediately?
+            # database.py used self.db.commit() inside session which is fine.
+            commit()
+
+        # update features (from FSDJump)
+        if event.get(EDKeys.SYSTEM_ALLEGIANCE, None):
+            updated |= self.__star_system_update_features(event, star_system)
+
+        # update bodies (from FSDJump, Scan, ScanBaryCentre)
+        if (
+            event.get(EDKeys.BODY, None)
+            or event.get(EDKeys.EVENT, None) == EDEventNames.SCAN
+            or event.get(EDKeys.EVENT, None) == EDEventNames.SCAN_BARY_CENTRE
+        ):
+            updated |= self.__star_system_update_bodies(event, star_system)
+
+        return updated
+
+    def __star_system_update_bodies(self, event: Dict, star_system: Any) -> bool:
+        """Internal method to update bodies.
+
+        ### Arguments:
+        * event: Dict - The event data.
+        * star_system: Any - The star system entity.
+
+        ### Returns:
+        bool - True if updated, False otherwise.
+        """
+        updated = False
+
+        # FSDJump single body
+        body_name = event.get(EDKeys.BODY, None)
+        if body_name:
+            EBody = self.entities.EBody
+            body = EBody.get(system=star_system, body_id=0)
+            if not body:
+                body = EBody(
+                    system=star_system,
+                    body_id=0,
+                    body_name=body_name,
+                    timestamp=timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0)),
+                    create_timestamp=timestamp_formatter(
+                        event.get(EDKeys.TIMESTAMP, 0)
+                    ),
+                )
+                # features star_type
+                self.entities.EBody_Features(
+                    body=body, star_type=star_system.star_class
+                )
+                updated = True
+            else:
+                if body.body_name != body_name:
+                    body.body_name = body_name
+                    updated = True
+                if body.timestamp <= timestamp_formatter(
+                    event.get(EDKeys.TIMESTAMP, 0)
+                ):
+                    body.timestamp = timestamp_formatter(
+                        event.get(EDKeys.TIMESTAMP, 0)
+                    )
+                    updated = True
+
+        # Scan data
+        elif event.get(EDKeys.EVENT, None) in (
+            EDEventNames.SCAN,
+            EDEventNames.SCAN_BARY_CENTRE,
+        ):
+            # BaryCentre
+            if event.get(EDKeys.EVENT, None) == EDEventNames.SCAN_BARY_CENTRE:
+                body_name = event.get(EDKeys.BODY_NAME, "BaryCentre")
+                body_type = "BaryCentre"
+            else:
+                body_name = event.get(EDKeys.BODY_NAME, None)
+                body_type = event.get(EDKeys.BODY_TYPE, None)
+
+            # Planets
+            ascending_node = event.get(EDKeys.ASCENDING_NODE, None)
+            atmosphere = event.get(EDKeys.ATMOSPHERE, None)
+            atmosphere_composition = event.get(EDKeys.ATMOSPHERE_COMPOSITION, {})
+            atmosphere_type = event.get(EDKeys.ATMOSPHERE_TYPE, None)
+            axial_tilt = event.get(EDKeys.AXIAL_TILT, None)
+            body_id = event.get(EDKeys.BODY_ID, None)
+            composition = event.get(EDKeys.COMPOSITION, {})
+            distance_from_arrival_ls = event.get(
+                EDKeys.DISTANCE_FROM_ARRIVAL_LS, None
+            )
+            eccentricity = event.get(EDKeys.ECCENTRICITY, None)
+            landable = event.get(EDKeys.LANDABLE, None)
+            mass_em = event.get(EDKeys.MASS_EM, None)
+            materials = event.get(EDKeys.MATERIALS, [])
+            mean_anomaly = event.get(EDKeys.MEAN_ANOMALY, None)
+            orbital_inclination = event.get(EDKeys.ORBITAL_INCLINATION, None)
+            orbital_period = event.get(EDKeys.ORBITAL_PERIOD, None)
+            parents = event.get(EDKeys.PARENTS, [])
+            periapsis = event.get(EDKeys.PERIAPSIS, None)
+            planet_class = event.get(EDKeys.PLANET_CLASS, None)
+            radius = event.get(EDKeys.RADIUS, None)
+            reserve_level = event.get(EDKeys.RESERVE_LEVEL, None)
+            rings = event.get(EDKeys.RINGS, [])
+            rotation_period = event.get(EDKeys.ROTATION_PERIOD, None)
+            scan_type = event.get(EDKeys.SCAN_TYPE, None)
+            semi_major_axis = event.get(EDKeys.SEMI_MAJOR_AXIS, None)
+            surface_gravity = event.get(EDKeys.SURFACE_GRAVITY, None)
+            surface_pressure = event.get(EDKeys.SURFACE_PRESSURE, None)
+            surface_temperature = event.get(EDKeys.SURFACE_TEMPERATURE, None)
+            terraform_state = event.get(EDKeys.TERRAFORM_STATE, None)
+            tidal_lock = event.get(EDKeys.TIDAL_LOCK, None)
+            volcanism = event.get(EDKeys.VOLCANISM, None)
+            was_discovered = event.get(EDKeys.WAS_DISCOVERED, None)
+            was_footfalled = event.get(EDKeys.WAS_FOOTFALLED, None)
+            was_mapped = event.get(EDKeys.WAS_MAPPED, None)
+
+            # Star
+            absolute_magnitude = event.get(EDKeys.ABSOLUTE_MAGNITUDE, None)
+            age_my = event.get(EDKeys.AGE_MY, None)
+            luminosity = event.get(EDKeys.LUMINOSITY, None)
+            star_type = event.get(EDKeys.STAR_TYPE, None)
+            stellar_mass = event.get(EDKeys.STELLAR_MASS, None)
+            sub_class = event.get(EDKeys.SUBCLASS, None)
+
+            if body_id is not None:
+                EBody = self.entities.EBody
+                body = EBody.get(system=star_system, body_id=body_id)
+                if body:
+                    # Update existing
+                    if body.timestamp <= timestamp_formatter(
+                        event.get(EDKeys.TIMESTAMP, 0)
+                    ):
+                        body.timestamp = timestamp_formatter(
+                            event.get(EDKeys.TIMESTAMP, 0)
+                        )
+                        updated = True
+                else:
+                    # Create
+                    body = EBody(
+                        system=star_system,
+                        body_id=body_id,
+                        body_name=body_name or "Unknown",
+                        timestamp=timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0)),
+                        create_timestamp=timestamp_formatter(
+                            event.get(EDKeys.TIMESTAMP, 0)
+                        ),
+                    )
+                    updated = True
+
+                # Update body fields here based on scan data
+                if updated:
+                    # TBody related properties
+                    if body_name and body.body_name != body_name:
+                        body.body_name = body_name
+                    if scan_type and body.scan_type != scan_type:
+                        body.scan_type = scan_type
+
+                    # Parents
+                    if parents:
+                        if body.parents:
+                            body.parents.clear()
+                        for item in parents:
+                            for parent_name, parent_body_id in item.items():
+                                self.entities.EBody_Parents(
+                                    body=body,
+                                    parent_body_id=parent_body_id,
+                                    parent_name=parent_name,
+                                )
+
+                    # Rings
+                    if rings:
+                        if body.rings:
+                            body.rings.clear()
+                        for ring_data in rings:
+                            self.entities.EBody_Rings(
+                                body=body,
+                                name=ring_data.get(EDKeys.NAME, "Unknown"),
+                                inner_radius=ring_data.get(EDKeys.INNER_RAD, 0.0),
+                                outer_radius=ring_data.get(EDKeys.OUTER_RAD, 0.0),
+                                mass=ring_data.get(EDKeys.MASS_MT, 0.0),
+                                ring_class=ring_data.get(EDKeys.RING_CLASS, ""),
+                            )
+
+                    # TBody_Features related properties
+                    features = body.features
+                    if not features:
+                        features = self.entities.EBody_Features(body=body)
+
+                    if (
+                        absolute_magnitude is not None
+                        and features.absolute_magnitude != absolute_magnitude
+                    ):
+                        features.absolute_magnitude = absolute_magnitude
+                    if age_my is not None and features.age_my != age_my:
+                        features.age_my = age_my
+                    if (
+                        ascending_node is not None
+                        and features.ascending_node != ascending_node
+                    ):
+                        features.ascending_node = ascending_node
+                    if atmosphere is not None and features.atmosphere != atmosphere:
+                        features.atmosphere = atmosphere
+                    if (
+                        atmosphere_type is not None
+                        and features.atmosphere_type != atmosphere_type
+                    ):
+                        features.atmosphere_type = atmosphere_type
+                    if axial_tilt is not None and features.axial_tilt != axial_tilt:
+                        features.axial_tilt = axial_tilt
+                    if body_type and features.body_type != body_type:
+                        features.body_type = body_type
+                    if (
+                        distance_from_arrival_ls is not None
+                        and features.distance_from_arrival_ls
+                        != distance_from_arrival_ls
+                    ):
+                        features.distance_from_arrival_ls = distance_from_arrival_ls
+                    if (
+                        eccentricity is not None
+                        and features.eccentricity != eccentricity
+                    ):
+                        features.eccentricity = eccentricity
+                    if landable is not None and features.landable != landable:
+                        features.landable = landable
+                    if luminosity is not None and features.luminosity != luminosity:
+                        features.luminosity = luminosity
+                    if mass_em is not None and features.mass_em != mass_em:
+                        features.mass_em = mass_em
+                    if (
+                        mean_anomaly is not None
+                        and features.mean_anomaly != mean_anomaly
+                    ):
+                        features.mean_anomaly = mean_anomaly
+                    if (
+                        orbital_inclination is not None
+                        and features.orbital_inclination != orbital_inclination
+                    ):
+                        features.orbital_inclination = orbital_inclination
+                    if (
+                        orbital_period is not None
+                        and features.orbital_period != orbital_period
+                    ):
+                        features.orbital_period = orbital_period
+                    if periapsis is not None and features.periapsis != periapsis:
+                        features.periapsis = periapsis
+                    if (
+                        planet_class is not None
+                        and features.planet_class != planet_class
+                    ):
+                        features.planet_class = planet_class
+                    if radius is not None and features.radius != radius:
+                        features.radius = radius
+                    if (
+                        reserve_level is not None
+                        and features.reserve_level != reserve_level
+                    ):
+                        features.reserve_level = reserve_level
+                    if (
+                        rotation_period is not None
+                        and features.rotation_period != rotation_period
+                    ):
+                        features.rotation_period = rotation_period
+                    if (
+                        semi_major_axis is not None
+                        and features.semi_major_axis != semi_major_axis
+                    ):
+                        features.semi_major_axis = semi_major_axis
+                    if star_type and features.star_type != star_type:
+                        features.star_type = star_type
+                    if (
+                        stellar_mass is not None
+                        and features.stellar_mass != stellar_mass
+                    ):
+                        features.stellar_mass = stellar_mass
+                    if sub_class is not None and features.sub_class != sub_class:
+                        features.sub_class = sub_class
+                    if (
+                        surface_gravity is not None
+                        and features.surface_gravity != surface_gravity
+                    ):
+                        features.surface_gravity = surface_gravity
+                    if (
+                        surface_pressure is not None
+                        and features.surface_pressure != surface_pressure
+                    ):
+                        features.surface_pressure = surface_pressure
+                    if (
+                        surface_temperature is not None
+                        and features.surface_temperature != surface_temperature
+                    ):
+                        features.surface_temperature = surface_temperature
+                    if (
+                        terraform_state is not None
+                        and features.terraform_state != terraform_state
+                    ):
+                        features.terraform_state = terraform_state
+                    if tidal_lock is not None and features.tidal_lock != tidal_lock:
+                        features.tidal_lock = tidal_lock
+                    if volcanism is not None and features.volcanism != volcanism:
+                        features.volcanism = volcanism
+                    if (
+                        was_discovered is not None
+                        and features.was_discovered != was_discovered
+                    ):
+                        features.was_discovered = was_discovered
+                    if (
+                        was_footfalled is not None
+                        and features.was_footfalled != was_footfalled
+                    ):
+                        features.was_footfalled = was_footfalled
+                    if was_mapped is not None and features.was_mapped != was_mapped:
+                        features.was_mapped = was_mapped
+
+                    # Atmosphere Composition
+                    if atmosphere_composition:
+                        if features.atmosphere_composition:
+                            features.atmosphere_composition.clear()
+                        for item in atmosphere_composition:
+                            self.entities.EBody_Atmosphere_Composition(
+                                features=features,
+                                gas=item.get(EDKeys.NAME, "Unknown"),
+                                percentage=float(item.get(EDKeys.PERCENT, 0)),
+                            )
+
+                    # Composition
+                    if composition:
+                        if features.composition:
+                            features.composition.clear()
+                        for element, percent in composition.items():
+                            self.entities.EBody_Composition(
+                                features=features,
+                                element=element,
+                                percentage=float(percent),
+                            )
+
+                    # Materials
+                    if materials:
+                        if features.materials:
+                            features.materials.clear()
+                        for item in materials:
+                            self.entities.EBody_Materials(
+                                features=features,
+                                material=item.get(EDKeys.NAME, "Unknown"),
+                                percentage=float(item.get(EDKeys.PERCENT, 0)),
+                            )
+
+                    commit()
+
+        return updated
+
+    def __star_system_update_features(self, event: Dict, star_system: Any) -> bool:
+        """Internal method to update star system features.
+
+        ### Arguments:
+        * event: Dict - The event data.
+        * star_system: Any - The star system entity.
+
+        ### Returns:
+        bool - True if updated, False otherwise.
+        """
+        updated = False
+
+        # Update features based on event data
+        allegiance = event.get(EDKeys.SYSTEM_ALLEGIANCE, None)
+        economy = event.get(EDKeys.SYSTEM_ECONOMY, None)
+        economy_localised = event.get(EDKeys.SYSTEM_ECONOMY_LOCALISED, None)
+        second_economy = event.get(EDKeys.SYSTEM_SECOND_ECONOMY, None)
+        second_economy_localised = event.get(
+            EDKeys.SYSTEM_SECOND_ECONOMY_LOCALISED, None
+        )
+        government = event.get(EDKeys.SYSTEM_GOVERNMENT, None)
+        government_localised = event.get(EDKeys.SYSTEM_GOVERNMENT_LOCALISED, None)
+        security = event.get(EDKeys.SYSTEM_SECURITY, None)
+        security_localised = event.get(EDKeys.SYSTEM_SECURITY_LOCALISED, None)
+        population = event.get(EDKeys.POPULATION, 0)
+
+        features = star_system.features
+        if not features:
+            features = self.entities.ESystem_Features(system=star_system)
+
+        if allegiance is not None and features.allegiance != allegiance:
+            features.allegiance = allegiance
+            updated = True
+        if economy is not None and features.economy != economy:
+            features.economy = economy
+            updated = True
+        if (
+            economy_localised is not None
+            and features.economy_localised != economy_localised
+        ):
+            features.economy_localised = economy_localised
+            updated = True
+        if second_economy is not None and features.second_economy != second_economy:
+            features.second_economy = second_economy
+            updated = True
+        if (
+            second_economy_localised is not None
+            and features.second_economy_localised != second_economy_localised
+        ):
+            features.second_economy_localised = second_economy_localised
+            updated = True
+        if government is not None and features.government != government:
+            features.government = government
+            updated = True
+        if (
+            government_localised is not None
+            and features.government_localised != government_localised
+        ):
+            features.government_localised = government_localised
+            updated = True
+        if security is not None and features.security != security:
+            features.security = security
+            updated = True
+        if (
+            security_localised is not None
+            and features.security_localised != security_localised
+        ):
+            features.security_localised = security_localised
+            updated = True
+        if features.population != population:
+            features.population = population
+            updated = True
+
+        # Factions list
+        factions = event.get(EDKeys.FACTIONS, [])
+        system_faction = event.get(EDKeys.SYSTEM_FACTION, None)
+
+        if factions:
+            if features.factions:
+                features.factions.clear()
+
+            for faction_data in factions:
+                faction = self.entities.ESystem_Factions(
+                    features=features,
+                    name=faction_data.get(EDKeys.NAME, "Unknown"),
+                    state=faction_data.get(EDKeys.FACTION_STATE, ""),
+                    government=faction_data.get(EDKeys.GOVERNMENT, ""),
+                    influence=faction_data.get(EDKeys.INFLUENCE, 0.0),
+                    allegiance=faction_data.get(EDKeys.ALLEGIANCE, ""),
+                    happiness=faction_data.get(EDKeys.HAPPINESS, ""),
+                    happiness_localised=faction_data.get(
+                        EDKeys.HAPPINESS_LOCALISED, ""
+                    ),
+                    my_reputation=faction_data.get(EDKeys.MY_REPUTATION, 0.0),
+                )
+                if system_faction and faction.name == system_faction.get(
+                    EDKeys.NAME, ""
+                ):
+                    features.system_faction = faction
+            updated = True
+
+        if updated:
+            features.timestamp = timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
+            commit()
+
+        return updated
+
+    def __star_system_update_signals(self, event: Dict) -> bool:
+        """Internal method to update star system body signals entity from event data.
+
+        ### Arguments:
+        * event: Dict - The event data.
+
+        ### Returns:
+        bool - True if updated, False otherwise.
+        """
+        updated = False
+        system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
+        body_id = event.get(EDKeys.BODY_ID, None)
+
+        if system_address is None or body_id is None:
+            self.logger.message_debug = f"Insufficient data to update body signals: System Address: {system_address}, Body ID: {body_id}"
+            return updated
+
+        with db_session:
+            body = self._get_body(system_address, body_id)
+            if not body:
+                return updated
+
+            if EDKeys.TIMESTAMP in event and body.timestamp <= timestamp_formatter(
+                event.get(EDKeys.TIMESTAMP, 0)
+            ):
+                body.timestamp = timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
+                updated = True
+
+                signals = event.get(EDKeys.SIGNALS, [])
+                EBody_Signals = self.entities.EBody_Signals
+                ESignal = self.entities.ESignal
+
+                body_signals = EBody_Signals.get(body=body)
+                if not body_signals:
+                    body_signals = EBody_Signals(body=body)
+
+                for signal_data in signals:
+                    signal_type = signal_data.get(EDKeys.TYPE, "Unknown")
+                    signal_type_localised = signal_data.get(EDKeys.TYPE_LOCALISED, None)
+                    signal_count = signal_data.get(EDKeys.COUNT, 0)
+
+                    signal = ESignal.get(body_signals=body_signals, type=signal_type)
+                    if not signal:
+                        signal = ESignal(
+                            body_signals=body_signals,
+                            type=signal_type,
+                            type_localised=signal_type_localised,
+                            count=signal_count,
+                        )
+                    else:
+                        if (
+                            signal_type_localised
+                            and signal.type_localised != signal_type_localised
+                        ):
+                            signal.type_localised = signal_type_localised
+                        if signal.count != signal_count:
+                            signal.count = signal_count
+
+                genuses = event.get(EDKeys.GENUSES, [])
+                if genuses:
+                    EBody_Genuses = self.entities.EBody_Genuses
+                    EGenus = self.entities.EGenus
+
+                    body_genuses = body.genuses
+                    if not body_genuses:
+                        body_genuses = EBody_Genuses(body=body)
+
+                    for genus_data in genuses:
+                        genus = genus_data.get(EDKeys.GENUS, "Unknown")
+                        genus_localised = genus_data.get(
+                            EDKeys.GENUS_LOCALISED, "Unknown"
+                        )
+
+                        body_genus = EGenus.get(body_genuses=body_genuses, genus=genus)
+                        if not body_genus:
+                            body_genus = EGenus(
+                                body_genuses=body_genuses,
+                                genus=genus,
+                                genus_localised=genus_localised,
+                            )
+                        else:
+                            if (
+                                genus_localised
+                                and body_genus.genus_localised != genus_localised
+                            ):
+                                body_genus.genus_localised = genus_localised
+
+                updated = True
+
+            if updated:
+                commit()
+
+        return updated
+
+    def __star_system_update_codex(self, event: Dict) -> bool:
+        """Internal method to update star system codex entity from event data.
+
+        ### Arguments:
+        * event: Dict - The event data.
+
+        ### Returns:
+        bool - True if updated, False otherwise.
+        """
+        updated = False
+        entry_id = event.get(EDKeys.ENTRY_ID, None)
+        name = event.get(EDKeys.NAME, None)
+        name_localised = event.get(EDKeys.NAME_LOCALISED, None)
+        category = event.get(EDKeys.CATEGORY, None)
+        category_localised = event.get(EDKeys.CATEGORY_LOCALISED, None)
+        sub_category = event.get(EDKeys.SUB_CATEGORY, None)
+        sub_category_localised = event.get(EDKeys.SUB_CATEGORY_LOCALISED, None)
+        region = event.get(EDKeys.REGION, None)
+        region_localised = event.get(EDKeys.REGION_LOCALISED, None)
+        system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
+        nearest_destination = event.get(EDKeys.NEAREST_DESTINATION, None)
+        nearest_destination_localised = event.get(EDKeys.NEAREST_DESTINATION_LOCALISED, None)
+        longitude = event.get(EDKeys.LONGITUDE, None)
+        latitude = event.get(EDKeys.LATITUDE, None)
+        is_new_entry = event.get(EDKeys.IS_NEW_ENTRY, None)
+        voucher_amount = event.get(EDKeys.VOUCHER_AMOUNT, None)
+        timestamp = event.get(EDKeys.TIMESTAMP, None)
+
+        if name is None or timestamp is None or system_address is None:
+            return updated
+
+        with db_session:
+            ESystem = self.entities.ESystem
+            ESystem_Codex = self.entities.ESystem_Codex
+
+            entry_system = ESystem.get(system_address=system_address)
+            if not entry_system:
+                return updated
+
+            if name is not None and entry_id is not None:
+                codex_entry = ESystem_Codex.get(
+                    system=entry_system,
+                    entry_id=entry_id,
+                    name=name,
+                )
+                if not codex_entry:
+                    codex_entry = ESystem_Codex(
+                        system=entry_system,
+                        entry_id=entry_id,
+                        name=name,
+                    )
+                    updated = True
+
+                if name_localised and codex_entry.name_localised != name_localised:
+                    codex_entry.name_localised = name_localised
+                    updated = True
+                if category and codex_entry.category != category:
+                    codex_entry.category = category
+                    updated = True
+                if category_localised and codex_entry.category_localised != category_localised:
+                    codex_entry.category_localised = category_localised
+                    updated = True
+                if sub_category and codex_entry.sub_category != sub_category:
+                    codex_entry.sub_category = sub_category
+                    updated = True
+                if sub_category_localised and codex_entry.sub_category_localised != sub_category_localised:
+                    codex_entry.sub_category_localised = sub_category_localised
+                    updated = True
+                if region and codex_entry.region != region:
+                    codex_entry.region = region
+                    updated = True
+                if region_localised and codex_entry.region_localised != region_localised:
+                    codex_entry.region_localised = region_localised
+                    updated = True
+                if nearest_destination and codex_entry.nearest_destination != nearest_destination:
+                    codex_entry.nearest_destination = nearest_destination
+                    updated = True
+                if nearest_destination_localised and codex_entry.nearest_destination_localised != nearest_destination_localised:
+                    codex_entry.nearest_destination_localised = nearest_destination_localised
+                    updated = True
+                if longitude is not None and codex_entry.longitude != longitude:
+                    codex_entry.longitude = longitude
+                    updated = True
+                if latitude is not None and codex_entry.latitude != latitude:
+                    codex_entry.latitude = latitude
+                    updated = True
+                if is_new_entry is not None and codex_entry.is_new_entry != is_new_entry:
+                    codex_entry.is_new_entry = is_new_entry
+                    updated = True
+                if voucher_amount is not None and codex_entry.voucher_amount != voucher_amount:
+                    codex_entry.voucher_amount = voucher_amount
+                    updated = True
+
+            if updated:
+                entry_system.timestamp = timestamp_formatter(timestamp)
+                commit()
+
+        return updated
+
+    def __star_system_update_body_codex(self, event: Dict) -> bool:
+        """Internal method to update star system body codex entity from event data.
+
+        ### Arguments:
+        * event: Dict - The event data.
+
+        ### Returns:
+        bool - True if updated, False otherwise.
+        """
+        updated = False
+        entry_id = event.get(EDKeys.ENTRY_ID, None)
+        body_id = event.get(EDKeys.BODY_ID, None)
+        name = event.get(EDKeys.NAME, None)
+        name_localised = event.get(EDKeys.NAME_LOCALISED, None)
+        category = event.get(EDKeys.CATEGORY, None)
+        category_localised = event.get(EDKeys.CATEGORY_LOCALISED, None)
+        sub_category = event.get(EDKeys.SUB_CATEGORY, None)
+        sub_category_localised = event.get(EDKeys.SUB_CATEGORY_LOCALISED, None)
+        region = event.get(EDKeys.REGION, None)
+        region_localised = event.get(EDKeys.REGION_LOCALISED, None)
+        system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
+        nearest_destination = event.get(EDKeys.NEAREST_DESTINATION, None)
+        nearest_destination_localised = event.get(EDKeys.NEAREST_DESTINATION_LOCALISED, None)
+        longitude = event.get(EDKeys.LONGITUDE, None)
+        latitude = event.get(EDKeys.LATITUDE, None)
+        is_new_entry = event.get(EDKeys.IS_NEW_ENTRY, None)
+        voucher_amount = event.get(EDKeys.VOUCHER_AMOUNT, None)
+        timestamp = event.get(EDKeys.TIMESTAMP, None)
+
+        if name is None or timestamp is None or system_address is None or body_id is None:
+            return updated
+
+        with db_session:
+            ESystem = self.entities.ESystem
+            EBody_Codex = self.entities.EBody_Codex
+            EBody = self.entities.EBody
+
+            entry_system = ESystem.get(system_address=system_address)
+            if not entry_system:
+                return updated
+
+            body = EBody.get(system=entry_system, body_id=body_id)
+            if not body:
+                # Create empty one? database.py.bak logic says yes
+                body = EBody(
+                    system=entry_system,
+                    body_id=body_id,
+                    body_name="Unknown",
+                    create_timestamp=timestamp_formatter(timestamp),
+                    timestamp=timestamp_formatter(timestamp),
+                )
+
+            if name is not None and entry_id is not None:
+                codex_entry = EBody_Codex.get(body=body, entry_id=entry_id, name=name)
+                if not codex_entry:
+                    codex_entry = EBody_Codex(body=body, entry_id=entry_id, name=name)
+                    updated = True
+
+                if name_localised and codex_entry.name_localised != name_localised:
+                    codex_entry.name_localised = name_localised
+                    updated = True
+                if category and codex_entry.category != category:
+                    codex_entry.category = category
+                    updated = True
+                if category_localised and codex_entry.category_localised != category_localised:
+                    codex_entry.category_localised = category_localised
+                    updated = True
+                if sub_category and codex_entry.sub_category != sub_category:
+                    codex_entry.sub_category = sub_category
+                    updated = True
+                if sub_category_localised and codex_entry.sub_category_localised != sub_category_localised:
+                    codex_entry.sub_category_localised = sub_category_localised
+                    updated = True
+                if region and codex_entry.region != region:
+                    codex_entry.region = region
+                    updated = True
+                if region_localised and codex_entry.region_localised != region_localised:
+                    codex_entry.region_localised = region_localised
+                    updated = True
+                if nearest_destination and codex_entry.nearest_destination != nearest_destination:
+                    codex_entry.nearest_destination = nearest_destination
+                    updated = True
+                if nearest_destination_localised and codex_entry.nearest_destination_localised != nearest_destination_localised:
+                    codex_entry.nearest_destination_localised = nearest_destination_localised
+                    updated = True
+                if longitude is not None and codex_entry.longitude != longitude:
+                    codex_entry.longitude = longitude
+                    updated = True
+                if latitude is not None and codex_entry.latitude != latitude:
+                    codex_entry.latitude = latitude
+                    updated = True
+                if is_new_entry is not None and codex_entry.is_new_entry != is_new_entry:
+                    codex_entry.is_new_entry = is_new_entry
+                    updated = True
+                if voucher_amount is not None and codex_entry.voucher_amount != voucher_amount:
+                    codex_entry.voucher_amount = voucher_amount
+                    updated = True
+
+            if updated:
+                entry_system.timestamp = timestamp_formatter(timestamp)
+                commit()
+
+        return updated
+
+    def __remove_scan_organic_data(self) -> None:
+        """Internal method to remove previous scan organic data."""
+        with db_session:
+            if self.scan_organic.body_id != -1:
+                EGenus = self.entities.EGenus
+                EGenus_Scan = self.entities.EGenus_Scan
+                try:
+                    body = self._get_body(
+                        self.scan_organic.system_address, self.scan_organic.body_id
+                    )
+                    if body:
+                        body_genuses = body.genuses
+                        if body_genuses:
+                            body_genus = EGenus.get(
+                                body_genuses=body_genuses,
+                                genus=self.scan_organic.genus,
+                            )
+                            if body_genus:
+                                scans = body_genus.scans
+                                if scans:
+                                    scan = EGenus_Scan.get(
+                                        genus=body_genus,
+                                        species=self.scan_organic.species,
+                                        variant=self.scan_organic.variant,
+                                    )
+                                    if scan:
+                                        scan.delete()
+                    commit()
+                except Exception as e:
+                    self.logger.message_error = (
+                        f"Error removing previous ScanOrganic data: {e}"
+                    )
+
+    def __star_system_update_organic(self, event: Dict) -> bool:
+        """Internal method to update star system body organic scan entity from event data.
+
+        ### Arguments:
+        * event: Dict - The event data.
+
+        ### Returns:
+        bool - True if updated, False otherwise.
+        """
+        updated = False
+        system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
+        body_id = event.get(EDKeys.BODY, None)
+
+        if system_address is None or body_id is None:
+            return updated
+
+        with db_session:
+            body = self._get_body(system_address, body_id)
+            if not body:
+                return updated
+
+            if EDKeys.TIMESTAMP in event and body.timestamp <= timestamp_formatter(
+                event.get(EDKeys.TIMESTAMP, 0)
+            ):
+                scan_type = event.get(EDKeys.SCAN_TYPE, None)
+                genus = event.get(EDKeys.GENUS, None)
+                genus_localised = event.get(EDKeys.GENUS_LOCALISED, None)
+                species = event.get(EDKeys.SPECIES, None)
+                species_localised = event.get(EDKeys.SPECIES_LOCALISED, None)
+                variant = event.get(EDKeys.VARIANT, "")
+                variant_localised = event.get(EDKeys.VARIANT_LOCALISED, "")
+
+                if scan_type is None or genus is None or species is None:
+                    return updated
+
+                EBody_Genuses = self.entities.EBody_Genuses
+                EGenus = self.entities.EGenus
+                EGenus_Scan = self.entities.EGenus_Scan
+
+                body.timestamp = timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
+                updated = True
+
+                body_genuses = body.genuses
+                if not body_genuses:
+                    body_genuses = EBody_Genuses(body=body)
+
+                if scan_type == EDScanOrganicTypes.LOG:
+                    # check ScanOrganic
+                    if self.scan_organic.body_id != -1:
+                        # Remove previous scan organic data
+                        self.__remove_scan_organic_data()
+
+                    self.scan_organic.body_id = body_id
+                    self.scan_organic.system_address = system_address
+                    self.scan_organic.scan_type = scan_type
+                    self.scan_organic.genus = genus
+                    self.scan_organic.species = species
+                    self.scan_organic.variant = variant
+
+                    # add scan organic data
+                    body_genus = EGenus.get(body_genuses=body_genuses, genus=genus)
+                    if not body_genus:
+                        body_genus = EGenus(
+                            body_genuses=body_genuses,
+                            genus=genus,
+                            genus_localised=genus_localised,
+                        )
+                    scans = body_genus.scans
+                    if not scans:
+                        scans = EGenus_Scan(
+                            genus=body_genus,
+                            species=species,
+                            species_localised=species_localised,
+                            count=1,
+                        )
+                        if variant:
+                            scans.variant = variant
+                        if variant_localised:
+                            scans.variant_localised = variant_localised
+                    else:
+                        scan = EGenus_Scan.get(
+                            genus=body_genus,
+                            species=species,
+                            variant=variant,
+                        )
+                        if not scan:
+                            scan = EGenus_Scan(
+                                genus=body_genus,
+                                species=species,
+                                species_localised=species_localised,
+                                count=1,
+                            )
+                            if variant:
+                                scan.variant = variant
+                            if variant_localised:
+                                scan.variant_localised = variant_localised
+                        else:
+                            if not scan.done:
+                                scan.count = 1
+                elif scan_type == EDScanOrganicTypes.SAMPLE:
+                    if (
+                        self.scan_organic.body_id == body_id
+                        and self.scan_organic.system_address == system_address
+                        and self.scan_organic.scan_type
+                        in [EDScanOrganicTypes.LOG, EDScanOrganicTypes.SAMPLE]
+                    ):
+                        self.scan_organic.scan_type = scan_type
+                    else:
+                        return False
+                    # update genus scan count
+                    body_genuses = body.genuses
+                    if not body_genuses:
+                        body_genuses = EBody_Genuses(body=body)
+                    
+                    body_genus = EGenus.get(body_genuses=body_genuses, genus=genus)
+                    if body_genus:
+                        scan = EGenus_Scan.get(
+                            genus=body_genus,
+                            species=species,
+                            variant=variant,
+                        )
+                        if scan:
+                            scan.count = 2
+
+                elif scan_type == EDScanOrganicTypes.ANALYSE:
+                    if (
+                        self.scan_organic.body_id == body_id
+                        and self.scan_organic.system_address == system_address
+                        and self.scan_organic.scan_type == EDScanOrganicTypes.SAMPLE
+                    ):
+                         # update genus scan count
+                        body_genuses = body.genuses
+                        if not body_genuses:
+                            body_genuses = EBody_Genuses(body=body)
+                        
+                        body_genus = EGenus.get(body_genuses=body_genuses, genus=genus)
+                        if body_genus:
+                            scan = EGenus_Scan.get(
+                                genus=body_genus,
+                                species=species,
+                                variant=variant,
+                            )
+                            if scan:
+                                scan.count = 3
+                                scan.done = True
+                        self.scan_organic.clear()
+                    else:
+                        return False
+
+            if updated:
+                commit()
+
+        return updated
+
+    def _run(self) -> None:
+        """Worker thread loop."""
+        while not self.stopped or not self.input_queue.empty():
+            try:
+                msg = self.input_queue.get(timeout=0.2)
+                self.process_message(msg)
+            except queue.Empty:
+                if self.stopped:
+                    break
+                continue
+            except Exception as e:
+                self.logger.message_error = f"DbProcessor loop error: {e}"
+
+# #[EOF]#############################################################################

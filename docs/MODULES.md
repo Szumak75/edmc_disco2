@@ -295,7 +295,7 @@ class CustomScreenshotProcessor(ScreenshotProcessor):
 
 ### Queue Operations
 
-All queue operations are thread-safe by default (Python's `queue.Queue` is thread-safe).
+All queue operations are thread-safe by default (Python's `Queue` is thread-safe).
 
 ### Logger Access
 

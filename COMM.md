@@ -207,8 +207,8 @@ Ułatwia wzorzec Request-Reply.
 
 ## 6. Plan Działania
 
-1.  **Struktura Danych:** Stworzenie `disco2/data/messages.py` z definicjami klas.
-2.  **Infrastruktura:** Implementacja Mixinów komunikacyjnych.
-3.  **Refaktoryzacja Dispatchera:** Przebudowa pętli `run()` na obsługę typów wiadomości.
-4.  **Refaktoryzacja DbProcessor:** Obsługa `DbArchivalMessage` oraz `DbQueryMessage`.
-5.  **Refaktoryzacja GUI:** Wdrożenie asynchronicznych zapytań do bazy.
+1.  **Struktura Danych:** [x] Stworzenie `disco2/comm_messages.py` z definicjami klas.
+2.  **Infrastruktura:** [x] Implementacja Mixinów komunikacyjnych.
+3.  **Refaktoryzacja Dispatchera:** [x] Przebudowa pętli `run()` na obsługę typów wiadomości.
+4.  **Refaktoryzacja DbProcessor:** [x] Obsługa `DbArchivalMessage` oraz `DbQueryMessage`.
+5.  **Refaktoryzacja GUI:** [x] Wdrożenie asynchronicznych zapytań do bazy.

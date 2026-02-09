@@ -19,7 +19,7 @@ import threading
 import time
 
 from typing import TYPE_CHECKING, Optional
-from disco2.messages import StatusMessage
+from disco2.comm_messages import StatusMessage
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.basetool import ThBaseObject

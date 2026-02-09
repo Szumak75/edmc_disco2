@@ -1,0 +1,675 @@
+# -*- coding: utf-8 -*-
+"""
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: 2026-02-09
+
+Purpose: Standardized message classes for inter-component communication (v2 Architecture).
+Based on COMM.md specifications.
+"""
+
+from inspect import currentframe
+from typing import Any, Dict, List, Optional, Union
+from queue import Queue
+
+import time
+import uuid
+
+
+from disco2.jsktoolbox.basetool import BData
+from disco2.jsktoolbox.attribtool import ReadOnlyClass
+from disco2.jsktoolbox.raisetool import Raise
+from disco2.keys import EDKeys
+
+
+class _Keys(object, metaclass=ReadOnlyClass):
+    """Keys for internal storage in message objects."""
+
+    # Base keys
+    ID: str = "__msg_id__"
+    TIMESTAMP: str = "__msg_timestamp__"
+
+    # RawJournalMessage
+    CMDR: str = "__cmdr__"
+    IS_BETA: str = "__is_beta__"
+    RAW_DATA: str = "__raw_data__"
+
+    # DbArchivalMessage
+    DATA: str = "__data__"
+    TABLE_NAME: str = "__table_name__"
+
+    # ScreenshotProcessingMessage
+    FILENAME: str = "__filename__"
+    SYSTEM: str = "__system__"
+    BODY: str = "__body__"
+    CMDR: str = "__cmdr__"
+
+    # GuiUpdateMessage
+    WIDGET_ID: str = "__widget_id__"
+    KEY: str = "__key__"
+    VALUE: str = "__value__"
+
+    # DbQueryMessage
+    QUERY_OBJECT: str = "__query_object__"
+    REPLY_QUEUE: str = "__reply_queue__"
+
+    # DbResponseMessage
+    STATUS: str = "__status__"
+    ERROR_MSG: str = "__error_msg__"
+
+    # ScanMessage (Live Feed)
+    STAR_SYSTEM: str = "__star_system__"
+    SYSTEM_ADDRESS: str = "__system_address__"
+    STAR_POS: str = "__star_pos__"
+    SCAN_DATA: str = "__scan_data__"
+
+    # StatusMessage
+    MESSAGE: str = "__message__"
+    TIMEOUT: str = "__timeout__"
+
+
+class DiscoMessage(BData):
+    """Base class for all Disco2 system messages."""
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(self) -> None:
+        """Initialize base message with ID and Timestamp."""
+        self._set_data(key=_Keys.ID, value=str(uuid.uuid4()), set_default_type=str)
+        self._set_data(key=_Keys.TIMESTAMP, value=time.time(), set_default_type=float)
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def id(self) -> str:
+        """Get message unique ID.
+
+        ### Returns:
+        str - UUID of the message.
+        """
+        out: Optional[str] = self._get_data(key=_Keys.ID)
+        if out is None:
+            raise Raise.error(
+                "Message ID is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @property
+    def timestamp(self) -> float:
+        """Get message creation timestamp.
+
+        ### Returns:
+        float - Timestamp of creation.
+        """
+        out: Optional[float] = self._get_data(key=_Keys.TIMESTAMP)
+        if out is None:
+            raise Raise.error(
+                "Message timestamp is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+
+class RawJournalMessage(DiscoMessage):
+    """Message carrying raw journal event data from load.py."""
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(self, cmdr: str, is_beta: bool, raw_data: Dict[str, Any]) -> None:
+        """Initialize RawJournalMessage.
+
+        ### Arguments:
+        * cmdr: str - Commander name.
+        * is_beta: bool - Flag indicating if running in beta universe.
+        * raw_data: Dict[str, Any] - The raw journal entry.
+        """
+        super().__init__()
+        self._set_data(key=_Keys.CMDR, value=cmdr, set_default_type=str)
+        self._set_data(key=_Keys.IS_BETA, value=is_beta, set_default_type=bool)
+        self._set_data(key=_Keys.RAW_DATA, value=raw_data, set_default_type=Dict)
+
+    # #[PUBLIC METHODS]####################################################################
+    def get_event_type(self) -> str:
+        """Helper to get event type from raw data.
+
+        ### Returns:
+        str - The event type.
+        """
+        return self.raw_data.get(EDKeys.EVENT, "")
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def cmdr(self) -> str:
+        """Get Commander name.
+
+        ### Returns:
+        str - Commander name.
+        """
+        out: Optional[str] = self._get_data(key=_Keys.CMDR)
+        if out is None:
+            raise Raise.error(
+                "Commander name is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @property
+    def is_beta(self) -> bool:
+        """Get beta status.
+
+        ### Returns:
+        bool - True if beta, False otherwise.
+        """
+        out: Optional[bool] = self._get_data(key=_Keys.IS_BETA)
+        if out is None:
+            # is_beta defaults to False if not set in some logic? No, constructor sets it.
+            # But here we enforce non-None.
+            raise Raise.error(
+                "Beta status is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @property
+    def raw_data(self) -> Dict[str, Any]:
+        """Get raw journal data.
+
+        ### Returns:
+        Dict[str, Any] - Raw journal entry.
+        """
+        out: Optional[Dict[str, Any]] = self._get_data(key=_Keys.RAW_DATA)
+        if out is None:
+            raise Raise.error(
+                "Raw data is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+
+class DbArchivalMessage(DiscoMessage):
+    """Message carrying data to be archived in database."""
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(self, data: Dict[str, Any], table_name: Optional[str] = None) -> None:
+        """Initialize DbArchivalMessage.
+
+        ### Arguments:
+        * data: Dict[str, Any] - Data to archive.
+        * table_name: Optional[str] - Target table name (optional).
+        """
+        super().__init__()
+        self._set_data(key=_Keys.DATA, value=data, set_default_type=Dict)
+        self._set_data(
+            key=_Keys.TABLE_NAME, value=table_name, set_default_type=Optional[str]
+        )
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def data(self) -> Dict[str, Any]:
+        """Get data to archive.
+
+        ### Returns:
+        Dict[str, Any] - The data dictionary.
+        """
+        out: Optional[Dict[str, Any]] = self._get_data(key=_Keys.DATA)
+        if out is None:
+            raise Raise.error(
+                "Data is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @property
+    def table_name(self) -> Optional[str]:
+        """Get target table name.
+
+        ### Returns:
+        Optional[str] - Table name or None.
+        """
+        return self._get_data(key=_Keys.TABLE_NAME)
+
+
+class ScreenshotProcessingMessage(DiscoMessage):
+    """Message carrying screenshot metadata for processing."""
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(
+        self, filename: str, system: str, body: str, cmdr: str, timestamp: str
+    ) -> None:
+        """Initialize ScreenshotProcessingMessage.
+
+        ### Arguments:
+        * filename: str - Screenshot filename.
+        * system: str - System name.
+        * body: str - Body name.
+        * cmdr: str - Commander name.
+        * timestamp: str - Event timestamp (ISO 8601 string).
+        """
+        super().__init__()
+        self._set_data(key=_Keys.FILENAME, value=filename, set_default_type=str)
+        self._set_data(key=_Keys.SYSTEM, value=system, set_default_type=str)
+        self._set_data(key=_Keys.BODY, value=body, set_default_type=str)
+        self._set_data(key=_Keys.CMDR, value=cmdr, set_default_type=str)
+        self._set_data(key=EDKeys.TIMESTAMP, value=timestamp, set_default_type=str)
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def event_timestamp(self) -> str:
+        """Get event timestamp.
+
+        ### Returns:
+        str - Event timestamp string.
+        """
+        out: Optional[str] = self._get_data(key=EDKeys.TIMESTAMP)
+        if out is None:
+            raise Raise.error(
+                "Event timestamp is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @property
+    def body(self) -> str:
+        """Get body name.
+
+        ### Returns:
+        str - Body name.
+        """
+        out: Optional[str] = self._get_data(key=_Keys.BODY)
+        if out is None:
+            raise Raise.error(
+                "Body name is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @property
+    def cmdr(self) -> str:
+        """Get commander name.
+
+        ### Returns:
+        str - Commander name.
+        """
+        out: Optional[str] = self._get_data(key=_Keys.CMDR)
+        if out is None:
+            raise Raise.error(
+                "Commander name is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @property
+    def filename(self) -> str:
+        """Get filename.
+
+        ### Returns:
+        str - Filename.
+        """
+        out: Optional[str] = self._get_data(key=_Keys.FILENAME)
+        if out is None:
+            raise Raise.error(
+                "Filename is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @property
+    def system(self) -> str:
+        """Get system name.
+
+        ### Returns:
+        str - System name.
+        """
+        out: Optional[str] = self._get_data(key=_Keys.SYSTEM)
+        if out is None:
+            raise Raise.error(
+                "System name is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+
+class GuiUpdateMessage(DiscoMessage):
+    """Message carrying data to update a specific GUI element."""
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(self, widget_id: str, key: str, value: Any) -> None:
+        """Initialize GuiUpdateMessage.
+
+        ### Arguments:
+        * widget_id: str - Target widget ID.
+        * key: str - Property key to update.
+        * value: Any - New value.
+        """
+        super().__init__()
+        self._set_data(key=_Keys.WIDGET_ID, value=widget_id, set_default_type=str)
+        self._set_data(key=_Keys.KEY, value=key, set_default_type=str)
+        # Value can be any type, so we don't set default type strictly or use Any if supported
+        self._set_data(key=_Keys.VALUE, value=value)
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def key(self) -> str:
+        """Get update key.
+
+        ### Returns:
+        str - Update key.
+        """
+        out: Optional[str] = self._get_data(key=_Keys.KEY)
+        if out is None:
+            raise Raise.error(
+                "Key is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @property
+    def value(self) -> Any:
+        """Get update value.
+
+        ### Returns:
+        Any - Update value.
+        """
+        # Value can be None, so no None check here unless we decide Value cannot be None.
+        # But Any implies it can be anything. However, _get_data returns Optional[Any] which is Any.
+        return self._get_data(key=_Keys.VALUE)
+
+    @property
+    def widget_id(self) -> str:
+        """Get widget ID.
+
+        ### Returns:
+        str - Widget ID.
+        """
+        out: Optional[str] = self._get_data(key=_Keys.WIDGET_ID)
+        if out is None:
+            raise Raise.error(
+                "Widget ID is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+
+class DbQueryMessage(DiscoMessage):
+    """Message carrying a database query request."""
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(self, query_object: Any, reply_queue: Queue) -> None:
+        """Initialize DbQueryMessage.
+
+        ### Arguments:
+        * query_object: Any - The query parameters/object.
+        * reply_queue: Queue - Queue for the response.
+        """
+        super().__init__()
+        # query_object can be any DTO class
+        self._set_data(key=_Keys.QUERY_OBJECT, value=query_object)
+        self._set_data(key=_Keys.REPLY_QUEUE, value=reply_queue, set_default_type=Queue)
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def query_object(self) -> Any:
+        """Get query object.
+
+        ### Returns:
+        Any - The query object.
+        """
+        return self._get_data(key=_Keys.QUERY_OBJECT)
+
+    @property
+    def reply_queue(self) -> Queue:
+        """Get reply queue.
+
+        ### Returns:
+        Queue - The reply queue.
+        """
+        out: Optional[Queue] = self._get_data(key=_Keys.REPLY_QUEUE)
+        if out is None:
+            raise Raise.error(
+                "Reply queue is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+
+class DbResponseMessage(DiscoMessage):
+    """Message carrying response from database processor."""
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(
+        self,
+        status: str,
+        data: Optional[Union[Dict, List[Dict]]] = None,
+        error_msg: Optional[str] = None,
+    ) -> None:
+        """Initialize DbResponseMessage.
+
+        ### Arguments:
+        * status: str - Status code (e.g. "OK", "ERROR").
+        * data: Optional[Union[Dict, List[Dict]]] - Response data.
+        * error_msg: Optional[str] - Error message if status is ERROR.
+        """
+        super().__init__()
+        self._set_data(key=_Keys.STATUS, value=status, set_default_type=str)
+        self._set_data(
+            key=_Keys.DATA,
+            value=data,
+            set_default_type=Optional[Union[Dict, List[Dict]]],
+        )
+        self._set_data(
+            key=_Keys.ERROR_MSG, value=error_msg, set_default_type=Optional[str]
+        )
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def data(self) -> Optional[Union[Dict, List[Dict]]]:
+        """Get response data.
+
+        ### Returns:
+        Optional[Union[Dict, List[Dict]]] - The data or None.
+        """
+        # Return type is Optional, so direct return is fine
+        return self._get_data(key=_Keys.DATA)
+
+    @property
+    def error_msg(self) -> Optional[str]:
+        """Get error message.
+
+        ### Returns:
+        Optional[str] - Error message or None.
+        """
+        # Return type is Optional, so direct return is fine
+        return self._get_data(key=_Keys.ERROR_MSG)
+
+    @property
+    def status(self) -> str:
+        """Get status.
+
+        ### Returns:
+        str - Status code.
+        """
+        out: Optional[str] = self._get_data(key=_Keys.STATUS)
+        if out is None:
+            raise Raise.error(
+                "Status is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+
+class ScanMessage(DiscoMessage):
+    """Message carrying normalized scan data (DTO) for Live Feed."""
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(
+        self,
+        star_system: str,
+        system_address: int,
+        star_pos: List[float],
+        scan_data: Dict[str, Any],
+    ) -> None:
+        """Initialize ScanMessage.
+
+        ### Arguments:
+        * star_system: str - System name.
+        * system_address: int - System address (64-bit).
+        * star_pos: List[float] - Coordinates [x, y, z].
+        * scan_data: Dict[str, Any] - Full scan event data.
+        """
+        super().__init__()
+        self._set_data(key=_Keys.STAR_SYSTEM, value=star_system, set_default_type=str)
+        self._set_data(
+            key=_Keys.SYSTEM_ADDRESS, value=system_address, set_default_type=int
+        )
+        self._set_data(key=_Keys.STAR_POS, value=star_pos, set_default_type=List[float])
+        self._set_data(key=_Keys.SCAN_DATA, value=scan_data, set_default_type=Dict)
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def scan_data(self) -> Dict[str, Any]:
+        """Get full scan event data.
+
+        ### Returns:
+        Dict[str, Any] - Scan data.
+        """
+        out: Optional[Dict[str, Any]] = self._get_data(key=_Keys.SCAN_DATA)
+        if out is None:
+            raise Raise.error(
+                "Scan data is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @property
+    def star_pos(self) -> List[float]:
+        """Get star position.
+
+        ### Returns:
+        List[float] - [x, y, z].
+        """
+        out: Optional[List[float]] = self._get_data(key=_Keys.STAR_POS)
+        if out is None:
+            raise Raise.error(
+                "Star position is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @property
+    def star_system(self) -> str:
+        """Get star system name.
+
+        ### Returns:
+        str - System name.
+        """
+        out: Optional[str] = self._get_data(key=_Keys.STAR_SYSTEM)
+        if out is None:
+            raise Raise.error(
+                "Star system name is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @property
+    def system_address(self) -> int:
+        """Get system address.
+
+        ### Returns:
+        int - System address.
+        """
+        out: Optional[int] = self._get_data(key=_Keys.SYSTEM_ADDRESS)
+        if out is None:
+            raise Raise.error(
+                "System address is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+
+class StatusMessage(DiscoMessage):
+    """Message carrying status bar updates."""
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(self, message: str, timeout: float = 3.0) -> None:
+        """Initialize StatusMessage.
+
+        ### Arguments:
+        * message: str - The message to display.
+        * timeout: float - Display duration in seconds.
+        """
+        super().__init__()
+        self._set_data(key=_Keys.MESSAGE, value=message, set_default_type=str)
+        self._set_data(key=_Keys.TIMEOUT, value=float(timeout), set_default_type=float)
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def message(self) -> str:
+        """Get status message text.
+
+        ### Returns:
+        str - The message.
+        """
+        out: Optional[str] = self._get_data(key=_Keys.MESSAGE)
+        if out is None:
+            raise Raise.error(
+                "Message is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @property
+    def timeout(self) -> float:
+        """Get timeout.
+
+        ### Returns:
+        float - Timeout in seconds.
+        """
+        out: Optional[float] = self._get_data(key=_Keys.TIMEOUT)
+        if out is None:
+            raise Raise.error(
+                "Timeout is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+
+# #[EOF]#############################################################################

@@ -59,7 +59,7 @@ Current: 0.2.3
    ```
 
 **Checklist:**
-- [ ] Determine change type (PATCH/MINOR/MAJOR)
+- [ ] Determine change type (MAJOR/MINOR/PATCH)
 - [ ] Update both files with matching version
 - [ ] Commit: `chore: bump version to X.Y.Z`
 - [ ] Tag: `git tag vX.Y.Z`
@@ -143,6 +143,7 @@ Sekcje poniżej opisują preferowane ustawienia dla agentów AI (Gemini, Copilot
    - `PROTECTED METHODS`
    - `PRIVATE METHODS`
    - `STATIC/CLASS METHODS`
+   - `EOF` - ostatnia linia tekstu w pliku modułu
 4. **Sortowanie:** Metody i właściwości wewnątrz każdej sekcji **muszą być posortowane alfabetycznie**.
 5. **Typowanie:** Wszystkie metody i właściwości muszą posiadać pełne typowanie (type hints).
 
@@ -278,6 +279,32 @@ self._set_data("items", ["a", "b"], set_default_type=List[str])
 - `_copy_data(key)` - deep copy wartości
 - `_delete_data(key)` - usuwa wartość i constraint typu
 - `_clear_data(key)` - usuwa wartość, zachowuje constraint
+
+**Wymagana obsługa Optional[T] w getterach:**
+
+Metoda `_get_data(key)` zawsze zwraca typ `Optional[T]` (wartość lub `None`). Jeśli getter ma zwracać typ ścisły `T`, należy jawnie obsłużyć `None`.
+
+```python
+@property
+def my_property(self) -> int:
+    # 1. Pobierz wartość do zmiennej tymczasowej z typem Optional
+    value: Optional[int] = self._get_data(key=self._Keys.MY_KEY)
+    
+    # 2. Sprawdź czy wartość nie jest None
+    if value is None:
+        # Opcja A: Zgłoś błąd (dla danych wymaganych)
+        raise Raise.error(
+            "Value for MY_KEY is None",
+            ValueError,
+            self._c_name,
+            currentframe(),
+        )
+        # Opcja B: Zwróć wartość domyślną (jeśli dopuszczalne)
+        # return 0
+
+    # 3. Zwróć wartość (teraz pewną jako int)
+    return value
+```
 
 ##### Lazy Imports
 

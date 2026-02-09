@@ -198,7 +198,7 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
         dt_obj: datetime = datetime(*struct_time[:6])
         # conversion local time to game time
         delta: timedelta = datetime(3309, 1, 1, 1, 1, 43) - datetime(
-            2023, 1, 1, 2, 1, 43
+            2023, 1, 2, 1, 1, 43
         )
         # add delta to get game time
         dt_obj2: datetime = dt_obj + delta
@@ -710,7 +710,7 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
         """Set selected conversion type."""
         if value not in ["jpg", "png", "tiff"]:
             raise Raise.error(
-                f"Invalid conversion type: {value}. Must be \"jpg\", \"png\", or \"tiff\".",
+                f'Invalid conversion type: {value}. Must be "jpg", "png", or "tiff".',
                 ValueError,
                 self._c_name,
                 currentframe(),

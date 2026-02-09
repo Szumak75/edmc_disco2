@@ -18,7 +18,7 @@ from typing import Dict, Any, Optional
 from unittest.mock import MagicMock, patch, PropertyMock
 
 from disco2.core import App
-from disco2.messages import StatusMessage
+from disco2.comm_messages import StatusMessage
 from disco2.mixins import StatusClientMixin
 from disco2.modules import (
     PicConverter,
@@ -82,14 +82,14 @@ class TestStatusProcessor(TestModulesBase):
 
     def test_status_message_initialization(self):
         """Test StatusMessage creation and properties."""
-        msg = StatusMessage("Test message", timeout=5)
+        msg = StatusMessage("Test message", timeout=5.0)
         self.assertEqual(msg.message, "Test message")
-        self.assertEqual(msg.timeout, 5)
+        self.assertEqual(msg.timeout, 5.0)
 
         # Test defaults
         msg_default = StatusMessage("")
         self.assertEqual(msg_default.message, "")
-        self.assertEqual(msg_default.timeout, 10)
+        self.assertEqual(msg_default.timeout, 3.0)
 
     def test_status_processor_initialization(self):
         """Test StatusProcessor initialization."""
@@ -119,14 +119,14 @@ class TestStatusProcessor(TestModulesBase):
         client.attach_status_queue(queue_obj)
 
         # Send message
-        client.send_status_message("Hello", timeout=2)
+        client.send_status_message("Hello", timeout=2.0)
 
         # Verify message in queue
         self.assertEqual(queue_obj.qsize(), 1)
         msg = queue_obj.get()
         self.assertIsInstance(msg, StatusMessage)
         self.assertEqual(msg.message, "Hello")
-        self.assertEqual(msg.timeout, 2)
+        self.assertEqual(msg.timeout, 2.0)
 
     def test_status_client_mixin_uninitialized(self):
         """Test StatusClientMixin raises error when queue not attached."""
@@ -145,7 +145,7 @@ class TestStatusProcessor(TestModulesBase):
         processor = StatusProcessor(self.app)
 
         # Prepare test message
-        msg = StatusMessage("Test", 1)
+        msg = StatusMessage("Test", 1.0)
         processor.client_queue.put(msg)
 
         # Mock _process_entry to verify it's called

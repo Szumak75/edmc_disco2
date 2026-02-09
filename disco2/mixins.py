@@ -13,7 +13,7 @@ from inspect import currentframe
 from queue import Queue
 from typing import Optional
 
-from disco2.messages import StatusMessage
+from disco2.comm_messages import StatusMessage
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.raisetool import Raise
@@ -43,14 +43,14 @@ class StatusClientMixin(BData):
             set_default_type=Queue,
         )
 
-    def send_status_message(self, message: str, timeout: int = 10) -> None:
+    def send_status_message(self, message: str, timeout: float = 10.0) -> None:
         """Send a status message to the StatusProcessor.
 
         ### Arguments:
         * message: str - The status message content.
-        * timeout: int - Duration in seconds for which the message should be displayed (default: 10 seconds).
+        * timeout: float - Duration in seconds for which the message should be displayed (default: 10.0 seconds).
         """
-        status_message = StatusMessage(message=message, timeout=timeout)
+        status_message = StatusMessage(message=message, timeout=float(timeout))
         self.__status_client_queue.put(status_message)
 
     # #[PRIVATE PROPERTIES]################################################################
