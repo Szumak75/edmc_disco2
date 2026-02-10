@@ -14,10 +14,12 @@ App (lifecycle) → Disco2 (controller) → EdJournalDispatcher (worker).
 from queue import Queue
 import os
 import queue
+from sre_constants import JUMP
 import threading
 import time
 from disco2 import __author__, __author_email__, __plugin_name__, __version_string__
-from disco2.data import Configuration
+from disco2.comm.messages import LocationMessage
+from disco2.data import Configuration, StarSystem
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool.data import BData
 from disco2.jsktoolbox.edmctool.logs2 import (
@@ -59,6 +61,7 @@ except ImportError:
 from disco2.jsktoolbox.systemtool import Path, PathChecker
 
 from disco2.dialogs import Disco2MainDialog
+from disco2.data import CurrentStarSystem, JumpToStarSystem
 
 
 class _Keys(object, metaclass=ReadOnlyClass):
@@ -67,6 +70,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
     APP: str = "__app__"
     BACKGROUND_WORKERS: str = "__background_workers__"
     CONFIGURATION: str = "__configuration__"
+    CURRENT_STAR_SYSTEM: str = "__current_star_system__"
     DBP: str = "__database_processor__"
     DEBUG: str = "__debug_mode__"
     DISP: str = "__dispatcher__"
@@ -74,11 +78,14 @@ class _Keys(object, metaclass=ReadOnlyClass):
     DISP_OUTPUT_STOP: str = "__dispatcher_output_stop__"
     DISP_OUTPUT_THREAD: str = "__dispatcher_output_thread__"
     DISP_QUEUE: str = "__dispatcher_queue__"
+    JT_LABEL: str = "__jump_to_label__"
+    JUMP_TO_STAR_SYSTEM: str = "__jump_to_star_system__"
     LOGGER_ENGINE_CONFIG: str = "__logger_engine_config__"
     LOG_SRV: str = "__logging_server__"
     MASTER: str = "__master_widget__"
     PLUGIN_DIR: str = "__plugin_directory__"
     SSP: str = "__screenshot_processor__"
+    SS_LABEL: str = "__star_system_label__"
     SSysP: str = "__starsystem_processor__"
     STATP: str = "__status_processor__"
     STATUS_CLIENT_QUEUE: str = "__status_client_queue__"
@@ -455,6 +462,18 @@ class Disco2(LoggingComponentMixin):
         * config: Configuration - Configuration data structure.
         * master: Optional[tk.Misc] - Parent widget for the main dialog. Defaults to None.
         """
+        # Initialize base data structure
+        self._set_data(
+            key=_Keys.CURRENT_STAR_SYSTEM,
+            value=CurrentStarSystem(),
+            set_default_type=CurrentStarSystem,
+        )
+        self._set_data(
+            key=_Keys.JUMP_TO_STAR_SYSTEM,
+            value=JumpToStarSystem(),
+            set_default_type=JumpToStarSystem,
+        )
+
         # Import V2 components
         from disco2.comm.dispatcher import Dispatcher
         from disco2.comm.db_processor import DbProcessor
@@ -576,6 +595,18 @@ class Disco2(LoggingComponentMixin):
 
         system_label = tk.Label(frame, text="")
         jump_to_label = tk.Label(frame, text="")
+
+        self._set_data(
+            key=_Keys.SS_LABEL,
+            value=system_label,
+            set_default_type=tk.Label,
+        )
+
+        self._set_data(
+            key=_Keys.JT_LABEL,
+            value=jump_to_label,
+            set_default_type=tk.Label,
+        )
 
         system_label.grid(row=0, column=1, padx=1, pady=1, sticky=tk.W)
         jump_to_label.grid(row=1, column=1, padx=1, pady=1, sticky=tk.W)
@@ -721,14 +752,11 @@ class Disco2(LoggingComponentMixin):
             except queue.Empty:
                 continue
 
-            if isinstance(msg, ScanMessage):
+            if isinstance(msg, LocationMessage):
                 self.logger.message_debug = (
-                    f"Output ScanMessage received for system: {msg.star_system}"
+                    f"Output LocationMessage received for system: {msg.star_system}"
                 )
-            elif isinstance(msg, GuiUpdateMessage):
-                self.logger.message_debug = (
-                    f"Output GuiUpdateMessage received: {msg.widget_id}:{msg.key}"
-                )
+                self.__update_location(msg.star_system)
             else:
                 self.logger.message_debug = (
                     f"Output message received: {type(msg).__name__}"
@@ -767,6 +795,33 @@ class Disco2(LoggingComponentMixin):
         )
         if thread and thread.is_alive():
             thread.join(timeout=1.0)
+
+    def __update_location(self, location: StarSystem) -> None:
+        """Update location labels in the GUI.
+
+        ### Arguments:
+        * location: StarSystem - The current star system data structure.
+        """
+        if location is None:
+            return
+
+        if isinstance(location, CurrentStarSystem):
+            self.__current_star_system = location
+            ss_label: Optional[tk.Label] = self._get_data(
+                key=_Keys.SS_LABEL, default_value=None
+            )
+            if ss_label:
+                name = location.star_system if location.star_system else ""
+                ss_label.config(text=name)
+
+        elif isinstance(location, JumpToStarSystem):
+            self.__jump_to_star_system = location
+            jt_label: Optional[tk.Label] = self._get_data(
+                key=_Keys.JT_LABEL, default_value=None
+            )
+            if jt_label:
+                name = location.star_system if location.star_system else ""
+                jt_label.config(text=name)
 
     # #[PROTECTED PROPERTIES]##############################################################
     @property
@@ -963,6 +1018,112 @@ class Disco2(LoggingComponentMixin):
         return app
 
     @property
+    def __current_star_system(self) -> CurrentStarSystem:
+        """Get the current star system data structure.
+
+        ### Returns:
+        CurrentStarSystem - The current star system data structure instance.
+
+        ### Raises:
+        * RuntimeError: If current star system is not initialized.
+        """
+        css: Optional[CurrentStarSystem] = self._get_data(
+            key=_Keys.CURRENT_STAR_SYSTEM, default_value=None
+        )
+        if css is None:
+            raise Raise.error(
+                "Current star system not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return css
+
+    @__current_star_system.setter
+    def __current_star_system(self, value: CurrentStarSystem) -> None:
+        """Set the current star system data structure.
+
+        ### Arguments:
+        * value: CurrentStarSystem - The current star system data structure instance.
+
+        ### Raises:
+        * ValueError: If value is not a CurrentStarSystem instance.
+        """
+        if value is None or not isinstance(value, CurrentStarSystem):
+            raise Raise.error(
+                f"Invalid current star system: '{value}: type {type(value)}'",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+
+        self._set_data(key=_Keys.CURRENT_STAR_SYSTEM, value=value)
+
+    @property
+    def __jump_to_label(self) -> tk.Label:
+        """Get the jump to label widget.
+
+        ### Returns:
+        tk.Label - The label widget for displaying the jump to star system.
+
+        ### Raises:
+        * RuntimeError: If jump to label is not initialized.
+        """
+        label: Optional[tk.Label] = self._get_data(
+            key=_Keys.JT_LABEL, default_value=None
+        )
+        if label is None:
+            raise Raise.error(
+                "Jump to label not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return label
+
+    @property
+    def __jump_to_star_system(self) -> JumpToStarSystem:
+        """Get the jump to star system data structure.
+
+        ### Returns:
+        JumpToStarSystem - The jump to star system data structure instance.
+
+        ### Raises:
+        * RuntimeError: If jump to star system is not initialized.
+        """
+        jt_ss: Optional[JumpToStarSystem] = self._get_data(
+            key=_Keys.JUMP_TO_STAR_SYSTEM, default_value=None
+        )
+        if jt_ss is None:
+            raise Raise.error(
+                "Jump to star system not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return jt_ss
+
+    @__jump_to_star_system.setter
+    def __jump_to_star_system(self, value: JumpToStarSystem) -> None:
+        """Set the jump to star system data structure.
+
+        ### Arguments:
+        * value: JumpToStarSystem - The jump to star system data structure instance.
+
+        ### Raises:
+        * ValueError: If value is not a JumpToStarSystem instance.
+        """
+        if value is None or not isinstance(value, JumpToStarSystem):
+            raise Raise.error(
+                f"Invalid jump to star system: '{value}: type {type(value)}'",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+
+        self._set_data(key=_Keys.JUMP_TO_STAR_SYSTEM, value=value)
+
+    @property
     def __output_queue(self) -> Queue:
         """Get OutputDispatcher queue for Disco2.
 
@@ -1005,6 +1166,28 @@ class Disco2(LoggingComponentMixin):
                 currentframe(),
             )
         return stop_event
+
+    @property
+    def __star_system_label(self) -> tk.Label:
+        """Get the star system label widget.
+
+        ### Returns:
+        tk.Label - The label widget for displaying the current star system.
+
+        ### Raises:
+        * RuntimeError: If star system label is not initialized.
+        """
+        label: Optional[tk.Label] = self._get_data(
+            key=_Keys.SS_LABEL, default_value=None
+        )
+        if label is None:
+            raise Raise.error(
+                "Star system label not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return label
 
 
 # #[EOF]#######################################################################

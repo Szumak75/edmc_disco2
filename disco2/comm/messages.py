@@ -20,6 +20,8 @@ from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.keys import EDKeys
 
+from disco2.data import StarSystem, CurrentStarSystem, JumpToStarSystem
+
 
 class _Keys(object, metaclass=ReadOnlyClass):
     """Keys for internal storage in message objects."""
@@ -652,6 +654,44 @@ class StatusMessage(DiscoMessage):
         if out is None:
             raise Raise.error(
                 "Timeout is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+
+class LocationMessage(DiscoMessage):
+    """Message carrying location updates for GUI."""
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(self, star_system: Union[CurrentStarSystem, JumpToStarSystem]) -> None:
+        """Initialize LocationMessage.
+
+        ### Arguments:
+        * star_system: Union[CurrentStarSystem, JumpToStarSystem] - Current/jump-to star system.
+        """
+        super().__init__()
+        self._set_data(
+            key=_Keys.STAR_SYSTEM,
+            value=star_system,
+            set_default_type=Union[CurrentStarSystem, JumpToStarSystem],
+        )
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def star_system(self) -> Union[CurrentStarSystem, JumpToStarSystem]:
+        """Get current/jump-to star system.
+
+        ### Returns:
+        Union[CurrentStarSystem, JumpToStarSystem] - Star system.
+        """
+        out: Optional[Union[CurrentStarSystem, JumpToStarSystem]] = self._get_data(
+            key=_Keys.STAR_SYSTEM
+        )
+        if out is None:
+            raise Raise.error(
+                "Star system is None",
                 ValueError,
                 self._c_name,
                 currentframe(),

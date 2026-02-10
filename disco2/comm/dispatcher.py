@@ -17,7 +17,7 @@ from queue import Queue
 from typing import Dict, Any, Optional, List
 
 from disco2.core import App
-from disco2.keys import EDMCEventFilter, EDKeys
+from disco2.keys import EDEventNames, EDMCEventFilter, EDKeys
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.basetool import ThBaseObject
@@ -25,6 +25,7 @@ from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 
 from disco2.comm.messages import (
     DiscoMessage,
+    LocationMessage,
     RawJournalMessage,
     DbArchivalMessage,
     ScreenshotProcessingMessage,
@@ -34,6 +35,8 @@ from disco2.comm.messages import (
     ScanMessage,
 )
 from disco2.comm.mixins import MessageConsumerMixin, MessageProducerMixin
+
+from disco2.data import CurrentStarSystem, JumpToStarSystem, StarSystem
 
 
 class _Keys(object, metaclass=ReadOnlyClass):
@@ -182,6 +185,21 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
             # Send to Output Dispatcher for GUI
             if self.parent:
                 self.parent.send_to_output(scan_msg)
+
+        # 5. Update Location (Disco2, Disco2MainDialog)
+        if event_type in EDMCEventFilter.location_event_filter:
+
+            if event_type == EDEventNames.FSD_TARGET:
+                lss_obj = JumpToStarSystem()
+            else:
+                lss_obj = CurrentStarSystem()
+
+            lss_obj.update_from_event(raw_data)
+            loc_msg = LocationMessage(star_system=lss_obj)
+
+            # Send to Output Dispatcher for GUI
+            if self.parent:
+                self.parent.send_to_output(loc_msg)
 
     def _run(self) -> None:
         """Thread loop."""
