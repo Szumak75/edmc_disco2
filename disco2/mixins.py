@@ -8,12 +8,11 @@ Purpose:
 """
 
 
-
 from inspect import currentframe
 from queue import Queue
 from typing import Optional
 
-from disco2.comm_messages import StatusMessage
+from disco2.comm.messages import StatusMessage
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.raisetool import Raise

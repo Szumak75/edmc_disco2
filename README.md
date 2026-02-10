@@ -1,6 +1,6 @@
 # EDMC-Disco2 Plugin
 
-**Version:** 0.1.0  
+**Version:** 0.4.1  
 **Author:** Jacek 'Szumak' Kotlarski  
 **License:** MIT
 

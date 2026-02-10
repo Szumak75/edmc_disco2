@@ -18,7 +18,7 @@ from typing import Dict, Any, Optional
 from unittest.mock import MagicMock, patch, PropertyMock
 
 from disco2.core import App
-from disco2.comm_messages import StatusMessage
+from disco2.comm.messages import StatusMessage
 from disco2.mixins import StatusClientMixin
 from disco2.modules import (
     PicConverter,
@@ -40,9 +40,7 @@ class TestModulesBase(unittest.TestCase):
         Path(self.plugin_dir).mkdir(exist_ok=True)
 
         # Create logs directory in /tmp with unique name for this test
-        self.logs_dir = Path(
-            tempfile.mkdtemp(prefix="disco2_logs_", dir="/tmp")
-        )
+        self.logs_dir = Path(tempfile.mkdtemp(prefix="disco2_logs_", dir="/tmp"))
         self.logs_dir.chmod(0o755)
 
         # Create symlink from plugin_dir/logs to /tmp/disco2_logs_*
@@ -193,9 +191,7 @@ class TestScreenshotProcessor(TestModulesBase):
         processor = ScreenshotProcessor(self.app, event_queue)
 
         # Access private method
-        time_method = getattr(
-            processor, f"_{processor.__class__.__name__}__str_time"
-        )
+        time_method = getattr(processor, f"_{processor.__class__.__name__}__str_time")
 
         # ED timestamp: 2023-01-01T12:00:00Z
         # Game time is roughly +1286 years
@@ -261,9 +257,7 @@ class TestPicConverter(TestModulesBase):
     @patch("disco2.modules.screenshot.os.path.isdir")
     @patch("disco2.modules.screenshot.Path")
     @patch("disco2.modules.screenshot.Image")
-    def test_process_screenshot_conversion(
-        self, mock_image, mock_path, mock_isdir
-    ):
+    def test_process_screenshot_conversion(self, mock_image, mock_path, mock_isdir):
         """Test screenshot conversion logic."""
         dialog_queue = Queue()
         converter = PicConverter(self.app, dialog_queue)

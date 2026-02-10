@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-comm_dispatcher.py
+dispatcher.py
 Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2026-02-09
 
@@ -23,7 +23,7 @@ from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.basetool import ThBaseObject
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 
-from disco2.comm_messages import (
+from disco2.comm.messages import (
     DiscoMessage,
     RawJournalMessage,
     DbArchivalMessage,
@@ -33,7 +33,7 @@ from disco2.comm_messages import (
     DbResponseMessage,
     ScanMessage,
 )
-from disco2.comm_mixins import MessageConsumerMixin, MessageProducerMixin
+from disco2.comm.mixins import MessageConsumerMixin, MessageProducerMixin
 
 
 class _Keys(object, metaclass=ReadOnlyClass):
@@ -71,9 +71,7 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         self.attach_logger(server=app.logging_server, name=self._c_name)
 
         # Target queues (set via setters)
-        self._set_data(
-            key=_Keys.DB_QUEUE, value=None, set_default_type=Optional[Queue]
-        )
+        self._set_data(key=_Keys.DB_QUEUE, value=None, set_default_type=Optional[Queue])
         self._set_data(
             key=_Keys.SCREENSHOT_QUEUE,
             value=None,
@@ -158,15 +156,15 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
             # Get timestamp string, default to empty or now?
             # Prefer raw string from journal
             ts_str = raw_data.get(EDKeys.TIMESTAMP, "")
-            
+
             ss_msg = ScreenshotProcessingMessage(
                 filename=raw_data.get(EDKeys.FILENAME, ""),
                 system=raw_data.get(EDKeys.SYSTEM, ""),
                 body=raw_data.get(EDKeys.BODY, ""),
                 cmdr=msg.cmdr,
-                timestamp=ts_str
+                timestamp=ts_str,
             )
-            
+
             ss_queue: Optional[Queue] = self._get_data(key=_Keys.SCREENSHOT_QUEUE)
             if ss_queue:
                 ss_queue.put(ss_msg)
@@ -231,9 +229,7 @@ class OutputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin
         self.attach_logger(server=app.logging_server, name=self._c_name)
 
         # Registry of GUI queues
-        self._set_data(
-            key=_Keys.GUI_QUEUES, value=[], set_default_type=List[Queue]
-        )
+        self._set_data(key=_Keys.GUI_QUEUES, value=[], set_default_type=List[Queue])
 
     # #[PUBLIC METHODS]####################################################################
     def process_message(self, msg: DiscoMessage) -> None:
@@ -436,5 +432,6 @@ class Dispatcher(ThBaseObject, LoggingComponentMixin):
                 currentframe(),
             )
         return obj
+
 
 # #[EOF]#############################################################################

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-comm_widgets.py
+widgets.py
 Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2026-02-09
 
@@ -17,8 +17,8 @@ import queue
 import uuid
 
 from disco2.jsktoolbox.raisetool import Raise
-from disco2.comm_messages import DiscoMessage, DbQueryMessage, DbResponseMessage
-from disco2.comm_mixins import (
+from disco2.comm.messages import DiscoMessage, DbQueryMessage, DbResponseMessage
+from disco2.comm.mixins import (
     QueryableMixin,
     MessageConsumerMixin,
     MessageProducerMixin,
@@ -103,7 +103,10 @@ class TkQueryableMixin(QueryableMixin):
 
         # Schedule next check (50ms)
         widget.after(
-            50, lambda: self._poll_response(queue_var, callback, start_time, timeout, widget)
+            50,
+            lambda: self._poll_response(
+                queue_var, callback, start_time, timeout, widget
+            ),
         )
 
 

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-comm_db_processor.py
+db_processor.py
 Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2026-02-09
 
@@ -41,14 +41,14 @@ from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.basetool import BData, ThBaseObject
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 
-from disco2.comm_messages import (
+from disco2.comm.messages import (
     DiscoMessage,
     DbArchivalMessage,
     DbQueryMessage,
     DbResponseMessage,
     ScanMessage,
 )
-from disco2.comm_mixins import MessageConsumerMixin
+from disco2.comm.mixins import MessageConsumerMixin
 from disco2.models import define_entities_star_system, timestamp_formatter
 
 
@@ -466,7 +466,9 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         self._set_data(
             key=_Keys.ENTITIES, value=Disco2Entities(), set_default_type=Disco2Entities
         )
-        self._set_data(key=_Keys.SCAN_ORGANIC, value=ScanOrganic(), set_default_type=ScanOrganic)
+        self._set_data(
+            key=_Keys.SCAN_ORGANIC, value=ScanOrganic(), set_default_type=ScanOrganic
+        )
 
         # Initialize DB immediately (or lazy? Better immediately to fail fast)
         self._init_db()
@@ -883,9 +885,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 if body.timestamp <= timestamp_formatter(
                     event.get(EDKeys.TIMESTAMP, 0)
                 ):
-                    body.timestamp = timestamp_formatter(
-                        event.get(EDKeys.TIMESTAMP, 0)
-                    )
+                    body.timestamp = timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
                     updated = True
 
         # Scan data
@@ -909,9 +909,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             axial_tilt = event.get(EDKeys.AXIAL_TILT, None)
             body_id = event.get(EDKeys.BODY_ID, None)
             composition = event.get(EDKeys.COMPOSITION, {})
-            distance_from_arrival_ls = event.get(
-                EDKeys.DISTANCE_FROM_ARRIVAL_LS, None
-            )
+            distance_from_arrival_ls = event.get(EDKeys.DISTANCE_FROM_ARRIVAL_LS, None)
             eccentricity = event.get(EDKeys.ECCENTRICITY, None)
             landable = event.get(EDKeys.LANDABLE, None)
             mass_em = event.get(EDKeys.MASS_EM, None)
@@ -1394,7 +1392,9 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         region_localised = event.get(EDKeys.REGION_LOCALISED, None)
         system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
         nearest_destination = event.get(EDKeys.NEAREST_DESTINATION, None)
-        nearest_destination_localised = event.get(EDKeys.NEAREST_DESTINATION_LOCALISED, None)
+        nearest_destination_localised = event.get(
+            EDKeys.NEAREST_DESTINATION_LOCALISED, None
+        )
         longitude = event.get(EDKeys.LONGITUDE, None)
         latitude = event.get(EDKeys.LATITUDE, None)
         is_new_entry = event.get(EDKeys.IS_NEW_ENTRY, None)
@@ -1432,26 +1432,44 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 if category and codex_entry.category != category:
                     codex_entry.category = category
                     updated = True
-                if category_localised and codex_entry.category_localised != category_localised:
+                if (
+                    category_localised
+                    and codex_entry.category_localised != category_localised
+                ):
                     codex_entry.category_localised = category_localised
                     updated = True
                 if sub_category and codex_entry.sub_category != sub_category:
                     codex_entry.sub_category = sub_category
                     updated = True
-                if sub_category_localised and codex_entry.sub_category_localised != sub_category_localised:
+                if (
+                    sub_category_localised
+                    and codex_entry.sub_category_localised != sub_category_localised
+                ):
                     codex_entry.sub_category_localised = sub_category_localised
                     updated = True
                 if region and codex_entry.region != region:
                     codex_entry.region = region
                     updated = True
-                if region_localised and codex_entry.region_localised != region_localised:
+                if (
+                    region_localised
+                    and codex_entry.region_localised != region_localised
+                ):
                     codex_entry.region_localised = region_localised
                     updated = True
-                if nearest_destination and codex_entry.nearest_destination != nearest_destination:
+                if (
+                    nearest_destination
+                    and codex_entry.nearest_destination != nearest_destination
+                ):
                     codex_entry.nearest_destination = nearest_destination
                     updated = True
-                if nearest_destination_localised and codex_entry.nearest_destination_localised != nearest_destination_localised:
-                    codex_entry.nearest_destination_localised = nearest_destination_localised
+                if (
+                    nearest_destination_localised
+                    and codex_entry.nearest_destination_localised
+                    != nearest_destination_localised
+                ):
+                    codex_entry.nearest_destination_localised = (
+                        nearest_destination_localised
+                    )
                     updated = True
                 if longitude is not None and codex_entry.longitude != longitude:
                     codex_entry.longitude = longitude
@@ -1459,10 +1477,16 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 if latitude is not None and codex_entry.latitude != latitude:
                     codex_entry.latitude = latitude
                     updated = True
-                if is_new_entry is not None and codex_entry.is_new_entry != is_new_entry:
+                if (
+                    is_new_entry is not None
+                    and codex_entry.is_new_entry != is_new_entry
+                ):
                     codex_entry.is_new_entry = is_new_entry
                     updated = True
-                if voucher_amount is not None and codex_entry.voucher_amount != voucher_amount:
+                if (
+                    voucher_amount is not None
+                    and codex_entry.voucher_amount != voucher_amount
+                ):
                     codex_entry.voucher_amount = voucher_amount
                     updated = True
 
@@ -1494,14 +1518,21 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         region_localised = event.get(EDKeys.REGION_LOCALISED, None)
         system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
         nearest_destination = event.get(EDKeys.NEAREST_DESTINATION, None)
-        nearest_destination_localised = event.get(EDKeys.NEAREST_DESTINATION_LOCALISED, None)
+        nearest_destination_localised = event.get(
+            EDKeys.NEAREST_DESTINATION_LOCALISED, None
+        )
         longitude = event.get(EDKeys.LONGITUDE, None)
         latitude = event.get(EDKeys.LATITUDE, None)
         is_new_entry = event.get(EDKeys.IS_NEW_ENTRY, None)
         voucher_amount = event.get(EDKeys.VOUCHER_AMOUNT, None)
         timestamp = event.get(EDKeys.TIMESTAMP, None)
 
-        if name is None or timestamp is None or system_address is None or body_id is None:
+        if (
+            name is None
+            or timestamp is None
+            or system_address is None
+            or body_id is None
+        ):
             return updated
 
         with db_session:
@@ -1536,26 +1567,44 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 if category and codex_entry.category != category:
                     codex_entry.category = category
                     updated = True
-                if category_localised and codex_entry.category_localised != category_localised:
+                if (
+                    category_localised
+                    and codex_entry.category_localised != category_localised
+                ):
                     codex_entry.category_localised = category_localised
                     updated = True
                 if sub_category and codex_entry.sub_category != sub_category:
                     codex_entry.sub_category = sub_category
                     updated = True
-                if sub_category_localised and codex_entry.sub_category_localised != sub_category_localised:
+                if (
+                    sub_category_localised
+                    and codex_entry.sub_category_localised != sub_category_localised
+                ):
                     codex_entry.sub_category_localised = sub_category_localised
                     updated = True
                 if region and codex_entry.region != region:
                     codex_entry.region = region
                     updated = True
-                if region_localised and codex_entry.region_localised != region_localised:
+                if (
+                    region_localised
+                    and codex_entry.region_localised != region_localised
+                ):
                     codex_entry.region_localised = region_localised
                     updated = True
-                if nearest_destination and codex_entry.nearest_destination != nearest_destination:
+                if (
+                    nearest_destination
+                    and codex_entry.nearest_destination != nearest_destination
+                ):
                     codex_entry.nearest_destination = nearest_destination
                     updated = True
-                if nearest_destination_localised and codex_entry.nearest_destination_localised != nearest_destination_localised:
-                    codex_entry.nearest_destination_localised = nearest_destination_localised
+                if (
+                    nearest_destination_localised
+                    and codex_entry.nearest_destination_localised
+                    != nearest_destination_localised
+                ):
+                    codex_entry.nearest_destination_localised = (
+                        nearest_destination_localised
+                    )
                     updated = True
                 if longitude is not None and codex_entry.longitude != longitude:
                     codex_entry.longitude = longitude
@@ -1563,10 +1612,16 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 if latitude is not None and codex_entry.latitude != latitude:
                     codex_entry.latitude = latitude
                     updated = True
-                if is_new_entry is not None and codex_entry.is_new_entry != is_new_entry:
+                if (
+                    is_new_entry is not None
+                    and codex_entry.is_new_entry != is_new_entry
+                ):
                     codex_entry.is_new_entry = is_new_entry
                     updated = True
-                if voucher_amount is not None and codex_entry.voucher_amount != voucher_amount:
+                if (
+                    voucher_amount is not None
+                    and codex_entry.voucher_amount != voucher_amount
+                ):
                     codex_entry.voucher_amount = voucher_amount
                     updated = True
 
@@ -1722,7 +1777,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                     body_genuses = body.genuses
                     if not body_genuses:
                         body_genuses = EBody_Genuses(body=body)
-                    
+
                     body_genus = EGenus.get(body_genuses=body_genuses, genus=genus)
                     if body_genus:
                         scan = EGenus_Scan.get(
@@ -1739,11 +1794,11 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                         and self.scan_organic.system_address == system_address
                         and self.scan_organic.scan_type == EDScanOrganicTypes.SAMPLE
                     ):
-                         # update genus scan count
+                        # update genus scan count
                         body_genuses = body.genuses
                         if not body_genuses:
                             body_genuses = EBody_Genuses(body=body)
-                        
+
                         body_genus = EGenus.get(body_genuses=body_genuses, genus=genus)
                         if body_genus:
                             scan = EGenus_Scan.get(
@@ -1775,5 +1830,6 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 continue
             except Exception as e:
                 self.logger.message_error = f"DbProcessor loop error: {e}"
+
 
 # #[EOF]#############################################################################

@@ -36,9 +36,9 @@ from disco2.modules import (
 )
 
 if TYPE_CHECKING:
-    from disco2.comm_dispatcher import Dispatcher
-    from disco2.comm_db_processor import DbProcessor
-    from disco2.comm_wrappers import (
+    from disco2.comm.dispatcher import Dispatcher
+    from disco2.comm.db_processor import DbProcessor
+    from disco2.comm.wrappers import (
         ScreenshotProcessorAdapter,
         StarSystemProcessorAdapter,
     )
@@ -451,9 +451,9 @@ class Disco2(LoggingComponentMixin):
         * master: Optional[tk.Misc] - Parent widget for the main dialog. Defaults to None.
         """
         # Import V2 components
-        from disco2.comm_dispatcher import Dispatcher
-        from disco2.comm_db_processor import DbProcessor
-        from disco2.comm_wrappers import (
+        from disco2.comm.dispatcher import Dispatcher
+        from disco2.comm.db_processor import DbProcessor
+        from disco2.comm.wrappers import (
             ScreenshotProcessorAdapter,
             StarSystemProcessorAdapter,
         )
@@ -706,7 +706,7 @@ class Disco2(LoggingComponentMixin):
         ### Raises:
         * RuntimeError: If database processor is not initialized.
         """
-        from disco2.comm_db_processor import DbProcessor
+        from disco2.comm.db_processor import DbProcessor
 
         dbp: Optional[DbProcessor] = self._get_data(_Keys.DBP)
         if dbp is None:
@@ -728,7 +728,7 @@ class Disco2(LoggingComponentMixin):
         ### Raises:
         * RuntimeError: If journal dispatcher is not initialized.
         """
-        from disco2.comm_dispatcher import Dispatcher
+        from disco2.comm.dispatcher import Dispatcher
 
         dispatcher: Optional[Dispatcher] = self._get_data(_Keys.DISP)
         if dispatcher is None:
@@ -814,7 +814,7 @@ class Disco2(LoggingComponentMixin):
         ### Raises:
         * RuntimeError: If screenshot processor is not initialized.
         """
-        from disco2.comm_wrappers import ScreenshotProcessorAdapter
+        from disco2.comm.wrappers import ScreenshotProcessorAdapter
 
         ssp: Optional[ScreenshotProcessorAdapter] = self._get_data(_Keys.SSP)
         if ssp is None:
@@ -836,7 +836,7 @@ class Disco2(LoggingComponentMixin):
         ### Raises:
         * RuntimeError: Star system processor not properly initialized.
         """
-        from disco2.comm_wrappers import StarSystemProcessorAdapter
+        from disco2.comm.wrappers import StarSystemProcessorAdapter
 
         ssysp: Optional[StarSystemProcessorAdapter] = self._get_data(_Keys.SSysP)
         if ssysp is None:

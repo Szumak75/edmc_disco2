@@ -15,7 +15,7 @@ import time
 from tkinter import ttk
 from disco2 import __author__, __author_email__, __plugin_name__, __version_string__
 from disco2.data import Configuration
-from disco2.comm_db_processor import DbProcessor
+from disco2.comm.db_processor import DbProcessor
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.edmctool.logs2 import (
@@ -38,10 +38,10 @@ from disco2.jsktoolbox.systemtool import Path, PathChecker
 from disco2.widgets import LabeledEntry, TabbedForm, RotatingLabel
 
 from disco2.mixins import StatusClientMixin
-from disco2.comm_messages import StatusMessage
+from disco2.comm.messages import StatusMessage
 
 if TYPE_CHECKING:
-    from disco2.comm_dispatcher import Dispatcher
+    from disco2.comm.dispatcher import Dispatcher
     from disco2.modules import ScreenshotProcessor, StarSystemProcessor
     from disco2.core import App
 

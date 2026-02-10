@@ -24,8 +24,8 @@ if str(project_root) not in sys.path:
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.keys import EDKeys, EDEventNames, EDMCEventFilter
 from disco2.core import App
-from disco2.comm_db_processor import DbProcessor
-from disco2.comm_messages import DbArchivalMessage
+from disco2.comm.db_processor import DbProcessor
+from disco2.comm.messages import DbArchivalMessage
 
 
 class JournalImporter(LoggingComponentMixin):
@@ -85,10 +85,14 @@ class JournalImporter(LoggingComponentMixin):
             entry.get(EDKeys.EVENT)
             in EDMCEventFilter.star_system_data_container_event_filter
         ):
-            self.logger.message_info = f"StarSystem Event sent to DB: {entry.get(EDKeys.EVENT)}"
+            self.logger.message_info = (
+                f"StarSystem Event sent to DB: {entry.get(EDKeys.EVENT)}"
+            )
 
         if entry.get(EDKeys.EVENT) in EDMCEventFilter.jump_and_scan_event_filter:
-            self.logger.message_info = f"Jump/Scan Event sent to DB: {entry.get(EDKeys.EVENT)}"
+            self.logger.message_info = (
+                f"Jump/Scan Event sent to DB: {entry.get(EDKeys.EVENT)}"
+            )
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-comm_mixins.py
+mixins.py
 Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2026-02-09
 
@@ -19,38 +19,36 @@ import uuid
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.raisetool import Raise
-from disco2.comm_messages import DiscoMessage, DbQueryMessage, DbResponseMessage
+from disco2.comm.messages import DiscoMessage, DbQueryMessage, DbResponseMessage
 
 
 class _Keys(object, metaclass=ReadOnlyClass):
     """Keys for internal storage in mixins."""
-    
+
     # MessageProducerMixin
     DISPATCHER_QUEUE: str = "__dispatcher_queue__"
-    
+
     # MessageConsumerMixin
     INPUT_QUEUE: str = "__input_queue__"
-    
+
     # QueryableMixin
     QUERY_TIMEOUT: str = "__query_timeout__"
 
 
 class MessageProducerMixin(BData):
     """Mixin for components that produce messages (send to Dispatcher).
-    
+
     Examples: GUI Widgets, Load.py (Client).
     """
 
     def _init_producer(self, dispatcher_queue: Queue) -> None:
         """Initialize producer with dispatcher's input queue.
-        
+
         ### Arguments:
         * dispatcher_queue: Queue - The main input queue of the Dispatcher.
         """
         self._set_data(
-            key=_Keys.DISPATCHER_QUEUE,
-            value=dispatcher_queue,
-            set_default_type=Queue
+            key=_Keys.DISPATCHER_QUEUE, value=dispatcher_queue, set_default_type=Queue
         )
 
     @property
@@ -62,13 +60,13 @@ class MessageProducerMixin(BData):
                 "Dispatcher queue not initialized in Producer",
                 RuntimeError,
                 self._c_name,
-                currentframe()
+                currentframe(),
             )
         return queue_var
 
     def send_to_dispatcher(self, msg: DiscoMessage) -> None:
         """Send message to the central Dispatcher.
-        
+
         ### Arguments:
         * msg: DiscoMessage - The message object to send.
         """
@@ -77,31 +75,27 @@ class MessageProducerMixin(BData):
                 f"Expected DiscoMessage, got {type(msg)}",
                 TypeError,
                 self._c_name,
-                currentframe()
+                currentframe(),
             )
-        
+
         self.dispatcher_queue.put(msg)
 
 
 class MessageConsumerMixin(BData):
     """Mixin for components that consume messages (Workers/Processors).
-    
+
     Examples: DbProcessor, ScreenshotProcessor.
     """
 
     def _init_consumer(self, input_queue: Optional[Queue] = None) -> None:
         """Initialize consumer with an input queue.
-        
+
         If no queue is provided, a new one is created.
         """
         if input_queue is None:
             input_queue = Queue()
-            
-        self._set_data(
-            key=_Keys.INPUT_QUEUE,
-            value=input_queue,
-            set_default_type=Queue
-        )
+
+        self._set_data(key=_Keys.INPUT_QUEUE, value=input_queue, set_default_type=Queue)
 
     @property
     def input_queue(self) -> Queue:
@@ -114,13 +108,13 @@ class MessageConsumerMixin(BData):
                 "Input queue not initialized in Consumer",
                 RuntimeError,
                 self._c_name,
-                currentframe()
+                currentframe(),
             )
         return queue_var
 
     def process_message(self, msg: DiscoMessage) -> None:
         """Process incoming message.
-        
+
         Abstract method - must be implemented by the consumer class.
         """
         raise NotImplementedError(f"{self._c_name} must implement process_message()")
@@ -128,34 +122,36 @@ class MessageConsumerMixin(BData):
 
 class QueryableMixin(MessageProducerMixin):
     """Mixin for GUI components that need to query the database via Dispatcher.
-    
+
     Implements the Request-Reply pattern.
     """
 
-    def query_database(self, query_object: Any, timeout: float = 5.0) -> Optional[DbResponseMessage]:
+    def query_database(
+        self, query_object: Any, timeout: float = 5.0
+    ) -> Optional[DbResponseMessage]:
         """Send a synchronous query to the database and wait for response.
-        
+
         WARNING: This is a blocking call! Use with caution in GUI thread.
         For non-blocking UI, prefer using 'after' callbacks with a polling mechanism,
         but this method provides a simple interface for linear logic.
-        
+
         ### Arguments:
         * query_object: Any - The DTO describing the query (e.g. QStarSystem).
         * timeout: float - Max wait time in seconds.
-        
+
         ### Returns:
         * DbResponseMessage - The response with data.
         * None - If timeout occurred.
         """
         # Create a temporary private queue for the reply
         reply_queue = Queue()
-        
+
         # Wrap query in DbQueryMessage
         msg = DbQueryMessage(query_object=query_object, reply_queue=reply_queue)
-        
+
         # Send to Dispatcher (inherited from Producer)
         self.send_to_dispatcher(msg)
-        
+
         # Wait for response
         try:
             response = reply_queue.get(block=True, timeout=timeout)
@@ -166,5 +162,6 @@ class QueryableMixin(MessageProducerMixin):
                 return None
         except queue.Empty:
             return None
+
 
 # #[EOF]#############################################################################

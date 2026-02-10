@@ -19,9 +19,9 @@ from unittest.mock import MagicMock, patch, PropertyMock
 
 from disco2.core import App, Disco2
 from disco2.data import Configuration
-from disco2.comm_dispatcher import Dispatcher
+from disco2.comm.dispatcher import Dispatcher
 from disco2.jsktoolbox.edmctool.logs2 import LoggingServer
-from disco2.comm_messages import RawJournalMessage
+from disco2.comm.messages import RawJournalMessage
 
 
 class TestApp(unittest.TestCase):
@@ -33,11 +33,11 @@ class TestApp(unittest.TestCase):
         self.temp_dir = tempfile.mkdtemp()
         self.plugin_dir = str(Path(self.temp_dir) / "test_plugin")
         Path(self.plugin_dir).mkdir(exist_ok=True)
-        
+
         # Create logs directory in /tmp with unique name for this test
         self.logs_dir = Path(tempfile.mkdtemp(prefix="disco2_logs_", dir="/tmp"))
         self.logs_dir.chmod(0o755)
-        
+
         # Create symlink from plugin_dir/logs to /tmp/disco2_logs_*
         plugin_logs = Path(self.plugin_dir) / "logs"
         if plugin_logs.exists() and plugin_logs.is_symlink():
@@ -45,7 +45,7 @@ class TestApp(unittest.TestCase):
         elif plugin_logs.exists():
             shutil.rmtree(plugin_logs)
         plugin_logs.symlink_to(self.logs_dir)
-        
+
         # Small delay to ensure symlink is ready
         time.sleep(0.01)
 
@@ -54,7 +54,7 @@ class TestApp(unittest.TestCase):
         # Remove temporary directory (includes symlink)
         if hasattr(self, "temp_dir") and Path(self.temp_dir).exists():
             shutil.rmtree(self.temp_dir)
-        
+
         # Remove temporary logs directory from /tmp
         if hasattr(self, "logs_dir") and self.logs_dir.exists():
             shutil.rmtree(self.logs_dir)
@@ -134,14 +134,14 @@ class TestDisco2(unittest.TestCase):
         self.temp_dir = tempfile.mkdtemp()
         self.plugin_dir = str(Path(self.temp_dir) / "test_plugin")
         Path(self.plugin_dir).mkdir(exist_ok=True)
-        
+
         # Create data directory for database
         Path(self.plugin_dir, "data").mkdir(exist_ok=True)
-        
+
         # Create logs directory in /tmp with unique name for this test
         self.logs_dir = Path(tempfile.mkdtemp(prefix="disco2_logs_", dir="/tmp"))
         self.logs_dir.chmod(0o755)
-        
+
         # Create symlink from plugin_dir/logs to /tmp/disco2_logs_*
         plugin_logs = Path(self.plugin_dir) / "logs"
         if plugin_logs.exists() and plugin_logs.is_symlink():
@@ -149,10 +149,10 @@ class TestDisco2(unittest.TestCase):
         elif plugin_logs.exists():
             shutil.rmtree(plugin_logs)
         plugin_logs.symlink_to(self.logs_dir)
-        
+
         # Small delay to ensure symlink is ready
         time.sleep(0.01)
-        
+
         # Small delay to ensure symlink is ready
         time.sleep(0.01)
 
@@ -174,7 +174,7 @@ class TestDisco2(unittest.TestCase):
         # Remove temporary directory
         if hasattr(self, "temp_dir") and Path(self.temp_dir).exists():
             shutil.rmtree(self.temp_dir)
-        
+
         # Remove temporary logs directory from /tmp
         if hasattr(self, "logs_dir") and self.logs_dir.exists():
             shutil.rmtree(self.logs_dir)
@@ -212,7 +212,7 @@ class TestDisco2(unittest.TestCase):
         self.assertIsInstance(item, RawJournalMessage)
         self.assertEqual(item.cmdr, cmdr)
         self.assertEqual(item.raw_data, journal)
-        
+
         # Cleanup
         disco.stop()
 
@@ -240,7 +240,7 @@ class TestDisco2(unittest.TestCase):
             self.assertIsInstance(item, RawJournalMessage)
             self.assertEqual(item.cmdr, expected_cmdr)
             self.assertEqual(item.raw_data, expected_journal)
-        
+
         # Cleanup
         disco.stop()
 
@@ -254,11 +254,11 @@ class TestDispatcher(unittest.TestCase):
         self.temp_dir = tempfile.mkdtemp()
         self.plugin_dir = str(Path(self.temp_dir) / "test_plugin")
         Path(self.plugin_dir).mkdir(exist_ok=True)
-        
+
         # Create logs directory in /tmp with unique name for this test
         self.logs_dir = Path(tempfile.mkdtemp(prefix="disco2_logs_", dir="/tmp"))
         self.logs_dir.chmod(0o755)
-        
+
         # Create symlink from plugin_dir/logs to /tmp/disco2_logs_*
         plugin_logs = Path(self.plugin_dir) / "logs"
         if plugin_logs.exists() and plugin_logs.is_symlink():
@@ -266,7 +266,7 @@ class TestDispatcher(unittest.TestCase):
         elif plugin_logs.exists():
             shutil.rmtree(plugin_logs)
         plugin_logs.symlink_to(self.logs_dir)
-        
+
         # Small delay to ensure symlink is ready
         time.sleep(0.01)
 
@@ -285,7 +285,7 @@ class TestDispatcher(unittest.TestCase):
         # Remove temporary directory
         if hasattr(self, "temp_dir") and Path(self.temp_dir).exists():
             shutil.rmtree(self.temp_dir)
-        
+
         # Remove temporary logs directory from /tmp
         if hasattr(self, "logs_dir") and self.logs_dir.exists():
             shutil.rmtree(self.logs_dir)
@@ -317,15 +317,17 @@ class TestDispatcher(unittest.TestCase):
     def test_run_method_processes_queue_item(self) -> None:
         """Test if the run method correctly processes an item from the queue."""
         dispatcher = Dispatcher(app=self.app)
-        
+
         # Access InputDispatcher
         input_dispatcher = dispatcher.input_dispatcher
 
         # Add a fake entry to the queue
         fake_cmdr = "TestCmdr"
         fake_journal = {"event": "TestEvent"}
-        fake_msg = RawJournalMessage(cmdr=fake_cmdr, is_beta=False, raw_data=fake_journal)
-        
+        fake_msg = RawJournalMessage(
+            cmdr=fake_cmdr, is_beta=False, raw_data=fake_journal
+        )
+
         input_dispatcher.input_queue.put(fake_msg)
 
         # Mock the processing method on InputDispatcher
@@ -353,7 +355,9 @@ class TestDispatcher(unittest.TestCase):
         self.assertTrue(hasattr(dispatcher.input_dispatcher, "process_message"))
 
         # Should be callable
-        self.assertTrue(callable(getattr(dispatcher.input_dispatcher, "process_message")))
+        self.assertTrue(
+            callable(getattr(dispatcher.input_dispatcher, "process_message"))
+        )
 
 
 class TestIntegration(unittest.TestCase):
@@ -365,14 +369,14 @@ class TestIntegration(unittest.TestCase):
         self.temp_dir = tempfile.mkdtemp()
         self.plugin_dir = str(Path(self.temp_dir) / "test_plugin")
         Path(self.plugin_dir).mkdir(exist_ok=True)
-        
+
         # Create data directory for database
         Path(self.plugin_dir, "data").mkdir(exist_ok=True)
-        
+
         # Create logs directory in /tmp with unique name for this test
         self.logs_dir = Path(tempfile.mkdtemp(prefix="disco2_logs_", dir="/tmp"))
         self.logs_dir.chmod(0o755)
-        
+
         # Create symlink from plugin_dir/logs to /tmp/disco2_logs_*
         plugin_logs = Path(self.plugin_dir) / "logs"
         if plugin_logs.exists() and plugin_logs.is_symlink():
@@ -380,7 +384,7 @@ class TestIntegration(unittest.TestCase):
         elif plugin_logs.exists():
             shutil.rmtree(plugin_logs)
         plugin_logs.symlink_to(self.logs_dir)
-        
+
         # Small delay to ensure symlink is ready
         time.sleep(0.01)
 
@@ -389,7 +393,7 @@ class TestIntegration(unittest.TestCase):
         # Remove temporary directory
         if hasattr(self, "temp_dir") and Path(self.temp_dir).exists():
             shutil.rmtree(self.temp_dir)
-        
+
         # Remove temporary logs directory from /tmp
         if hasattr(self, "logs_dir") and self.logs_dir.exists():
             shutil.rmtree(self.logs_dir)
@@ -417,7 +421,7 @@ class TestIntegration(unittest.TestCase):
 
         # Verify entry was queued
         self.assertEqual(dispatcher.input_dispatcher.input_queue.qsize(), 1)
-        
+
         # Stop Disco2
         disco.stop()
 

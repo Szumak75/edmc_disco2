@@ -17,14 +17,14 @@ from typing import TYPE_CHECKING, Any, Dict, Tuple
 __author__: str = "Jacek 'Szumak' Kotlarski"
 __author_email__: str = "szumak@virthost.pl"
 __plugin_name__: str = "Disco2"
-__version_info__: tuple[int, int, int] = (0, 4, 0)
+__version_info__: tuple[int, int, int] = (0, 4, 1)
 __version_string__: str = ".".join(map(str, __version_info__))
 
 
 if TYPE_CHECKING:
     from .core import App
     from .core import Disco2
-    from .comm_dispatcher import Dispatcher
+    from .comm.dispatcher import Dispatcher
 
 __all__: list[str] = [
     "App",
@@ -36,7 +36,7 @@ __all__: list[str] = [
 _EXPORT_MAP: Dict[str, Tuple[str, str]] = {
     "App": ("core", "App"),
     "Disco2": ("core", "Disco2"),
-    "Dispatcher": ("comm_dispatcher", "Dispatcher"),
+    "Dispatcher": ("comm.dispatcher", "Dispatcher"),
 }
 
 

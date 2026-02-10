@@ -306,6 +306,39 @@ def my_property(self) -> int:
     return value
 ```
 
+Metoda pozwala zwrócić wartość określoną argumentem default_value w przypadku, jeśli zamienna słownikowa nie została zainicjowana `_get_data(key, default_value="abc")`.
+
+```python
+@property
+def my_property(self) -> str:
+    # 1. Pobierz wartość do zmiennej tymczasowej z typem Optional
+    value: Optional[str] = self._get_data(key=self._Keys.MY_KEY, default_value="abc")
+
+    # 2. Sprawdź czy wartość nie jest None
+    if value is None:
+        # w logice biznesowej prawie zawsze self._get_data(key) poprzedzone będzie
+        # (dla bieżącego przykładu) użyciem metody: self._set_data(key, value, set_default_type=str)
+        # wyjątkiem jest sytuacja, gdy metody _set_data() użyjemy opakowaną w setter właściwości
+        # w konstruktorze klasy.
+        #
+        # `self.my_property = "123"`
+        #
+        # W takiej sytuacji najpierw wywołany zostanie getter, który bez
+        # podanego argumentu `default_value` zawsze zwróci Null a dopiero w kolejnym kroku
+        # zostanie wywołany setter, w którym będziemy chcieli zainicjować zamienną
+        #
+        # `self._set_data(key, value, set_default_type=str)` - gdzie value w tym przypadku będzie argumentem przekazanym równym "123"
+        # Jeśli w tym przykładzie użyjemy `if value is None: raise condition ` program zostanie przerwany.
+        # By wyeliminować ten problem można:
+        # 1. zdefiniować domyślnie zwracaną wartość default_value,
+        # 2. i/lub zwrócić tym miejscu wartość o poprawnym typie (np.: return "")
+        # 3. lub unikać inicjowania zamiennych w konstruktorze przy pomocy setterów stosując w zamian self._set_data(...)
+        return ""
+
+    # 3. Zwróć wartość (teraz pewną jako int)
+    return value
+```
+
 ##### Lazy Imports
 
 Biblioteka wykorzystuje leniwe importy dla lepszej wydajności. Preferowane wzorce:
