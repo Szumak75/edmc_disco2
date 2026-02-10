@@ -211,18 +211,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
         # Setup status client
         self.attach_status_queue(self.__app.status_client_queue)
 
-        # Start status listener thread
-        stop_event = threading.Event()
-        self._set_data(
-            key=_Keys.STATUS_STOP, value=stop_event, set_default_type=threading.Event
-        )
-        thread = threading.Thread(
-            target=self.__status_listener, name="StatusListener", daemon=True
-        )
-        self._set_data(
-            key=_Keys.STATUS_THREAD, value=thread, set_default_type=threading.Thread
-        )
-        thread.start()
+        self.__start_status_listener()
 
         self.withdraw()
 
@@ -426,6 +415,20 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
         self.__status_bar.set("Ready")
 
     # #[PRIVATE METHODS]###################################################################
+    def __start_status_listener(self) -> None:
+        """Initialize and start the status listener thread."""
+        stop_event = threading.Event()
+        self._set_data(
+            key=_Keys.STATUS_STOP, value=stop_event, set_default_type=threading.Event
+        )
+        thread = threading.Thread(
+            target=self.__status_listener, name="StatusListener", daemon=True
+        )
+        self._set_data(
+            key=_Keys.STATUS_THREAD, value=thread, set_default_type=threading.Thread
+        )
+        thread.start()
+
     def __status_listener(self) -> None:
         """Worker thread for status messages."""
         stop_event: threading.Event = self.__status_stop_event

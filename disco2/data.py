@@ -11,6 +11,7 @@ parsing structures, discovery data models, and exploration statistics.
 """
 
 from inspect import currentframe
+from token import STAR
 from typing import Dict, Optional
 
 import tkinter as tk
@@ -24,9 +25,10 @@ from disco2.keys import EDKeys, EDEventNames
 class _Keys(object, metaclass=ReadOnlyClass):
     """Class for holding constant keys used in data structures."""
 
+    STAR_CLASS: str = "__star_class__"
+    STAR_POSITION: str = "__star_position__"
     STAR_SYSTEM: str = "__star_system__"
     SYSTEM_ADDRESS: str = "__system_address__"
-    STAR_POSITION: str = "__star_position__"
 
     BODY_ID: str = "__body_id__"
     BODY_NAME: str = "__body_name__"
@@ -34,10 +36,10 @@ class _Keys(object, metaclass=ReadOnlyClass):
     CONF_EXAMPLE_SETTINGS: str = "__conf_example_settings__"
 
     # Window geometry
+    WINDOW_HEIGHT: str = "__window_height__"
+    WINDOW_WIDTH: str = "__window_width__"
     WINDOW_X: str = "__window_x__"
     WINDOW_Y: str = "__window_y__"
-    WINDOW_WIDTH: str = "__window_width__"
-    WINDOW_HEIGHT: str = "__window_height__"
 
 
 class Configuration(BData):
@@ -164,6 +166,8 @@ class StarSystem(BData):
         self._set_data(
             key=_Keys.STAR_SYSTEM, value=None, set_default_type=Optional[str]
         )
+        # Star Class
+        self._set_data(key=_Keys.STAR_CLASS, value=None, set_default_type=Optional[str])
         # System Address
         self._set_data(
             key=_Keys.SYSTEM_ADDRESS, value=None, set_default_type=Optional[int]
@@ -183,6 +187,7 @@ class StarSystem(BData):
     def clear(self) -> None:
         """Clear the StarSystem data structure."""
         self._clear_data(key=_Keys.STAR_SYSTEM)
+        self._clear_data(key=_Keys.STAR_CLASS)
         self._clear_data(key=_Keys.SYSTEM_ADDRESS)
         self._clear_data(key=_Keys.STAR_POSITION)
         self._clear_data(key=_Keys.BODY_ID)
@@ -200,6 +205,8 @@ class StarSystem(BData):
         if event.get(EDKeys.EVENT) in (
             EDEventNames.CARRIER_JUMP,
             EDEventNames.FSD_JUMP,
+            EDEventNames.LOCATION,
+            EDEventNames.FSD_TARGET,
         ):
             self.clear()
 
@@ -218,6 +225,10 @@ class StarSystem(BData):
                 float(star_pos[1]),
                 float(star_pos[2]),
             )
+
+        star_class = event.get(EDKeys.STAR_CLASS, None)
+        if star_class is not None:
+            self.star_class = star_class
 
         body_id = event.get(EDKeys.BODY_ID, None)
         if body_id is not None:
@@ -286,6 +297,34 @@ class StarSystem(BData):
     def system_address(self, value: Optional[int]) -> None:
         """Set the system address."""
         self._set_data(key=_Keys.SYSTEM_ADDRESS, value=value)
+
+    @property
+    def star_class(self) -> Optional[str]:
+        """Get the star class."""
+        return self._get_data(key=_Keys.STAR_CLASS)
+
+    @star_class.setter
+    def star_class(self, value: Optional[str]) -> None:
+        """Set the star class."""
+        self._set_data(key=_Keys.STAR_CLASS, value=value)
+
+
+class CurrentStarSystem(StarSystem):
+    """Data structure representing the current star system, extending StarSystem."""
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(self) -> None:
+        """Initialize the CurrentStarSystem data structure."""
+        super().__init__()
+
+
+class JumpToStarSystem(StarSystem):
+    """Data structure representing a star system being jumped to, extending StarSystem."""
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(self) -> None:
+        """Initialize the JumpToStarSystem data structure."""
+        super().__init__()
 
 
 # #[EOF]#######################################################################
