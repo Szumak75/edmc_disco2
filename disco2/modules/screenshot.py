@@ -8,7 +8,7 @@ Purpose: Module for handling screenshot processing and conversion.
 """
 
 # #[MODULES]###########################################################################
-from datetime import datetime, timedelta
+from datetime import datetime
 from inspect import currentframe
 import os
 from pathlib import Path
@@ -190,18 +190,23 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
 
         ### Returns:
         str - Formatted timestamp string (e.g. "33090101-010143").
+        Game time is offset by 1286 years from real-world timestamps and preserves the date and time.
         """
         # create struct_time from timestamp string
         struct_time: time.struct_time = time.strptime(timestamp, "%Y-%m-%dT%H:%M:%SZ")
 
         # create datetime object from struct_time
         dt_obj: datetime = datetime(*struct_time[:6])
-        # conversion local time to game time
-        delta: timedelta = datetime(3309, 1, 1, 1, 1, 43) - datetime(
-            2023, 1, 2, 1, 1, 43
-        )
-        # add delta to get game time
-        dt_obj2: datetime = dt_obj + delta
+        year_offset: int = 1286
+        try:
+            dt_obj2: datetime = dt_obj.replace(year=dt_obj.year + year_offset)
+        except ValueError as exc:
+            raise Raise.error(
+                f"Invalid timestamp after year shift: {timestamp}",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            ) from exc
 
         return dt_obj2.strftime("%Y%m%d-%H%M%S")
 
