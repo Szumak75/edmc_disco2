@@ -197,18 +197,14 @@ class DbArchivalMessage(DiscoMessage):
     """Message carrying data to be archived in database."""
 
     # #[CONSTRUCTOR]#######################################################################
-    def __init__(self, data: Dict[str, Any], table_name: Optional[str] = None) -> None:
+    def __init__(self, data: Dict[str, Any]) -> None:
         """Initialize DbArchivalMessage.
 
         ### Arguments:
         * data: Dict[str, Any] - Data to archive.
-        * table_name: Optional[str] - Target table name (optional).
         """
         super().__init__()
         self._set_data(key=_Keys.DATA, value=data, set_default_type=Dict)
-        self._set_data(
-            key=_Keys.TABLE_NAME, value=table_name, set_default_type=Optional[str]
-        )
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
@@ -227,15 +223,6 @@ class DbArchivalMessage(DiscoMessage):
                 currentframe(),
             )
         return out
-
-    @property
-    def table_name(self) -> Optional[str]:
-        """Get target table name.
-
-        ### Returns:
-        Optional[str] - Table name or None.
-        """
-        return self._get_data(key=_Keys.TABLE_NAME)
 
 
 class ScreenshotProcessingMessage(DiscoMessage):

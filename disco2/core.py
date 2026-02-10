@@ -13,6 +13,8 @@ App (lifecycle) → Disco2 (controller) → EdJournalDispatcher (worker).
 
 from queue import Queue
 import os
+import queue
+import threading
 import time
 from disco2 import __author__, __author_email__, __plugin_name__, __version_string__
 from disco2.data import Configuration
@@ -68,6 +70,9 @@ class _Keys(object, metaclass=ReadOnlyClass):
     DBP: str = "__database_processor__"
     DEBUG: str = "__debug_mode__"
     DISP: str = "__dispatcher__"
+    DISP_OUTPUT_QUEUE: str = "__dispatcher_output_queue__"
+    DISP_OUTPUT_STOP: str = "__dispatcher_output_stop__"
+    DISP_OUTPUT_THREAD: str = "__dispatcher_output_thread__"
     DISP_QUEUE: str = "__dispatcher_queue__"
     LOGGER_ENGINE_CONFIG: str = "__logger_engine_config__"
     LOG_SRV: str = "__logging_server__"
@@ -513,6 +518,11 @@ class Disco2(LoggingComponentMixin):
         # Register Queues with Dispatcher
         dispatcher.register_db_queue(db_processor.input_queue)
         dispatcher.register_screenshot_queue(screenshot_processor.input_queue)
+        output_queue = Queue()
+        self._set_data(
+            key=_Keys.DISP_OUTPUT_QUEUE, value=output_queue, set_default_type=Queue
+        )
+        dispatcher.register_gui_queue(output_queue)
         # Register GUI queues later when created
 
         # Initialize status processor
@@ -530,6 +540,7 @@ class Disco2(LoggingComponentMixin):
 
         # Start Dispatcher last
         self._dispatcher.start()
+        self.__start_output_listener()
 
         # Store master widget reference for lazy dialog creation
         if master is not None:
@@ -665,6 +676,7 @@ class Disco2(LoggingComponentMixin):
 
         # Stop journal dispatcher and database processor
         self._dispatcher.stop()
+        self.__stop_output_listener()
         time.sleep(0.2)  # Allow dispatcher to stop
 
         # Stop screenshot processor
@@ -694,6 +706,67 @@ class Disco2(LoggingComponentMixin):
         """
         self.logger.message_info = "EDMC plugin app action invoked"
         self._main_dialog.show()
+
+    def __output_listener(self) -> None:
+        """Worker thread for OutputDispatcher messages."""
+        from disco2.comm.messages import DiscoMessage, GuiUpdateMessage, ScanMessage
+
+        stop_event: threading.Event = self.__output_stop_event
+        queue_obj: Queue = self.__output_queue
+
+        self.logger.message_info = "Output listener started"
+        while not stop_event.is_set():
+            try:
+                msg: DiscoMessage = queue_obj.get(timeout=0.2)
+            except queue.Empty:
+                continue
+
+            if isinstance(msg, ScanMessage):
+                self.logger.message_debug = (
+                    f"Output ScanMessage received for system: {msg.star_system}"
+                )
+            elif isinstance(msg, GuiUpdateMessage):
+                self.logger.message_debug = (
+                    f"Output GuiUpdateMessage received: {msg.widget_id}:{msg.key}"
+                )
+            else:
+                self.logger.message_debug = (
+                    f"Output message received: {type(msg).__name__}"
+                )
+
+        self.logger.message_info = "Output listener stopped"
+
+    def __start_output_listener(self) -> None:
+        """Initialize and start the output listener thread."""
+        stop_event = threading.Event()
+        self._set_data(
+            key=_Keys.DISP_OUTPUT_STOP,
+            value=stop_event,
+            set_default_type=threading.Event,
+        )
+        thread = threading.Thread(
+            target=self.__output_listener, name="OutputListener", daemon=True
+        )
+        self._set_data(
+            key=_Keys.DISP_OUTPUT_THREAD,
+            value=thread,
+            set_default_type=threading.Thread,
+        )
+        thread.start()
+
+    def __stop_output_listener(self) -> None:
+        """Stop the output listener thread."""
+        stop_event: Optional[threading.Event] = self._get_data(
+            key=_Keys.DISP_OUTPUT_STOP, default_value=None
+        )
+        if stop_event:
+            stop_event.set()
+
+        thread: Optional[threading.Thread] = self._get_data(
+            key=_Keys.DISP_OUTPUT_THREAD, default_value=None
+        )
+        if thread and thread.is_alive():
+            thread.join(timeout=1.0)
 
     # #[PROTECTED PROPERTIES]##############################################################
     @property
@@ -888,6 +961,50 @@ class Disco2(LoggingComponentMixin):
                 currentframe(),
             )
         return app
+
+    @property
+    def __output_queue(self) -> Queue:
+        """Get OutputDispatcher queue for Disco2.
+
+        ### Returns:
+        Queue - Queue registered with OutputDispatcher.
+
+        ### Raises:
+        * RuntimeError: If output queue is not initialized.
+        """
+        queue_obj: Optional[Queue] = self._get_data(
+            key=_Keys.DISP_OUTPUT_QUEUE, default_value=None
+        )
+        if queue_obj is None:
+            raise Raise.error(
+                "Output queue not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return queue_obj
+
+    @property
+    def __output_stop_event(self) -> threading.Event:
+        """Get OutputDispatcher stop event.
+
+        ### Returns:
+        threading.Event - Stop event for output listener thread.
+
+        ### Raises:
+        * RuntimeError: If stop event is not initialized.
+        """
+        stop_event: Optional[threading.Event] = self._get_data(
+            key=_Keys.DISP_OUTPUT_STOP, default_value=None
+        )
+        if stop_event is None:
+            raise Raise.error(
+                "Output stop event not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return stop_event
 
 
 # #[EOF]#######################################################################
