@@ -899,6 +899,9 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             EDEventNames.SCAN,
             EDEventNames.SCAN_BARY_CENTRE,
         ):
+            # ScanType is present in both Scan and ScanBaryCentre, but for the latter it's always "BaryCentre"
+            scan_type = event.get(EDKeys.SCAN_TYPE, None)
+
             # BaryCentre
             if event.get(EDKeys.EVENT, None) == EDEventNames.SCAN_BARY_CENTRE:
                 body_name = event.get(EDKeys.BODY_NAME, "BaryCentre")
@@ -907,7 +910,6 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             else:
                 body_name = event.get(EDKeys.BODY_NAME, None)
                 body_type = event.get(EDKeys.BODY_TYPE, None)
-                scan_type = event.get(EDKeys.SCAN_TYPE, None)
 
             # Planets
             ascending_node = event.get(EDKeys.ASCENDING_NODE, None)
@@ -985,7 +987,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                     if scan_type and body.scan_type != scan_type:
                         if body.scan_type is None:
                             body.scan_type = scan_type
-                        elif body.scan_type and EDScanTypes.scan_type_metrics.get(
+                        elif EDScanTypes.scan_type_metrics.get(
                             scan_type, -1
                         ) > EDScanTypes.scan_type_metrics.get(body.scan_type, -1):
                             body.scan_type = scan_type
