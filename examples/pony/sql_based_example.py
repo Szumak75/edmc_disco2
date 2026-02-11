@@ -39,21 +39,25 @@ cursor = conn.cursor()
 
 # Create tables
 print("\n📋 Creating database schema...")
-cursor.execute("""
+cursor.execute(
+    """
     CREATE TABLE IF NOT EXISTS User (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         name VARCHAR(50) NOT NULL
     )
-""")
+"""
+)
 
-cursor.execute("""
+cursor.execute(
+    """
     CREATE TABLE IF NOT EXISTS Data (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         user INTEGER NOT NULL,
         data VARCHAR(200) NOT NULL,
         FOREIGN KEY (user) REFERENCES User(id)
     )
-""")
+"""
+)
 
 conn.commit()
 print("✅ Schema created")
@@ -79,27 +83,28 @@ if user_count == 0:
         "Documentation helps future developers.",
         "Version control tracks code changes.",
     ]
-    
+
     # Insert users and data
     for name in names:
         cursor.execute("INSERT INTO User (name) VALUES (?)", (name,))
         user_id = cursor.lastrowid
-        
+
         # Add 3 data entries per user
         for _ in range(3):
             sentence = random.choice(sentences)
-            cursor.execute("INSERT INTO Data (user, data) VALUES (?, ?)", 
-                          (user_id, sentence))
-    
+            cursor.execute(
+                "INSERT INTO Data (user, data) VALUES (?, ?)", (user_id, sentence)
+            )
+
     conn.commit()
     print(f"✅ Created {len(names)} users with 3 data entries each")
 else:
     print(f"✅ Database already contains {user_count} users")
 
 # Example 1: Basic queries
-print("\n" + "="*80)
+print("\n" + "=" * 80)
 print("EXAMPLE 1: Basic Queries")
-print("="*80)
+print("=" * 80)
 
 print("\n1.1. List all users:")
 cursor.execute("SELECT id, name FROM User ORDER BY id")
@@ -116,38 +121,43 @@ cursor.execute("SELECT COUNT(*) FROM User")
 print(f"  - Total users: {cursor.fetchone()[0]}")
 
 # Example 2: Relationships
-print("\n" + "="*80)
+print("\n" + "=" * 80)
 print("EXAMPLE 2: Relationships and Joins")
-print("="*80)
+print("=" * 80)
 
 print("\n2.1. User's data entries:")
-cursor.execute("""
+cursor.execute(
+    """
     SELECT u.name, d.data
     FROM User u
     JOIN Data d ON u.id = d.user
     WHERE u.name = ?
     ORDER BY d.id
-""", ("Bob",))
+""",
+    ("Bob",),
+)
 rows = cursor.fetchall()
 print(f"  - User: {rows[0][0]}")
 for row in rows:
     print(f"    • {row[1][:50]}...")
 
 print("\n2.2. Data entry with owner:")
-cursor.execute("""
+cursor.execute(
+    """
     SELECT d.id, d.data, u.name
     FROM Data d
     JOIN User u ON d.user = u.id
     LIMIT 1
-""")
+"""
+)
 row = cursor.fetchone()
 print(f"  - Data #{row[0]}: {row[1][:50]}...")
 print(f"  - Owner: {row[2]}")
 
 # Example 3: Filtering
-print("\n" + "="*80)
+print("\n" + "=" * 80)
 print("EXAMPLE 3: Filtering")
-print("="*80)
+print("=" * 80)
 
 print("\n3.1. Users with names starting with 'C':")
 cursor.execute("SELECT name FROM User WHERE name LIKE 'C%'")
@@ -155,19 +165,22 @@ for row in cursor.fetchall():
     print(f"  - {row[0]}")
 
 print("\n3.2. Data entries for specific user:")
-cursor.execute("""
+cursor.execute(
+    """
     SELECT d.data
     FROM Data d
     JOIN User u ON d.user = u.id
     WHERE u.name = ?
-""", ("Diana",))
+""",
+    ("Diana",),
+)
 for row in cursor.fetchall():
     print(f"  - {row[0][:60]}...")
 
 # Example 4: Updates
-print("\n" + "="*80)
+print("\n" + "=" * 80)
 print("EXAMPLE 4: Update Operations")
-print("="*80)
+print("=" * 80)
 
 print("\n4.1. Update user name (temporary):")
 cursor.execute("SELECT name FROM User WHERE name = ?", ("Eve",))
@@ -182,9 +195,9 @@ conn.commit()
 print(f"  - Reverted: Evelyn → {old_name}")
 
 # Example 5: Ordering and Limits
-print("\n" + "="*80)
+print("\n" + "=" * 80)
 print("EXAMPLE 5: Ordering and Pagination")
-print("="*80)
+print("=" * 80)
 
 print("\n5.1. Users ordered by name:")
 cursor.execute("SELECT name FROM User ORDER BY name")
@@ -192,7 +205,9 @@ for row in cursor.fetchall():
     print(f"  - {row[0]}")
 
 print("\n5.2. First 3 data entries:")
-cursor.execute("SELECT d.id, u.name FROM Data d JOIN User u ON d.user = u.id ORDER BY d.id LIMIT 3")
+cursor.execute(
+    "SELECT d.id, u.name FROM Data d JOIN User u ON d.user = u.id ORDER BY d.id LIMIT 3"
+)
 for row in cursor.fetchall():
     print(f"  - Data #{row[0]}: {row[1]}")
 
@@ -200,15 +215,17 @@ print("\n5.3. Pagination (page 2, 3 per page):")
 page = 2
 per_page = 3
 offset = (page - 1) * per_page
-cursor.execute(f"SELECT d.id, u.name FROM Data d JOIN User u ON d.user = u.id ORDER BY d.id LIMIT ? OFFSET ?", 
-              (per_page, offset))
+cursor.execute(
+    f"SELECT d.id, u.name FROM Data d JOIN User u ON d.user = u.id ORDER BY d.id LIMIT ? OFFSET ?",
+    (per_page, offset),
+)
 for row in cursor.fetchall():
     print(f"  - Data #{row[0]}: {row[1]}")
 
 # Example 6: Aggregates
-print("\n" + "="*80)
+print("\n" + "=" * 80)
 print("EXAMPLE 6: Aggregate Queries")
-print("="*80)
+print("=" * 80)
 
 print("\n6.1. Count records:")
 cursor.execute("SELECT COUNT(*) FROM User")
@@ -219,59 +236,67 @@ print(f"  - Users: {user_count}")
 print(f"  - Data entries: {data_count}")
 
 print("\n6.2. Data entries per user:")
-cursor.execute("""
+cursor.execute(
+    """
     SELECT u.name, COUNT(d.id) as cnt
     FROM User u
     LEFT JOIN Data d ON u.id = d.user
     GROUP BY u.name
     ORDER BY cnt DESC
-""")
+"""
+)
 for row in cursor.fetchall():
     print(f"  - {row[0]}: {row[1]} entries")
 
 print("\n6.3. Average data length per user:")
-cursor.execute("""
+cursor.execute(
+    """
     SELECT u.name, AVG(LENGTH(d.data)) as avg_len
     FROM User u
     LEFT JOIN Data d ON u.id = d.user
     GROUP BY u.name
     ORDER BY u.name
-""")
+"""
+)
 for row in cursor.fetchall():
     avg_len = row[1] if row[1] else 0
     print(f"  - {row[0]}: {avg_len:.1f} characters")
 
 # Example 7: Complex queries
-print("\n" + "="*80)
+print("\n" + "=" * 80)
 print("EXAMPLE 7: Complex Queries")
-print("="*80)
+print("=" * 80)
 
 print("\n7.1. Users with data containing 'Python':")
-cursor.execute("""
+cursor.execute(
+    """
     SELECT DISTINCT u.name
     FROM User u
     JOIN Data d ON u.id = d.user
     WHERE d.data LIKE '%Python%'
-""")
+"""
+)
 for row in cursor.fetchall():
     print(f"  - {row[0]}")
 
 print("\n7.2. Data entries with user info:")
-cursor.execute("""
+cursor.execute(
+    """
     SELECT u.name, d.data
     FROM User u
     JOIN Data d ON u.id = d.user
     WHERE LOWER(u.name) LIKE '%a%'
     ORDER BY u.name, d.id
     LIMIT 5
-""")
+"""
+)
 for row in cursor.fetchall():
     print(f"  - {row[0]}: {row[1][:50]}...")
 
 # Summary
-print("\n" + "="*80)
+print("\n" + "=" * 80)
 print("✅ ALL EXAMPLES COMPLETED SUCCESSFULLY")
-print("="*80)
+print("=" * 80)
 
 print(f"\n📁 Database location: {db_path}")
 print(f"📊 Database size: {db_path.stat().st_size} bytes")

@@ -14,7 +14,6 @@ App (lifecycle) → Disco2 (controller) → EdJournalDispatcher (worker).
 from queue import Queue
 import os
 import queue
-from sre_constants import JUMP
 import threading
 import time
 from disco2 import __author__, __author_email__, __plugin_name__, __version_string__

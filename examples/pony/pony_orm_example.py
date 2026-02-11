@@ -56,14 +56,14 @@ from disco2.pony312.orm.core import (
 
 def setup_database() -> tuple:
     """Initialize database with entity definitions.
-    
+
     IMPORTANT: In Pony ORM, after db.generate_mapping() is called,
     entity classes (User, Data) are accessed DIRECTLY by their class name,
     NOT through the database instance (NOT db.User or db.Data).
-    
+
     ### Returns:
     * tuple - (Database instance, User class, Data class)
-    
+
     ### Note:
     The returned classes should be used directly: User(...), Data(...)
     Not as: db.User(...), db.Data(...)
@@ -73,7 +73,7 @@ def setup_database() -> tuple:
     # Define User entity
     class User(db.Entity):
         """User entity with name and related data entries.
-        
+
         After db.generate_mapping(), access this class directly as 'User',
         not as 'db.User'.
         """
@@ -86,7 +86,7 @@ def setup_database() -> tuple:
     # Define Data entity
     class Data(db.Entity):
         """Data entity containing text associated with users.
-        
+
         After db.generate_mapping(), access this class directly as 'Data',
         not as 'db.Data'.
         """
@@ -99,7 +99,7 @@ def setup_database() -> tuple:
     # Bind to SQLite database
     db_path = Path(__file__).parent / "pony_example.sqlite"
     db.bind(provider="sqlite", filename=str(db_path), create_db=True)
-    
+
     # After this call, User and Data classes are ready for direct access
     db.generate_mapping(create_tables=True)
 
@@ -111,11 +111,11 @@ def setup_database() -> tuple:
 
 def generate_sample_data(User, Data) -> None:
     """Generate sample users and data entries.
-    
+
     ### Arguments:
     * User: Entity class - User entity class (accessed directly, not via db).
     * Data: Entity class - Data entity class (accessed directly, not via db).
-    
+
     ### Note:
     In Pony ORM, entities are used directly: User(name="Alice")
     NOT through database instance: db.User(name="Alice")
@@ -370,7 +370,7 @@ def example_07_raw_sql(User, Data) -> None:
     ### Arguments:
     * User: Entity class - User entity class.
     * Data: Entity class - Data entity class.
-    
+
     ### Note:
     This example shows SQL debugging. Raw SQL execution would require
     database connection object which is not passed to keep examples simple.
@@ -396,7 +396,7 @@ def example_07_raw_sql(User, Data) -> None:
                     break
         for name in set(users_with_python):
             print(f"  - {name}")
-        
+
         # Aggregate query
         print("\n7.3. Count entries per user:")
         users = User.select()[:]

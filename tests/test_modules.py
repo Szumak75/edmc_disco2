@@ -12,6 +12,7 @@ import tempfile
 import shutil
 import time
 import queue
+import os
 from pathlib import Path
 from queue import Queue
 from typing import Dict, Any, Optional
@@ -27,6 +28,7 @@ from disco2.modules import (
     StarSystemProcessor,
     StatusProcessor,
 )
+from disco2.data import Configuration
 
 
 class TestModulesBase(unittest.TestCase):
@@ -35,30 +37,30 @@ class TestModulesBase(unittest.TestCase):
     def setUp(self) -> None:
         """Set up test fixtures."""
         # Create temporary directory for tests
-        self.temp_dir = tempfile.mkdtemp()
+        self.temp_dir = "/tmp/disco2_test"
         self.plugin_dir = str(Path(self.temp_dir) / "test_plugin")
-        Path(self.plugin_dir).mkdir(exist_ok=True)
+        Path(self.plugin_dir).mkdir(parents=True, exist_ok=True)
 
-        # Create logs directory in /tmp with unique name for this test
-        self.logs_dir = Path(tempfile.mkdtemp(prefix="disco2_logs_", dir="/tmp"))
-        self.logs_dir.chmod(0o755)
-
-        # Create symlink from plugin_dir/logs to /tmp/disco2_logs_*
-        plugin_logs = Path(self.plugin_dir) / "logs"
-        if plugin_logs.exists() and plugin_logs.is_symlink():
-            plugin_logs.unlink()
-        elif plugin_logs.exists():
-            shutil.rmtree(plugin_logs)
-        plugin_logs.symlink_to(self.logs_dir)
-
-        # Small delay to ensure symlink is ready
-        time.sleep(0.01)
+        # Create data directory for database
+        Path(self.plugin_dir, "data").mkdir(parents=True, exist_ok=True)
 
         # Create App instance
         self.app = App()
+        logs_dir = Path(os.path.join(self.plugin_dir, "logs"))
+        if not logs_dir.exists():
+            logs_dir.mkdir(parents=True, exist_ok=True)
+        self.logs_dir = logs_dir
+        filename = Path(os.path.join(self.logs_dir, f"{self.app.plugin_name}.log"))
+        filename.touch(exist_ok=True)
         self.app.plugin_dir = self.plugin_dir
+        self.app.logger_engine_config.console.levels = "INFO"
+        self.app.logger_engine_config.debug = False
+        self.app.debug = False
         self.app.commit()
         self.app.start()
+
+        # Create Configuration instance
+        self.config = Configuration()
 
     def tearDown(self) -> None:
         """Clean up test fixtures."""
@@ -70,13 +72,47 @@ class TestModulesBase(unittest.TestCase):
         if hasattr(self, "temp_dir") and Path(self.temp_dir).exists():
             shutil.rmtree(self.temp_dir)
 
-        # Remove temporary logs directory from /tmp
-        if hasattr(self, "logs_dir") and self.logs_dir.exists():
-            shutil.rmtree(self.logs_dir)
-
 
 class TestStatusProcessor(TestModulesBase):
     """Tests for StatusProcessor and related classes."""
+
+    def setUp(self) -> None:
+        """Set up test fixtures."""
+        # Create temporary directory for tests
+        self.temp_dir = "/tmp/disco2_test"
+        self.plugin_dir = str(Path(self.temp_dir) / "test_plugin")
+        Path(self.plugin_dir).mkdir(parents=True, exist_ok=True)
+
+        # Create data directory for database
+        Path(self.plugin_dir, "data").mkdir(parents=True, exist_ok=True)
+
+        # Create App instance
+        self.app = App()
+        logs_dir = Path(os.path.join(self.plugin_dir, "logs"))
+        if not logs_dir.exists():
+            logs_dir.mkdir(parents=True, exist_ok=True)
+        self.logs_dir = logs_dir
+        filename = Path(os.path.join(self.logs_dir, f"{self.app.plugin_name}.log"))
+        filename.touch(exist_ok=True)
+        self.app.plugin_dir = self.plugin_dir
+        self.app.logger_engine_config.console.levels = "INFO"
+        self.app.logger_engine_config.debug = False
+        self.app.debug = False
+        self.app.commit()
+        self.app.start()
+
+        # Create Configuration instance
+        self.config = Configuration()
+
+    def tearDown(self) -> None:
+        """Clean up test fixtures."""
+        # Stop app
+        if hasattr(self, "app"):
+            self.app.stop()
+
+        # Remove temporary directory
+        if hasattr(self, "temp_dir") and Path(self.temp_dir).exists():
+            shutil.rmtree(self.temp_dir)
 
     def test_status_message_initialization(self):
         """Test StatusMessage creation and properties."""
@@ -105,7 +141,6 @@ class TestStatusProcessor(TestModulesBase):
 
         # Create a dummy class using the mixin
         class TestClient(StatusClientMixin):
-            _c_name = "TestClient"  # BData requirement mock
 
             def __init__(self):
                 pass
@@ -130,7 +165,7 @@ class TestStatusProcessor(TestModulesBase):
         """Test StatusClientMixin raises error when queue not attached."""
 
         class TestClient(StatusClientMixin):
-            _c_name = "TestClient"
+            pass
 
         client = TestClient()
         # No attach_status_queue
@@ -160,6 +195,44 @@ class TestStatusProcessor(TestModulesBase):
 
 class TestScreenshotProcessor(TestModulesBase):
     """Tests for ScreenshotProcessor and PicConverter."""
+
+    def setUp(self) -> None:
+        """Set up test fixtures."""
+        # Create temporary directory for tests
+        self.temp_dir = "/tmp/disco2_test"
+        self.plugin_dir = str(Path(self.temp_dir) / "test_plugin")
+        Path(self.plugin_dir).mkdir(parents=True, exist_ok=True)
+
+        # Create data directory for database
+        Path(self.plugin_dir, "data").mkdir(parents=True, exist_ok=True)
+
+        # Create App instance
+        self.app = App()
+        logs_dir = Path(os.path.join(self.plugin_dir, "logs"))
+        if not logs_dir.exists():
+            logs_dir.mkdir(parents=True, exist_ok=True)
+        self.logs_dir = logs_dir
+        filename = Path(os.path.join(self.logs_dir, f"{self.app.plugin_name}.log"))
+        filename.touch(exist_ok=True)
+        self.app.plugin_dir = self.plugin_dir
+        self.app.logger_engine_config.console.levels = "INFO"
+        self.app.logger_engine_config.debug = False
+        self.app.debug = False
+        self.app.commit()
+        self.app.start()
+
+        # Create Configuration instance
+        self.config = Configuration()
+
+    def tearDown(self) -> None:
+        """Clean up test fixtures."""
+        # Stop app
+        if hasattr(self, "app"):
+            self.app.stop()
+
+        # Remove temporary directory
+        if hasattr(self, "temp_dir") and Path(self.temp_dir).exists():
+            shutil.rmtree(self.temp_dir)
 
     def test_processor_initialization(self):
         """Test ScreenshotProcessor initialization."""
@@ -229,6 +302,44 @@ class TestScreenshotProcessor(TestModulesBase):
 
 class TestPicConverter(TestModulesBase):
     """Tests for PicConverter."""
+
+    def setUp(self) -> None:
+        """Set up test fixtures."""
+        # Create temporary directory for tests
+        self.temp_dir = "/tmp/disco2_test"
+        self.plugin_dir = str(Path(self.temp_dir) / "test_plugin")
+        Path(self.plugin_dir).mkdir(parents=True, exist_ok=True)
+
+        # Create data directory for database
+        Path(self.plugin_dir, "data").mkdir(parents=True, exist_ok=True)
+
+        # Create App instance
+        self.app = App()
+        logs_dir = Path(os.path.join(self.plugin_dir, "logs"))
+        if not logs_dir.exists():
+            logs_dir.mkdir(parents=True, exist_ok=True)
+        self.logs_dir = logs_dir
+        filename = Path(os.path.join(self.logs_dir, f"{self.app.plugin_name}.log"))
+        filename.touch(exist_ok=True)
+        self.app.plugin_dir = self.plugin_dir
+        self.app.logger_engine_config.console.levels = "INFO"
+        self.app.logger_engine_config.debug = False
+        self.app.debug = False
+        self.app.commit()
+        self.app.start()
+
+        # Create Configuration instance
+        self.config = Configuration()
+
+    def tearDown(self) -> None:
+        """Clean up test fixtures."""
+        # Stop app
+        if hasattr(self, "app"):
+            self.app.stop()
+
+        # Remove temporary directory
+        if hasattr(self, "temp_dir") and Path(self.temp_dir).exists():
+            shutil.rmtree(self.temp_dir)
 
     def test_initialization(self):
         """Test PicConverter initialization."""
@@ -317,6 +428,44 @@ class TestPicConverter(TestModulesBase):
 
 class TestStarSystemProcessor(TestModulesBase):
     """Tests for StarSystemProcessor."""
+
+    def setUp(self) -> None:
+        """Set up test fixtures."""
+        # Create temporary directory for tests
+        self.temp_dir = "/tmp/disco2_test"
+        self.plugin_dir = str(Path(self.temp_dir) / "test_plugin")
+        Path(self.plugin_dir).mkdir(parents=True, exist_ok=True)
+
+        # Create data directory for database
+        Path(self.plugin_dir, "data").mkdir(parents=True, exist_ok=True)
+
+        # Create App instance
+        self.app = App()
+        logs_dir = Path(os.path.join(self.plugin_dir, "logs"))
+        if not logs_dir.exists():
+            logs_dir.mkdir(parents=True, exist_ok=True)
+        self.logs_dir = logs_dir
+        filename = Path(os.path.join(self.logs_dir, f"{self.app.plugin_name}.log"))
+        filename.touch(exist_ok=True)
+        self.app.plugin_dir = self.plugin_dir
+        self.app.logger_engine_config.console.levels = "INFO"
+        self.app.logger_engine_config.debug = False
+        self.app.debug = False
+        self.app.commit()
+        self.app.start()
+
+        # Create Configuration instance
+        self.config = Configuration()
+
+    def tearDown(self) -> None:
+        """Clean up test fixtures."""
+        # Stop app
+        if hasattr(self, "app"):
+            self.app.stop()
+
+        # Remove temporary directory
+        if hasattr(self, "temp_dir") and Path(self.temp_dir).exists():
+            shutil.rmtree(self.temp_dir)
 
     def test_initialization(self):
         """Test initialization."""

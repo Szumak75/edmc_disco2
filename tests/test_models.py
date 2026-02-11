@@ -106,7 +106,7 @@ class TestDatabaseModels(unittest.TestCase):
                 pos_x=0.0,
                 pos_y=0.0,
                 pos_z=0.0,
-                create_timestamp=1234567890
+                create_timestamp=1234567890,
             )
 
             # Direct field updates (update_from_event method no longer exists)
@@ -130,7 +130,7 @@ class TestDatabaseModels(unittest.TestCase):
                 pos_x=1.0,
                 pos_y=2.0,
                 pos_z=3.0,
-                create_timestamp=1234567890
+                create_timestamp=1234567890,
             )
 
             features = self.TSystemFeatures(
@@ -152,10 +152,15 @@ class TestDatabaseModels(unittest.TestCase):
                 pos_x=1.0,
                 pos_y=2.0,
                 pos_z=3.0,
-                create_timestamp=1234567890
+                create_timestamp=1234567890,
             )
 
-            body = self.TBody(system=system, body_name="Test Planet A", body_id=1, create_timestamp=1234567890)
+            body = self.TBody(
+                system=system,
+                body_name="Test Planet A",
+                body_id=1,
+                create_timestamp=1234567890,
+            )
 
             self.assertEqual(body.body_name, "Test Planet A")
             self.assertEqual(body.body_id, 1)
@@ -170,11 +175,21 @@ class TestDatabaseModels(unittest.TestCase):
                 pos_x=1.0,
                 pos_y=2.0,
                 pos_z=3.0,
-                create_timestamp=1234567890
+                create_timestamp=1234567890,
             )
 
-            body1 = self.TBody(system=system, body_name="Body 1", body_id=1, create_timestamp=1234567890)
-            body2 = self.TBody(system=system, body_name="Body 2", body_id=2, create_timestamp=1234567890)
+            body1 = self.TBody(
+                system=system,
+                body_name="Body 1",
+                body_id=1,
+                create_timestamp=1234567890,
+            )
+            body2 = self.TBody(
+                system=system,
+                body_name="Body 2",
+                body_id=2,
+                create_timestamp=1234567890,
+            )
 
             found = system.get_body(2)
             self.assertIsNotNone(found)
@@ -192,10 +207,15 @@ class TestDatabaseModels(unittest.TestCase):
                 pos_x=1.0,
                 pos_y=2.0,
                 pos_z=3.0,
-                create_timestamp=1234567890
+                create_timestamp=1234567890,
             )
 
-            body = self.TBody(system=system, body_name="Test Planet", body_id=1, create_timestamp=1234567890)
+            body = self.TBody(
+                system=system,
+                body_name="Test Planet",
+                body_id=1,
+                create_timestamp=1234567890,
+            )
 
             features = self.TBodyFeatures(
                 body=body,
@@ -219,10 +239,15 @@ class TestDatabaseModels(unittest.TestCase):
                 pos_x=1.0,
                 pos_y=2.0,
                 pos_z=3.0,
-                create_timestamp=1234567890
+                create_timestamp=1234567890,
             )
 
-            body = self.TBody(system=system, body_name="Bio World", body_id=1, create_timestamp=1234567890)
+            body = self.TBody(
+                system=system,
+                body_name="Bio World",
+                body_id=1,
+                create_timestamp=1234567890,
+            )
             body_signals = self.TBodySignals(body=body)
 
             signal = self.TSignal(
@@ -245,10 +270,15 @@ class TestDatabaseModels(unittest.TestCase):
                 pos_x=1.0,
                 pos_y=2.0,
                 pos_z=3.0,
-                create_timestamp=1234567890
+                create_timestamp=1234567890,
             )
 
-            body = self.TBody(system=system, body_name="Bio Planet", body_id=1, create_timestamp=1234567890)
+            body = self.TBody(
+                system=system,
+                body_name="Bio Planet",
+                body_id=1,
+                create_timestamp=1234567890,
+            )
             body_genuses = self.TBodyGenuses(body=body)
 
             genus = self.TGenus(
@@ -279,10 +309,15 @@ class TestDatabaseModels(unittest.TestCase):
                 pos_x=1.0,
                 pos_y=2.0,
                 pos_z=3.0,
-                create_timestamp=1234567890
+                create_timestamp=1234567890,
             )
 
-            body = self.TBody(system=system, body_name="Interesting Planet", body_id=1, create_timestamp=1234567890)
+            body = self.TBody(
+                system=system,
+                body_name="Interesting Planet",
+                body_id=1,
+                create_timestamp=1234567890,
+            )
 
             # TBodyCodex is now directly related to TBody
             codex = self.TBodyCodex(
@@ -312,7 +347,7 @@ class TestDatabaseModels(unittest.TestCase):
                 pos_x=100.0,
                 pos_y=200.0,
                 pos_z=300.0,
-                create_timestamp=1234567890
+                create_timestamp=1234567890,
             )
 
             star_pos = system.star_pos
@@ -328,19 +363,31 @@ class TestDatabaseModels(unittest.TestCase):
                 pos_y=2.0,
                 pos_z=3.0,
                 body_count=5,
-                create_timestamp=1234567890
+                create_timestamp=1234567890,
             )
 
             # Body with star type
-            body1 = self.TBody(system=system, body_name="Star", body_id=1, create_timestamp=1234567890)
+            body1 = self.TBody(
+                system=system, body_name="Star", body_id=1, create_timestamp=1234567890
+            )
             features1 = self.TBodyFeatures(body=body1, star_type="G")
 
             # Body with planet type
-            body2 = self.TBody(system=system, body_name="Planet", body_id=2, create_timestamp=1234567890)
+            body2 = self.TBody(
+                system=system,
+                body_name="Planet",
+                body_id=2,
+                create_timestamp=1234567890,
+            )
             features2 = self.TBodyFeatures(body=body2, body_type="Planet")
 
             # Body without features
-            body3 = self.TBody(system=system, body_name="Unknown", body_id=3, create_timestamp=1234567890)
+            body3 = self.TBody(
+                system=system,
+                body_name="Unknown",
+                body_id=3,
+                create_timestamp=1234567890,
+            )
 
             self.assertEqual(system.scanned_body_count, 2)
             self.assertEqual(system.progress, "2/5")

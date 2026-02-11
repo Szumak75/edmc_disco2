@@ -1079,6 +1079,14 @@ class EDScanTypes(object, metaclass=ReadOnlyClass):
     DETAILED: str = "Detailed"
     NAV_BEACON_DETAIL: str = "NavBeaconDetail"
 
+    scan_type_metrics: Dict[str, int] = {
+        EDEventNames.SCAN_BARY_CENTRE: 0,
+        AUTO_SCAN: 1,
+        BASIC: 2,
+        NAV_BEACON_DETAIL: 3,
+        DETAILED: 4,
+    }
+
 
 class EDScanOrganicTypes(object, metaclass=ReadOnlyClass):
     """ED standard scan organic types definitions."""

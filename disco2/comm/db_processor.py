@@ -35,7 +35,13 @@ from disco2.pony312.orm.core import Database, db_session, commit
 if TYPE_CHECKING:
     from disco2.core import App
 
-from disco2.keys import EDKeys, EDEventNames, EDScanOrganicTypes, EDMCEventFilter
+from disco2.keys import (
+    EDKeys,
+    EDEventNames,
+    EDScanOrganicTypes,
+    EDMCEventFilter,
+    EDScanTypes,
+)
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.basetool import BData, ThBaseObject
@@ -897,9 +903,11 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             if event.get(EDKeys.EVENT, None) == EDEventNames.SCAN_BARY_CENTRE:
                 body_name = event.get(EDKeys.BODY_NAME, "BaryCentre")
                 body_type = "BaryCentre"
+                scan_type = "BaryCentre"
             else:
                 body_name = event.get(EDKeys.BODY_NAME, None)
                 body_type = event.get(EDKeys.BODY_TYPE, None)
+                scan_type = event.get(EDKeys.SCAN_TYPE, None)
 
             # Planets
             ascending_node = event.get(EDKeys.ASCENDING_NODE, None)
@@ -924,7 +932,6 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             reserve_level = event.get(EDKeys.RESERVE_LEVEL, None)
             rings = event.get(EDKeys.RINGS, [])
             rotation_period = event.get(EDKeys.ROTATION_PERIOD, None)
-            scan_type = event.get(EDKeys.SCAN_TYPE, None)
             semi_major_axis = event.get(EDKeys.SEMI_MAJOR_AXIS, None)
             surface_gravity = event.get(EDKeys.SURFACE_GRAVITY, None)
             surface_pressure = event.get(EDKeys.SURFACE_PRESSURE, None)
@@ -974,8 +981,14 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                     # TBody related properties
                     if body_name and body.body_name != body_name:
                         body.body_name = body_name
+
                     if scan_type and body.scan_type != scan_type:
-                        body.scan_type = scan_type
+                        if body.scan_type is None:
+                            body.scan_type = scan_type
+                        elif body.scan_type and EDScanTypes.scan_type_metrics.get(
+                            scan_type, -1
+                        ) > EDScanTypes.scan_type_metrics.get(body.scan_type, -1):
+                            body.scan_type = scan_type
 
                     # Parents
                     if parents:
