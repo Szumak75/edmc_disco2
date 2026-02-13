@@ -191,10 +191,14 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
 
             if event_type == EDEventNames.FSD_TARGET:
                 lss_obj = JumpToStarSystem()
+                lss_obj.update_from_event(raw_data)
+            elif event_type == EDEventNames.NAV_ROUTE_CLEAR:
+                # Clear current star system on route clear
+                lss_obj = JumpToStarSystem()
             else:
                 lss_obj = CurrentStarSystem()
+                lss_obj.update_from_event(raw_data)
 
-            lss_obj.update_from_event(raw_data)
             loc_msg = LocationMessage(star_system=lss_obj)
 
             # Send to Output Dispatcher for GUI

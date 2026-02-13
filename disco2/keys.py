@@ -1104,6 +1104,7 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.LOCATION: True,
         EDEventNames.FSD_TARGET: True,
         EDEventNames.FSD_JUMP: True,
+        EDEventNames.NAV_ROUTE_CLEAR: True,
     }
 
     # ScreenShot Event Filter

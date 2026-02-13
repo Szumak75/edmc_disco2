@@ -819,7 +819,7 @@ class Disco2(LoggingComponentMixin):
             )
             if ss_label:
                 name = location.star_system if location.star_system else ""
-                ss_label.config(text=f"{prefix}{name}")
+                ss_label.config(text=f"{prefix} {name}")
 
         elif isinstance(location, JumpToStarSystem):
             self.__jump_to_star_system = location
@@ -828,7 +828,7 @@ class Disco2(LoggingComponentMixin):
             )
             if jt_label:
                 name = location.star_system if location.star_system else ""
-                jt_label.config(text=f"{prefix}{name}")
+                jt_label.config(text=f"{prefix} {name}")
 
     # #[PROTECTED PROPERTIES]##############################################################
     @property

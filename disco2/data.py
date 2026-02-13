@@ -29,9 +29,11 @@ class _Keys(object, metaclass=ReadOnlyClass):
     STAR_POSITION: str = "__star_position__"
     STAR_SYSTEM: str = "__star_system__"
     SYSTEM_ADDRESS: str = "__system_address__"
+    BODY_COUNT: str = "__body_count__"
 
     BODY_ID: str = "__body_id__"
     BODY_NAME: str = "__body_name__"
+    SCANNED_BODY_COUNT: str = "__scanned_body_count__"
 
     CONF_EXAMPLE_SETTINGS: str = "__conf_example_settings__"
 
@@ -178,10 +180,16 @@ class StarSystem(BData):
             value=None,
             set_default_type=Optional[tuple[float, float, float]],
         )
+        # Body Count
+        self._set_data(key=_Keys.BODY_COUNT, value=None, set_default_type=Optional[int])
         # Body ID
         self._set_data(key=_Keys.BODY_ID, value=None, set_default_type=Optional[int])
         # Body Name
         self._set_data(key=_Keys.BODY_NAME, value=None, set_default_type=Optional[str])
+        # Scanned Body Count
+        self._set_data(
+            key=_Keys.SCANNED_BODY_COUNT, value=None, set_default_type=Optional[int]
+        )
 
     # #[PUBLIC METHODS]####################################################################
     def clear(self) -> None:
@@ -192,6 +200,8 @@ class StarSystem(BData):
         self._clear_data(key=_Keys.STAR_POSITION)
         self._clear_data(key=_Keys.BODY_ID)
         self._clear_data(key=_Keys.BODY_NAME)
+        self._clear_data(key=_Keys.BODY_COUNT)
+        self._clear_data(key=_Keys.SCANNED_BODY_COUNT)
 
     def update_from_event(self, event: Dict) -> None:
         """Update StarSystem data from journal event data.
@@ -213,6 +223,10 @@ class StarSystem(BData):
         star_system = event.get(EDKeys.STAR_SYSTEM, None)
         if star_system is not None:
             self.star_system = star_system
+        else:
+            star_system = event.get(EDKeys.NAME, None)
+            if star_system is not None:
+                self.star_system = star_system
 
         system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
         if system_address is not None:
@@ -307,6 +321,26 @@ class StarSystem(BData):
     def star_class(self, value: Optional[str]) -> None:
         """Set the star class."""
         self._set_data(key=_Keys.STAR_CLASS, value=value)
+
+    @property
+    def body_count(self) -> Optional[int]:
+        """Get the body count."""
+        return self._get_data(key=_Keys.BODY_COUNT)
+
+    @body_count.setter
+    def body_count(self, value: Optional[int]) -> None:
+        """Set the body count."""
+        self._set_data(key=_Keys.BODY_COUNT, value=value)
+
+    @property
+    def scanned_body_count(self) -> Optional[int]:
+        """Get the scanned body count."""
+        return self._get_data(key=_Keys.SCANNED_BODY_COUNT)
+
+    @scanned_body_count.setter
+    def scanned_body_count(self, value: Optional[int]) -> None:
+        """Set the scanned body count."""
+        self._set_data(key=_Keys.SCANNED_BODY_COUNT, value=value)
 
     @property
     def is_fuel_scoopable(self) -> Optional[bool]:
