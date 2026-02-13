@@ -732,6 +732,7 @@ def define_entities_star_system(db) -> Tuple:
             )
 
     class TSystemCodex(db.Entity):
+        """System-level Codex discovery entity."""
 
         _table_: str = "system_codex"
 
@@ -760,6 +761,7 @@ def define_entities_star_system(db) -> Tuple:
         system = Required(TSystem)
 
     class TBodyCodex(db.Entity):
+        """Body-level Codex discovery entity."""
 
         _table_: str = "body_codex"
 

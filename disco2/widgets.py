@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
 widgets.py
-Author : Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
-Created: 24.11.2025, 20:58:07
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: 2025-11-24
 
 Purpose: Custom Tkinter widgets for Disco2 plugin UI.
 

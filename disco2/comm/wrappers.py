@@ -30,6 +30,11 @@ class ScreenshotProcessorAdapter(OrigScreenshotProcessor, MessageConsumerMixin):
     """
 
     def __init__(self, app: App) -> None:
+        """Initialize the adapter with app reference.
+
+        ### Arguments:
+        * app: App - Application instance reference.
+        """
         # Initialize mixin (creates self._input_queue)
         self._init_consumer()
 
@@ -111,6 +116,11 @@ class StarSystemProcessorAdapter(OrigStarSystemProcessor, MessageConsumerMixin):
     """Adapter for StarSystemProcessor."""
 
     def __init__(self, app: App) -> None:
+        """Initialize the adapter with app reference.
+
+        ### Arguments:
+        * app: App - Application instance reference.
+        """
         self._init_consumer()
         super().__init__(app, self.input_queue)
 

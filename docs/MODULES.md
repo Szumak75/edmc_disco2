@@ -9,16 +9,35 @@
 
 The `disco2.modules` package contains specialized processor classes that handle specific types of Elite Dangerous journal events. Each processor runs in its own background thread and communicates via queues for non-blocking event handling.
 
+### Module Contents
+
+**screenshot.py:**
+- `ScreenshotProcessor` - Background processor for Screenshot journal events
+- `PicConverter` - Runtime screenshot conversion service
+- `PicConverterFrame` - GUI frame for screenshot conversion status
+
+**starsystem.py:**
+- `StarSystemProcessor` - Background processor for star system events
+- `StarSystemGui` - GUI manager for star system display
+- `StarSystemFrame` - GUI frame for star system information
+
+**status.py:**
+- `StatusProcessor` - Background processor for status message distribution
+
 ### Architecture
 
 ```
-EdJournalDispatcher (engines.py)
+Dispatcher (comm/dispatcher.py)
         │
-        ├─► screenshot_dispatch_queue ──► ScreenshotProcessor
-        │                                         │
-        │                                         └─► Processes Screenshot events
+        ├─► screenshot_queue ──► ScreenshotProcessor ──► PicConverter
+        │                                                      │
+        │                                                      └─► PicConverterFrame (GUI)
         │
-        └─► [Future: other specialized queues]
+        ├─► starsystem_queue ──► StarSystemProcessor ──► StarSystemGui
+        │                                                      │
+        │                                                      └─► StarSystemFrame (GUI)
+        │
+        └─► status_queue ──► StatusProcessor ──► [GUI widgets]
 ```
 
 **Key Design Principles:**
@@ -27,6 +46,7 @@ EdJournalDispatcher (engines.py)
 2. **Queue-Based Communication** - Non-blocking event distribution
 3. **Thread Isolation** - Each processor runs in separate thread
 4. **Lazy Initialization** - Processors created only when needed
+5. **GUI Separation** - Processing logic separate from display
 
 ---
 
@@ -230,6 +250,198 @@ processor.stop()
 
 ---
 
+## PicConverter
+
+**Source:** `disco2/modules/screenshot.py`
+
+### Purpose
+
+Runtime service for converting and organizing Elite Dangerous screenshots. Monitors a source directory for new BMP files and processes them according to configuration (conversion format, move/copy operations).
+
+### Class Structure
+
+```python
+class PicConverter(LoggingComponentMixin, StatusClientMixin):
+    """Runtime processor for converting screenshots."""
+```
+
+**Inheritance:**
+- `LoggingComponentMixin` - Provides logger attachment and access
+- `StatusClientMixin` - Provides status message queue for UI updates
+
+### Properties
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `convert` | `bool` | Enable/disable screenshot conversion |
+| `dst_dir` | `str` | Destination directory for processed screenshots |
+| `move` | `bool` | Move files instead of copy |
+| `src_dir` | `str` | Source directory (Elite's screenshot folder) |
+| `type` | `str` | Target conversion format ("jpg", "png", "tiff") |
+
+### Methods
+
+- `start()` - Start background conversion thread
+- `stop()` - Stop background thread and cleanup
+- `process_screenshot(data: Dict)` - Queue screenshot for processing
+
+---
+
+## PicConverterFrame
+
+**Source:** `disco2/modules/screenshot.py`
+
+### Purpose
+
+GUI frame displaying PicConverter status and conversion history. Shows real-time updates as screenshots are processed.
+
+### Class Structure
+
+```python
+class PicConverterFrame(ttk.Frame, TkBase, BData):
+    """GUI frame for PicConverter runtime display."""
+```
+
+**Usage:**
+```python
+from disco2.modules.screenshot import PicConverterFrame
+
+frame = PicConverterFrame(parent_widget, pic_converter_instance)
+frame.pack(fill='both', expand=True)
+```
+
+---
+
+## StarSystemProcessor
+
+**Source:** `disco2/modules/starsystem.py`
+
+### Purpose
+
+Background processor for star system related journal events (FSD jumps, location updates, system information).
+
+### Class Structure
+
+```python
+class StarSystemProcessor(ThBaseObject, LoggingComponentMixin):
+    """Processor for handling star system events."""
+```
+
+**Inheritance:**
+- `ThBaseObject` - Provides thread control and stopped flag
+- `LoggingComponentMixin` - Provides logger attachment and access
+
+### Properties
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `dialog_queue` | `Queue` | Queue for GUI updates |
+
+### Methods
+
+- `start()` - Start background thread
+- `stop()` - Stop processor and cleanup
+
+---
+
+## StarSystemGui
+
+**Source:** `disco2/modules/starsystem.py`
+
+### Purpose
+
+GUI manager for star system information display. Coordinates between StarSystemProcessor and StarSystemFrame for real-time system information updates.
+
+### Class Structure
+
+```python
+class StarSystemGui(LoggingComponentMixin):
+    """GUI manager for star system display."""
+```
+
+### Methods
+
+- `create_frame(parent: tk.Widget) -> StarSystemFrame` - Create GUI frame
+
+---
+
+## StarSystemFrame
+
+**Source:** `disco2/modules/starsystem.py`
+
+### Purpose
+
+GUI frame displaying current star system information (name, coordinates, body count, etc).
+
+### Class Structure
+
+```python
+class StarSystemFrame(ttk.Frame, TkBase, BData):
+    """GUI frame for star system data display."""
+```
+
+**Usage:**
+```python
+from disco2.modules.starsystem import StarSystemGui
+
+gui = StarSystemGui(app)
+frame = gui.create_frame(parent_widget)
+frame.pack(fill='both', expand=True)
+```
+
+---
+
+## StatusProcessor
+
+**Source:** `disco2/modules/status.py`
+
+### Purpose
+
+Background processor for distributing status messages to GUI widgets. Enables decoupled communication between backend components and UI status displays.
+
+### Class Structure
+
+```python
+class StatusProcessor(ThBaseObject, LoggingComponentMixin):
+    """Background thread that processes status messages."""
+```
+
+**Inheritance:**
+- `ThBaseObject` - Provides thread control and stopped flag
+- `LoggingComponentMixin` - Provides logger attachment and access
+
+### Properties
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `client_queue` | `Queue` | Input queue for status messages |
+| `dialog_queue` | `Queue` | Output queue for GUI updates |
+
+### Methods
+
+- `start()` - Start background thread
+- `stop()` - Stop processor and cleanup
+
+### Usage
+
+```python
+from disco2.modules.status import StatusProcessor
+from disco2.comm.messages import StatusMessage
+
+# Create processor
+processor = StatusProcessor(app)
+processor.start()
+
+# Send status message
+status_msg = StatusMessage("Processing complete", timeout=5)
+processor.client_queue.put(status_msg)
+
+# Later: Stop
+processor.stop()
+```
+
+---
+
 ## Usage Examples
 
 ### Basic Setup
@@ -250,7 +462,7 @@ screenshot_queue = Queue()
 processor = ScreenshotProcessor(app, screenshot_queue)
 processor.start()
 
-# Queue events (normally done by EdJournalDispatcher)
+# Queue events (normally done by Dispatcher)
 screenshot_event = {
     "timestamp": "2026-02-07T10:00:00Z",
     "event": "Screenshot",
@@ -341,39 +553,77 @@ except queue.Empty:
 
 ---
 
-## Future Processors
+## Extending the Modules Package
 
-The modular architecture supports adding new processors for other event types:
-
-### Potential Additions
-
-```python
-# disco2/modules/exploration.py
-class ExplorationProcessor(ThBaseObject, LoggingComponentMixin):
-    """Processes FSSDiscoveryScan, Scan, and mapping events."""
-    
-# disco2/modules/combat.py
-class CombatProcessor(ThBaseObject, LoggingComponentMixin):
-    """Processes combat-related events."""
-
-# disco2/modules/trading.py
-class TradingProcessor(ThBaseObject, LoggingComponentMixin):
-    """Processes market and commodity events."""
-```
+The modular architecture supports adding new processors for other event types.
 
 ### Adding a New Processor
 
-1. **Create processor class** in `disco2/modules/your_processor.py`
-2. **Inherit from** `ThBaseObject` and `LoggingComponentMixin`
-3. **Implement** `start()`, `stop()`, `_run()`, `_process_entry()`
-4. **Add to** `disco2/modules/__init__.py`:
+1. **Create processor class** in `disco2/modules/your_processor.py`:
+   ```python
+   from disco2.jsktoolbox.basetool import ThBaseObject
+   from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
+   
+   class YourProcessor(ThBaseObject, LoggingComponentMixin):
+       """Processes your specific event type."""
+       
+       def __init__(self, app: App, queue: Queue) -> None:
+           """Initialize processor."""
+           # Your initialization
+       
+       def start(self) -> None:
+           """Start background thread."""
+           # Your start logic
+       
+       def stop(self) -> None:
+           """Stop processor."""
+           # Your stop logic
+       
+       def _run(self) -> None:
+           """Main processing loop."""
+           while not self.stopped:
+               try:
+                   cmdr, journal = self._event_queue.get(timeout=0.2)
+                   self._process_entry(cmdr, journal)
+               except queue.Empty:
+                   continue
+       
+       def _process_entry(self, cmdr: str, journal: Dict[str, Any]) -> None:
+           """Process individual event."""
+           # Your processing logic
+   ```
+
+2. **Add to** `disco2/modules/__init__.py`:
    ```python
    from disco2.modules.your_processor import YourProcessor
-   __all__ = ["ScreenshotProcessor", "YourProcessor"]
+   __all__ = ["ScreenshotProcessor", "StarSystemProcessor", "StatusProcessor", "YourProcessor"]
    ```
-5. **Create queue** in `EdJournalDispatcher.__init__()`
-6. **Route events** in `EdJournalDispatcher._process_entry()`
-7. **Manage lifecycle** in `Disco2` class
+
+3. **Create queue** in Dispatcher:
+   ```python
+   # In Dispatcher.__init__()
+   your_queue = Queue()
+   self._set_data(key=_Keys.YOUR_QUEUE, value=your_queue)
+   ```
+
+4. **Route events** in Dispatcher:
+   ```python
+   # In Dispatcher input handler
+   if event_name == "YourEvent":
+       self.your_queue.put((cmdr, journal))
+   ```
+
+5. **Manage lifecycle** in `Disco2` class:
+   ```python
+   # In Disco2.__init__()
+   self._your_processor = YourProcessor(app, dispatcher.your_queue)
+   
+   # In Disco2.start()
+   self._your_processor.start()
+   
+   # In Disco2.stop()
+   self._your_processor.stop()
+   ```
 
 ---
 
@@ -429,11 +679,15 @@ class Disco2:
         """Stop all processors."""
         if self._screenshot_processor:
             self._screenshot_processor.stop()
+        if self._starsystem_processor:
+            self._starsystem_processor.stop()
+        if self._status_processor:
+            self._status_processor.stop()
         if self._dispatcher:
             self._dispatcher.stop()
 ```
 
 ---
 
-**Last Updated:** 2026-02-07  
+**Last Updated:** 2026-02-13  
 **Author:** Jacek 'Szumak' Kotlarski

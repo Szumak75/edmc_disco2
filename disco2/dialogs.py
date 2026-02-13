@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
 dialogs.py
-Author : Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
-Created: 6.02.2026, 22:03:15
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: 2026-02-06
 
 Purpose: Dialog management system for Disco2 plugin UI.
 

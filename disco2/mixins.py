@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """
 mixins.py
-Author : Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
-Created: 9.02.2026, 10:13:47
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: 2026-02-09
 
-Purpose: 
+Purpose: Mixin classes for status message communication.
 """
 
 

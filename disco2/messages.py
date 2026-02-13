@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
 messages.py
-Author : Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
-Created: 8.02.2026, 23:17:25
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: 2026-02-08
 
 Purpose: Standardized message classes for inter-component communication.
 """

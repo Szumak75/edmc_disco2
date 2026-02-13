@@ -14,6 +14,7 @@ from queue import Queue
 
 import tkinter as tk
 import queue
+import time
 import uuid
 
 from disco2.jsktoolbox.raisetool import Raise
@@ -108,9 +109,6 @@ class TkQueryableMixin(QueryableMixin):
                 queue_var, callback, start_time, timeout, widget
             ),
         )
-
-
-import time
 
 
 class TkConsumerMixin(MessageConsumerMixin):

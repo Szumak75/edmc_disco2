@@ -141,92 +141,6 @@ class App(BData):
             set_default_type=LoggerEngineConfig,
         )
 
-    # #[PUBLIC METHODS]####################################################################
-    def commit(self) -> None:
-        """Commit App initialization.
-
-        Performs late initialization after configuration is complete:
-        - Creates logs directory if it doesn't exist
-        - Initializes LoggingServer with current configuration
-        - Prepares logging infrastructure for service startup
-
-        Must be called after setting plugin_dir and configuring
-        logger_engine_config, but before start().
-
-        ### Raises:
-        * IOError: Cannot create logs directory.
-        """
-        self.__logging_srv_initialization()
-
-    def start(self) -> None:
-        """Start application services.
-
-        Starts the background LoggingServer thread, enabling logging
-        operations for all components. Must be called after commit().
-
-        Includes a 0.2 second delay to ensure the logging server
-        has fully initialized before returning.
-        """
-
-        # Start logging server
-        server: LoggingServer = self.logging_server
-        server.start()
-        time.sleep(0.2)  # Allow logging server to start
-
-    def stop(self) -> None:
-        """Stop application services.
-
-        Cleanly shuts down the LoggingServer, ensuring all pending
-        log messages are processed and written before the plugin exits.
-
-        Should be called from plugin_stop() in the EDMC plugin.
-        After calling stop(), the logging server reference is set to None.
-        """
-
-        # Stop logging server
-        server: LoggingServer = self.logging_server
-        server.stop()
-        self._set_data(
-            key=_Keys.LOG_SRV,
-            value=None,
-            set_default_type=Optional[LoggingServer],
-        )
-
-    # #[PRIVATE METHODS]###################################################################
-    def __logging_srv_initialization(self) -> None:
-        """Initialize logging server.
-
-        Internal method called by commit() to set up the logging infrastructure.
-        Creates the logs directory and instantiates LoggingServer with
-        configured settings.
-
-        ### Raises:
-        * IOError: Cannot create logs directory.
-        """
-        # logs path
-        path_checker = PathChecker(self.plugin_dir + "/logs/")
-        if not path_checker.exists:
-            if not path_checker.create():
-                raise Raise.error(
-                    f"Cannot create logs directory: '{path_checker.path}'",
-                    IOError,
-                    self._c_name,
-                    currentframe(),
-                )
-
-        log_srv = LoggingServer(
-            self.plugin_name,
-            Path(f"{path_checker.path}/{self.plugin_name}.log"),
-            self.logger_engine_config,
-            self.debug,
-        )
-
-        # Don't change the type - it's already set as Optional[LoggingServer]
-        self._set_data(
-            key=_Keys.LOG_SRV,
-            value=log_srv,
-        )
-
     # #[PUBLIC PROPERTIES]#################################################################
     @property
     def debug(self) -> bool:
@@ -431,6 +345,92 @@ class App(BData):
             key=_Keys.STATUS_DIALOG_QUEUE,
             value=value,
             set_default_type=Queue,
+        )
+
+    # #[PUBLIC METHODS]####################################################################
+    def commit(self) -> None:
+        """Commit App initialization.
+
+        Performs late initialization after configuration is complete:
+        - Creates logs directory if it doesn't exist
+        - Initializes LoggingServer with current configuration
+        - Prepares logging infrastructure for service startup
+
+        Must be called after setting plugin_dir and configuring
+        logger_engine_config, but before start().
+
+        ### Raises:
+        * IOError: Cannot create logs directory.
+        """
+        self.__logging_srv_initialization()
+
+    def start(self) -> None:
+        """Start application services.
+
+        Starts the background LoggingServer thread, enabling logging
+        operations for all components. Must be called after commit().
+
+        Includes a 0.2 second delay to ensure the logging server
+        has fully initialized before returning.
+        """
+
+        # Start logging server
+        server: LoggingServer = self.logging_server
+        server.start()
+        time.sleep(0.2)  # Allow logging server to start
+
+    def stop(self) -> None:
+        """Stop application services.
+
+        Cleanly shuts down the LoggingServer, ensuring all pending
+        log messages are processed and written before the plugin exits.
+
+        Should be called from plugin_stop() in the EDMC plugin.
+        After calling stop(), the logging server reference is set to None.
+        """
+
+        # Stop logging server
+        server: LoggingServer = self.logging_server
+        server.stop()
+        self._set_data(
+            key=_Keys.LOG_SRV,
+            value=None,
+            set_default_type=Optional[LoggingServer],
+        )
+
+    # #[PRIVATE METHODS]###################################################################
+    def __logging_srv_initialization(self) -> None:
+        """Initialize logging server.
+
+        Internal method called by commit() to set up the logging infrastructure.
+        Creates the logs directory and instantiates LoggingServer with
+        configured settings.
+
+        ### Raises:
+        * IOError: Cannot create logs directory.
+        """
+        # logs path
+        path_checker = PathChecker(self.plugin_dir + "/logs/")
+        if not path_checker.exists:
+            if not path_checker.create():
+                raise Raise.error(
+                    f"Cannot create logs directory: '{path_checker.path}'",
+                    IOError,
+                    self._c_name,
+                    currentframe(),
+                )
+
+        log_srv = LoggingServer(
+            self.plugin_name,
+            Path(f"{path_checker.path}/{self.plugin_name}.log"),
+            self.logger_engine_config,
+            self.debug,
+        )
+
+        # Don't change the type - it's already set as Optional[LoggingServer]
+        self._set_data(
+            key=_Keys.LOG_SRV,
+            value=log_srv,
         )
 
 
@@ -727,109 +727,6 @@ class Disco2(LoggingComponentMixin):
 
         self.logger.message_info = "Disco2 plugin stopped"
 
-    # #[PRIVATE METHODS]###################################################################
-    def __edmc_plugin_app_action(self) -> None:
-        """Get EDMC plugin app action.
-
-        ### Returns:
-        None - Placeholder for EDMC plugin app method.
-        """
-        self.logger.message_info = "EDMC plugin app action invoked"
-        self._main_dialog.show()
-
-    def __output_listener(self) -> None:
-        """Worker thread for OutputDispatcher messages."""
-        from disco2.comm.messages import DiscoMessage, GuiUpdateMessage, ScanMessage
-
-        stop_event: threading.Event = self.__output_stop_event
-        queue_obj: Queue = self.__output_queue
-
-        self.logger.message_info = "Output listener started"
-        while not stop_event.is_set():
-            try:
-                msg: DiscoMessage = queue_obj.get(timeout=0.2)
-            except queue.Empty:
-                continue
-
-            if isinstance(msg, LocationMessage):
-                self.logger.message_debug = (
-                    f"Output LocationMessage received for system: {msg.star_system}"
-                )
-                self.__update_location(msg.star_system)
-            else:
-                self.logger.message_debug = (
-                    f"Output message received: {type(msg).__name__}"
-                )
-
-        self.logger.message_info = "Output listener stopped"
-
-    def __start_output_listener(self) -> None:
-        """Initialize and start the output listener thread."""
-        stop_event = threading.Event()
-        self._set_data(
-            key=_Keys.DISP_OUTPUT_STOP,
-            value=stop_event,
-            set_default_type=threading.Event,
-        )
-        thread = threading.Thread(
-            target=self.__output_listener, name="OutputListener", daemon=True
-        )
-        self._set_data(
-            key=_Keys.DISP_OUTPUT_THREAD,
-            value=thread,
-            set_default_type=threading.Thread,
-        )
-        thread.start()
-
-    def __stop_output_listener(self) -> None:
-        """Stop the output listener thread."""
-        stop_event: Optional[threading.Event] = self._get_data(
-            key=_Keys.DISP_OUTPUT_STOP, default_value=None
-        )
-        if stop_event:
-            stop_event.set()
-
-        thread: Optional[threading.Thread] = self._get_data(
-            key=_Keys.DISP_OUTPUT_THREAD, default_value=None
-        )
-        if thread and thread.is_alive():
-            thread.join(timeout=1.0)
-
-    def __update_location(self, location: StarSystem) -> None:
-        """Update location labels in the GUI.
-
-        ### Arguments:
-        * location: StarSystem - The current star system data structure.
-        """
-        if location is None:
-            return
-
-        # get prefix
-        prefix = ""
-        # scoopable star systems are more interesting, so we add a fuel pump emoji as a prefix to make them stand out in the UI
-        if location.is_fuel_scoopable:
-            prefix = f"⛽{prefix}"
-        else:
-            prefix = ""
-
-        if isinstance(location, CurrentStarSystem):
-            self.__current_star_system = location
-            ss_label: Optional[tk.Label] = self._get_data(
-                key=_Keys.SS_LABEL, default_value=None
-            )
-            if ss_label:
-                name = location.star_system if location.star_system else ""
-                ss_label.config(text=f"{prefix} {name}")
-
-        elif isinstance(location, JumpToStarSystem):
-            self.__jump_to_star_system = location
-            jt_label: Optional[tk.Label] = self._get_data(
-                key=_Keys.JT_LABEL, default_value=None
-            )
-            if jt_label:
-                name = location.star_system if location.star_system else ""
-                jt_label.config(text=f"{prefix} {name}")
-
     # #[PROTECTED PROPERTIES]##############################################################
     @property
     def _db_processor(self) -> "DbProcessor":
@@ -1067,28 +964,6 @@ class Disco2(LoggingComponentMixin):
         self._set_data(key=_Keys.CURRENT_STAR_SYSTEM, value=value)
 
     @property
-    def __jump_to_label(self) -> tk.Label:
-        """Get the jump to label widget.
-
-        ### Returns:
-        tk.Label - The label widget for displaying the jump to star system.
-
-        ### Raises:
-        * RuntimeError: If jump to label is not initialized.
-        """
-        label: Optional[tk.Label] = self._get_data(
-            key=_Keys.JT_LABEL, default_value=None
-        )
-        if label is None:
-            raise Raise.error(
-                "Jump to label not properly initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return label
-
-    @property
     def __jump_to_star_system(self) -> JumpToStarSystem:
         """Get the jump to star system data structure.
 
@@ -1109,6 +984,28 @@ class Disco2(LoggingComponentMixin):
                 currentframe(),
             )
         return jt_ss
+
+    @property
+    def __jump_to_label(self) -> tk.Label:
+        """Get the jump to label widget.
+
+        ### Returns:
+        tk.Label - The label widget for displaying the jump to star system.
+
+        ### Raises:
+        * RuntimeError: If jump to label is not initialized.
+        """
+        label: Optional[tk.Label] = self._get_data(
+            key=_Keys.JT_LABEL, default_value=None
+        )
+        if label is None:
+            raise Raise.error(
+                "Jump to label not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return label
 
     @__jump_to_star_system.setter
     def __jump_to_star_system(self, value: JumpToStarSystem) -> None:
@@ -1195,6 +1092,109 @@ class Disco2(LoggingComponentMixin):
                 currentframe(),
             )
         return label
+
+    # #[PRIVATE METHODS]###################################################################
+    def __edmc_plugin_app_action(self) -> None:
+        """Get EDMC plugin app action.
+
+        ### Returns:
+        None - Placeholder for EDMC plugin app method.
+        """
+        self.logger.message_info = "EDMC plugin app action invoked"
+        self._main_dialog.show()
+
+    def __output_listener(self) -> None:
+        """Worker thread for OutputDispatcher messages."""
+        from disco2.comm.messages import DiscoMessage, GuiUpdateMessage, ScanMessage
+
+        stop_event: threading.Event = self.__output_stop_event
+        queue_obj: Queue = self.__output_queue
+
+        self.logger.message_info = "Output listener started"
+        while not stop_event.is_set():
+            try:
+                msg: DiscoMessage = queue_obj.get(timeout=0.2)
+            except queue.Empty:
+                continue
+
+            if isinstance(msg, LocationMessage):
+                self.logger.message_debug = (
+                    f"Output LocationMessage received for system: {msg.star_system}"
+                )
+                self.__update_location(msg.star_system)
+            else:
+                self.logger.message_debug = (
+                    f"Output message received: {type(msg).__name__}"
+                )
+
+        self.logger.message_info = "Output listener stopped"
+
+    def __start_output_listener(self) -> None:
+        """Initialize and start the output listener thread."""
+        stop_event = threading.Event()
+        self._set_data(
+            key=_Keys.DISP_OUTPUT_STOP,
+            value=stop_event,
+            set_default_type=threading.Event,
+        )
+        thread = threading.Thread(
+            target=self.__output_listener, name="OutputListener", daemon=True
+        )
+        self._set_data(
+            key=_Keys.DISP_OUTPUT_THREAD,
+            value=thread,
+            set_default_type=threading.Thread,
+        )
+        thread.start()
+
+    def __stop_output_listener(self) -> None:
+        """Stop the output listener thread."""
+        stop_event: Optional[threading.Event] = self._get_data(
+            key=_Keys.DISP_OUTPUT_STOP, default_value=None
+        )
+        if stop_event:
+            stop_event.set()
+
+        thread: Optional[threading.Thread] = self._get_data(
+            key=_Keys.DISP_OUTPUT_THREAD, default_value=None
+        )
+        if thread and thread.is_alive():
+            thread.join(timeout=1.0)
+
+    def __update_location(self, location: StarSystem) -> None:
+        """Update location labels in the GUI.
+
+        ### Arguments:
+        * location: StarSystem - The current star system data structure.
+        """
+        if location is None:
+            return
+
+        # get prefix
+        prefix = ""
+        # scoopable star systems are more interesting, so we add a fuel pump emoji as a prefix to make them stand out in the UI
+        if location.is_fuel_scoopable:
+            prefix = f"⛽{prefix}"
+        else:
+            prefix = ""
+
+        if isinstance(location, CurrentStarSystem):
+            self.__current_star_system = location
+            ss_label: Optional[tk.Label] = self._get_data(
+                key=_Keys.SS_LABEL, default_value=None
+            )
+            if ss_label:
+                name = location.star_system if location.star_system else ""
+                ss_label.config(text=f"{prefix} {name}")
+
+        elif isinstance(location, JumpToStarSystem):
+            self.__jump_to_star_system = location
+            jt_label: Optional[tk.Label] = self._get_data(
+                key=_Keys.JT_LABEL, default_value=None
+            )
+            if jt_label:
+                name = location.star_system if location.star_system else ""
+                jt_label.config(text=f"{prefix} {name}")
 
 
 # #[EOF]#######################################################################

@@ -12,7 +12,7 @@ parsing structures, discovery data models, and exploration statistics.
 
 from inspect import currentframe
 from token import STAR
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
 import tkinter as tk
 
@@ -191,6 +191,105 @@ class StarSystem(BData):
             key=_Keys.SCANNED_BODY_COUNT, value=None, set_default_type=Optional[int]
         )
 
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def body_count(self) -> Optional[int]:
+        """Get the body count."""
+        return self._get_data(key=_Keys.BODY_COUNT)
+
+    @body_count.setter
+    def body_count(self, value: Optional[int]) -> None:
+        """Set the body count."""
+        self._set_data(key=_Keys.BODY_COUNT, value=value)
+
+    @property
+    def body_id(self) -> Optional[int]:
+        """Get the body ID."""
+        return self._get_data(key=_Keys.BODY_ID)
+
+    @body_id.setter
+    def body_id(self, value: Optional[int]) -> None:
+        """Set the body ID."""
+        self._set_data(key=_Keys.BODY_ID, value=value)
+
+    @property
+    def body_name(self) -> Optional[str]:
+        """Get the body name."""
+        return self._get_data(key=_Keys.BODY_NAME)
+
+    @body_name.setter
+    def body_name(self, value: Optional[str]) -> None:
+        """Set the body name."""
+        self._set_data(key=_Keys.BODY_NAME, value=value)
+
+    @property
+    def is_fuel_scoopable(self) -> Optional[bool]:
+        """Determine if the star is fuel scoopable based on its class."""
+        star_class = self.star_class
+        if star_class is None:
+            return None
+        # List of fuel scoopable star classes based on Elite Dangerous data
+        fuel_scoopable_classes: List[str] = [
+            "O",
+            "B",
+            "A",
+            "F",
+            "G",
+            "K",
+            "M",
+        ]
+        return star_class in fuel_scoopable_classes
+
+    @property
+    def scanned_body_count(self) -> Optional[int]:
+        """Get the scanned body count."""
+        return self._get_data(key=_Keys.SCANNED_BODY_COUNT)
+
+    @scanned_body_count.setter
+    def scanned_body_count(self, value: Optional[int]) -> None:
+        """Set the scanned body count."""
+        self._set_data(key=_Keys.SCANNED_BODY_COUNT, value=value)
+
+    @property
+    def star_class(self) -> Optional[str]:
+        """Get the star class."""
+        return self._get_data(key=_Keys.STAR_CLASS)
+
+    @star_class.setter
+    def star_class(self, value: Optional[str]) -> None:
+        """Set the star class."""
+        self._set_data(key=_Keys.STAR_CLASS, value=value)
+
+    @property
+    def star_position(self) -> Optional[tuple[float, float, float]]:
+        """Get the star position."""
+        return self._get_data(key=_Keys.STAR_POSITION)
+
+    @star_position.setter
+    def star_position(self, value: Optional[tuple[float, float, float]]) -> None:
+        """Set the star position."""
+        self._set_data(key=_Keys.STAR_POSITION, value=value)
+
+    @property
+    def star_system(self) -> Optional[str]:
+        """Get the star system name."""
+        return self._get_data(key=_Keys.STAR_SYSTEM)
+
+    @star_system.setter
+    def star_system(self, value: Optional[str]) -> None:
+        """Set the star system name."""
+        self._set_data(key=_Keys.STAR_SYSTEM, value=value)
+
+    @property
+    def system_address(self) -> Optional[int]:
+        """Get the system address."""
+        return self._get_data(key=_Keys.SYSTEM_ADDRESS)
+
+    @system_address.setter
+    def system_address(self, value: Optional[int]) -> None:
+        """Set the system address."""
+        self._set_data(key=_Keys.SYSTEM_ADDRESS, value=value)
+
     # #[PUBLIC METHODS]####################################################################
     def clear(self) -> None:
         """Clear the StarSystem data structure."""
@@ -260,105 +359,6 @@ class StarSystem(BData):
         ):
             self.body_id = None
             self.body_name = None
-
-    # #[PUBLIC PROPERTIES]#################################################################
-    @property
-    def body_id(self) -> Optional[int]:
-        """Get the body ID."""
-        return self._get_data(key=_Keys.BODY_ID)
-
-    @body_id.setter
-    def body_id(self, value: Optional[int]) -> None:
-        """Set the body ID."""
-        self._set_data(key=_Keys.BODY_ID, value=value)
-
-    @property
-    def body_name(self) -> Optional[str]:
-        """Get the body name."""
-        return self._get_data(key=_Keys.BODY_NAME)
-
-    @body_name.setter
-    def body_name(self, value: Optional[str]) -> None:
-        """Set the body name."""
-        self._set_data(key=_Keys.BODY_NAME, value=value)
-
-    @property
-    def star_position(self) -> Optional[tuple[float, float, float]]:
-        """Get the star position."""
-        return self._get_data(key=_Keys.STAR_POSITION)
-
-    @star_position.setter
-    def star_position(self, value: Optional[tuple[float, float, float]]) -> None:
-        """Set the star position."""
-        self._set_data(key=_Keys.STAR_POSITION, value=value)
-
-    @property
-    def star_system(self) -> Optional[str]:
-        """Get the star system name."""
-        return self._get_data(key=_Keys.STAR_SYSTEM)
-
-    @star_system.setter
-    def star_system(self, value: Optional[str]) -> None:
-        """Set the star system name."""
-        self._set_data(key=_Keys.STAR_SYSTEM, value=value)
-
-    @property
-    def system_address(self) -> Optional[int]:
-        """Get the system address."""
-        return self._get_data(key=_Keys.SYSTEM_ADDRESS)
-
-    @system_address.setter
-    def system_address(self, value: Optional[int]) -> None:
-        """Set the system address."""
-        self._set_data(key=_Keys.SYSTEM_ADDRESS, value=value)
-
-    @property
-    def star_class(self) -> Optional[str]:
-        """Get the star class."""
-        return self._get_data(key=_Keys.STAR_CLASS)
-
-    @star_class.setter
-    def star_class(self, value: Optional[str]) -> None:
-        """Set the star class."""
-        self._set_data(key=_Keys.STAR_CLASS, value=value)
-
-    @property
-    def body_count(self) -> Optional[int]:
-        """Get the body count."""
-        return self._get_data(key=_Keys.BODY_COUNT)
-
-    @body_count.setter
-    def body_count(self, value: Optional[int]) -> None:
-        """Set the body count."""
-        self._set_data(key=_Keys.BODY_COUNT, value=value)
-
-    @property
-    def scanned_body_count(self) -> Optional[int]:
-        """Get the scanned body count."""
-        return self._get_data(key=_Keys.SCANNED_BODY_COUNT)
-
-    @scanned_body_count.setter
-    def scanned_body_count(self, value: Optional[int]) -> None:
-        """Set the scanned body count."""
-        self._set_data(key=_Keys.SCANNED_BODY_COUNT, value=value)
-
-    @property
-    def is_fuel_scoopable(self) -> Optional[bool]:
-        """Determine if the star is fuel scoopable based on its class."""
-        star_class = self.star_class
-        if star_class is None:
-            return None
-        # List of fuel scoopable star classes based on Elite Dangerous data
-        fuel_scoopable_classes = {
-            "O",
-            "B",
-            "A",
-            "F",
-            "G",
-            "K",
-            "M",
-        }
-        return star_class in fuel_scoopable_classes
 
 
 class CurrentStarSystem(StarSystem):

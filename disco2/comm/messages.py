@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """
+messages.py
 Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2026-02-09
 
@@ -43,7 +44,6 @@ class _Keys(object, metaclass=ReadOnlyClass):
     FILENAME: str = "__filename__"
     SYSTEM: str = "__system__"
     BODY: str = "__body__"
-    CMDR: str = "__cmdr__"
 
     # GuiUpdateMessage
     WIDGET_ID: str = "__widget_id__"
