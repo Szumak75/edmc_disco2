@@ -173,3 +173,7 @@ data/*.db
 data/*.db-journal
 data/*.bak
 logs/*
+
+# backups
+*.bak
+*.backup

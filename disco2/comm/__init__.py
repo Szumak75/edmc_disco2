@@ -9,7 +9,7 @@ Purpose: Lazy-loading exports for disco2 communication modules.
 
 from importlib import import_module
 from types import ModuleType
-from typing import TYPE_CHECKING, Any, Dict, Tuple
+from typing import TYPE_CHECKING, Any, Dict, Tuple, List
 
 if TYPE_CHECKING:
     from .db_processor import DbProcessor, Disco2Entities, ScanOrganic
@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from .widgets import TkConsumerMixin, TkQueryableMixin
     from .wrappers import ScreenshotProcessorAdapter, StarSystemProcessorAdapter
 
-__all__: list[str] = [
+__all__: List[str] = [
     "DbProcessor",
     "Disco2Entities",
     "Dispatcher",
@@ -101,7 +101,7 @@ def __getattr__(name: str) -> Any:
     return value
 
 
-def __dir__() -> list[str]:
+def __dir__() -> List[str]:
     """Expose lazy exports to dir()."""
     return sorted(__all__)
 

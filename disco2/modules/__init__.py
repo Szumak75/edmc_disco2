@@ -14,7 +14,7 @@ Exports are loaded lazily to keep import costs low while maintaining IDE hints.
 """
 
 from importlib import import_module
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, List, Dict, Tuple
 
 if TYPE_CHECKING:
     from .screenshot import PicConverter as PicConverter
@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from .starsystem import _SSGuiKeys as _SSGuiKeys
     from .status import StatusProcessor as StatusProcessor
 
-__all__ = [
+__all__: List[str] = [
     "PicConverter",
     "ScreenshotProcessor",
     "_PCKeys",
@@ -35,7 +35,7 @@ __all__ = [
     "StatusProcessor",
 ]
 
-_EXPORT_MAP = {
+_EXPORT_MAP: Dict[str, Tuple[str, str]] = {
     "PicConverter": ("screenshot", "PicConverter"),
     "ScreenshotProcessor": ("screenshot", "ScreenshotProcessor"),
     "_PCKeys": ("screenshot", "_PCKeys"),
@@ -57,7 +57,7 @@ def __getattr__(name: str) -> Any:
     return value
 
 
-def __dir__() -> list[str]:
+def __dir__() -> List[str]:
     """Expose lazy exports to dir()."""
     return sorted(__all__)
 

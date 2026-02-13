@@ -17,21 +17,24 @@ The database module provides persistent storage infrastructure for the disco2 pl
 
 ## Architecture
 
-### Component Relationships
+### Component Relationships (V2 Architecture)
 
 ```
 Disco2 (core.py)
     ↓
-    ├─→ EdJournalDispatcher (engines.py)
-    │       ↓
-    │   _process_entry() → database_dispatch_queue.put()
-    │
-    └─→ DbProcessor (database.py)
-            ↓
-        Background Thread
-            ↓
-        _process_entry() → Database Operations
+    └─→ Dispatcher (comm/dispatcher.py)
+            ├─→ InputDispatcher
+            │       ↓
+            │   Routes DbArchivalMessage → db_queue
+            │
+            └─→ DbProcessor (comm/db_processor.py)
+                    ↓
+                Background Thread
+                    ↓
+                Database Operations (Pony ORM)
 ```
+
+**Note:** EdJournalDispatcher was removed in V2 architecture. Database operations now use typed `DbArchivalMessage` and `DbQueryMessage` routed through `Dispatcher`.
 
 ### Threading Model
 
@@ -280,6 +283,90 @@ db.bind(provider='sqlite', filename='disco2_database.db', create_db=True)
 db.generate_mapping(create_tables=True)
 ```
 
+### Codex Discovery Models
+
+The database includes two specialized entities for Elite Dangerous Codex discoveries:
+
+#### TSystemCodex
+
+**Purpose:** Stores system-level Codex discoveries (biological, geological, and other notable findings).
+
+**Table:** `system_codex`
+
+**Key Fields:**
+- `entry_id` (Required, indexed) - Unique Codex entry identifier
+- `name` (Required) - Codex entry name
+- `name_localised` (Optional) - Localized name
+- `category` (Optional) - Discovery category (e.g., "Biology", "Geology")
+- `category_localised` (Optional) - Localized category
+- `sub_category` (Optional) - Subcategory (e.g., specific organism type)
+- `voucher_amount` (Required, default=0) - Credit reward value
+- `is_new_entry` (Required, default=False) - First discovery flag
+- `latitude`, `longitude` (Optional) - Discovery location coordinates
+- `region` (Optional) - Galactic region
+- `nearest_destination` (Optional) - Nearby landmark
+
+**Relationships:**
+- `system` (Required) - Many-to-one relationship with `TSystem`
+
+**Example:**
+```python
+from disco2.models import TSystemCodex
+
+with db_session:
+    codex = TSystemCodex(
+        entry_id=1234567,
+        name="$Codex_Ent_Bacterial_Genus_Name;",
+        name_localised="Bacterium Aurasus",
+        category="Biology",
+        voucher_amount=500000,
+        is_new_entry=True,
+        system=current_system
+    )
+```
+
+#### TBodyCodex
+
+**Purpose:** Stores body-level Codex discoveries (tied to specific planetary bodies).
+
+**Table:** `body_codex`
+
+**Key Fields:**
+- `entry_id` (Required, indexed) - Unique Codex entry identifier
+- `name` (Required) - Codex entry name
+- `name_localised` (Optional) - Localized name
+- `category` (Optional) - Discovery category
+- `sub_category` (Optional) - Subcategory
+- `voucher_amount` (Required, default=0) - Credit reward
+- `is_new_entry` (Required, default=False) - First discovery flag
+- `latitude`, `longitude` (Optional) - Surface coordinates
+- `region` (Optional) - Galactic region
+
+**Relationships:**
+- `body` (Required) - Many-to-one relationship with `TBody`
+
+**Example:**
+```python
+from disco2.models import TBodyCodex
+
+with db_session:
+    codex = TBodyCodex(
+        entry_id=7654321,
+        name="$Codex_Ent_Fungoid_Genus_Name;",
+        name_localised="Fungoida Setisis",
+        category="Biology",
+        voucher_amount=1000000,
+        is_new_entry=False,
+        latitude=45.6789,
+        longitude=-12.3456,
+        body=current_body
+    )
+```
+
+**Note:** Both Codex entities are automatically populated from `SAASignalsFound` and `CodexEntry` journal events. See [Database Models Documentation](DATABASE_MODELS.md) for complete field references.
+
+---
+
 ### Database Operations Example
 
 ```python
@@ -316,40 +403,45 @@ def count_system_discoveries(system_name: str):
 
 ## Integration with Disco2
 
-### Initialization in Disco2 Class
+### Initialization in Disco2 Class (V2)
 
 ```python
-class Disco2(LoggingComponentMixin):
+from disco2.core import App, Disco2
+from disco2.comm.dispatcher import Dispatcher
+from disco2.comm.db_processor import DbProcessor
+from queue import Queue
+
+class Disco2:
     def __init__(self, app: App) -> None:
-        # Initialize journal dispatcher
-        self._set_data(
-            key=_Keys.EJD,
-            value=EdJournalDispatcher(app),
-            set_default_type=EdJournalDispatcher,
-        )
-
-        # Initialize database processor with queue from dispatcher
-        self._set_data(
-            key=_Keys.DBP,
-            value=DbProcessor(app, self._journal_dispatcher.database_dispatch_queue),
-            set_default_type=DbProcessor,
-        )
-
-        # Start database processor
-        self._db_processor.start()
-
-        # Start journal dispatcher
-        self._journal_dispatcher.start()
+        # Initialize dispatcher
+        self.dispatcher = Dispatcher(app)
+        
+        # Create database processor with queue
+        db_queue = Queue()
+        self.db_processor = DbProcessor(app, db_queue)
+        
+        # Register database queue with dispatcher
+        self.dispatcher.register_db_queue(db_queue)
+        
+        # Start components
+        self.db_processor.start()
+        self.dispatcher.start()
 ```
 
-### Queue Flow
+### Queue Flow (V2 Architecture)
 
-1. Journal entry arrives at `EdJournalDispatcher`
-2. Dispatcher processes entry in `_process_entry()`
-3. Dispatcher queues database operation: `self.database_dispatch_queue.put((cmdr, journal))`
-4. `DbProcessor` receives from queue in background thread
-5. `DbProcessor` calls `_process_entry(cmdr, journal)`
-6. Database operations executed with Pony ORM
+1. Journal entry arrives at plugin's `journal_entry()` hook
+2. Create `RawJournalMessage` and send to `InputDispatcher`:
+   ```python
+   msg = RawJournalMessage(cmdr=cmdr, is_beta=is_beta, raw_data=entry)
+   dispatcher.input_dispatcher.input_queue.put(msg)
+   ```
+3. `InputDispatcher` processes event and creates `DbArchivalMessage`
+4. Message routed to registered `db_queue`
+5. `DbProcessor` receives message from queue in background thread
+6. `DbProcessor` extracts data and executes database operations with Pony ORM
+
+**Migration Note:** EdJournalDispatcher was replaced by Dispatcher + typed messages in V2. Database operations now use `DbArchivalMessage` and `DbQueryMessage`.
 
 ---
 
@@ -583,13 +675,14 @@ class CustomDbProcessor(DbProcessor):
 
 ## See Also
 
-- [Engines Module Documentation](ENGINES.md) - EdJournalDispatcher integration
+- [Engines Module Documentation](ENGINES.md) - Dispatcher architecture (V2)
+- [Messages Module Documentation](MESSAGES.md) - DbArchivalMessage, DbQueryMessage
 - [Core Module Documentation](../README.md#architecture) - Application architecture
 - [Pony ORM Documentation](https://docs.ponyorm.org/) - ORM reference
 - [Python Queue Documentation](https://docs.python.org/3/library/queue.html) - Queue patterns
 
 ---
 
-**Last Updated:** 2025-10-19  
-**Version:** 1.0  
-**Status:** ✅ Complete
+**Last Updated:** 2026-02-13  
+**Version:** 2.0 (V2 Architecture)  
+**Status:** ✅ Updated for V2

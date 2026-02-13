@@ -1,799 +1,813 @@
-# Disco2 Engines Module
+# Dispatcher Engine Documentation
 
-**Source:** `disco2/engines.py`  
-**Author:** Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>  
-**Created:** 2025-03-22  
-**Updated:** 2025-10-19
-
-**Purpose:** Core application engine providing lifecycle management, logging infrastructure, and journal event processing for the Disco2 EDMC plugin.
-
----
-
-## Table of Contents
-
-1. [Overview](#overview)
-2. [Module Architecture](#module-architecture)
-3. [App Class](#app-class)
-4. [Disco2 Class](#disco2-class)
-5. [EdJournalDispatcher Class](#edjournaldispatcher-class)
-6. [Usage Examples](#usage-examples)
-7. [Integration with EDMC](#integration-with-edmc)
+**Package:** `disco2.comm`  
+**Source:** `disco2/comm/dispatcher.py`  
+**Purpose:** V2 message-based architecture for event routing and component communication
 
 ---
 
 ## Overview
 
-The `disco2.engines` module provides the core application infrastructure for the Disco2 EDMC plugin. It implements a three-tier architecture:
+The Dispatcher Engine is the central nervous system of EDMC-Disco2's V2 architecture. It implements a dual-threaded message routing system that decouples event producers (journal events, user actions) from consumers (processors, GUI components).
 
-1. **Application Layer** (`App`) - Manages plugin lifecycle, configuration, and services
-2. **Controller Layer** (`Disco2`) - Coordinates journal event processing
-3. **Worker Layer** (`EdJournalDispatcher`) - Background processing of journal events
+### Key Concepts
 
-The module integrates with the advanced logging system from `jsktoolbox.edmctool.logs2` to provide comprehensive logging capabilities with configurable outputs (console, file, queue-based message passing).
+1. **Message-Based Communication** - All components communicate via typed DiscoMessage objects
+2. **Dual-Thread Architecture** - InputDispatcher handles incoming events, OutputDispatcher broadcasts updates
+3. **Type-Safe Routing** - Messages routed based on Python type checking (isinstance)
+4. **Decoupled Design** - Producers and consumers don't know about each other
+5. **Thread Safety** - Queue-based communication ensures safe multi-threading
 
-### Key Features
+### Architecture Diagram
 
-- **Lifecycle Management** - Handles plugin initialization, startup, and shutdown
-- **Advanced Logging** - Queue-based logging server with multiple engines
-- **Background Processing** - Non-blocking journal event processing via worker threads
-- **Type-Safe Storage** - Uses BData for validated data storage with complex type support
-- **Logging Components** - Mixin-based logger attachment for all components
+```
+                    ┌─────────────────────────────────────────┐
+                    │          EDMC Plugin Hooks              │
+                    │  (journal_entry, dashboard_entry, etc)  │
+                    └──────────────────┬──────────────────────┘
+                                       │
+                                       ▼
+                    ┌─────────────────────────────────────────┐
+                    │       RawJournalMessage Creation        │
+                    └──────────────────┬──────────────────────┘
+                                       │
+                                       ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│                         InputDispatcher                              │
+│  ┌────────────────────────────────────────────────────────────┐     │
+│  │              Input Queue (DiscoMessage)                    │     │
+│  └──────────────────┬─────────────────────────────────────────┘     │
+│                     │                                                │
+│                     ▼                                                │
+│         ┌──────────────────────────┐                                │
+│         │   Smart Routing Logic    │                                │
+│         │  (type-based dispatch)   │                                │
+│         └──────────┬───────────────┘                                │
+│                    │                                                 │
+│          ┌─────────┼─────────┬──────────┐                          │
+│          ▼         ▼         ▼          ▼                           │
+│      [DbQueue] [Screenshot] [Processor] [Output]                    │
+└──────────┼─────────┼─────────┼──────────┼──────────────────────────┘
+           │         │         │          │
+           ▼         ▼         ▼          ▼
+    ┌──────────┐ ┌──────────┐ ┌────────────┐ ┌──────────────────────┐
+    │ Database │ │Screenshot│ │  Other     │ │  OutputDispatcher    │
+    │Processor │ │Processor │ │ Processors │ │                      │
+    └──────────┘ └──────────┘ └────────────┘ │  ┌────────────────┐  │
+                                              │  │ Output Queue   │  │
+                                              │  └────────┬───────┘  │
+                                              │           │          │
+                                              │           ▼          │
+                                              │  ┌────────────────┐  │
+                                              │  │   Broadcast    │  │
+                                              │  │   to All GUIs  │  │
+                                              │  └────────┬───────┘  │
+                                              └───────────┼──────────┘
+                                                          │
+                         ┌────────────────────────────────┼────────┐
+                         ▼                                ▼        ▼
+                    ┌──────────┐                    ┌──────────┐ ┌─────────┐
+                    │  GUI      │                    │  GUI     │ │  GUI    │
+                    │ Widget 1  │                    │ Widget 2 │ │ Widget N│
+                    └──────────┘                    └──────────┘ └─────────┘
+```
 
 ---
 
-## Module Architecture
+## V2 Architecture vs V1 (Legacy)
 
+### V1 Architecture (Deprecated)
+
+**Old System:** EdJournalDispatcher (queue-based tuples)
+- ❌ Direct tuple passing: `(cmdr, journal_entry)`
+- ❌ No type safety
+- ❌ Tight coupling between components
+- ❌ Difficult to extend
+- ❌ Manual routing logic in each consumer
+
+**File:** `disco2/engines.py` (REMOVED in V2)
+
+### V2 Architecture (Current)
+
+**New System:** Dispatcher + DiscoMessage (typed objects)
+- ✅ Typed messages with validation
+- ✅ Automatic UUID and timestamp tracking
+- ✅ Decoupled components via queues
+- ✅ Smart routing based on message type
+- ✅ Easy to add new message types
+
+**File:** `disco2/comm/dispatcher.py`
+
+### Migration Path
+
+```python
+# V1 (Old - Don't use)
+from disco2.engines import EdJournalDispatcher  # ❌ Doesn't exist
+
+dispatcher = EdJournalDispatcher()
+dispatcher.queue.put((cmdr, entry))  # ❌ Tuples
+
+# V2 (Current)
+from disco2.core import App, Disco2  # ✅ Correct imports
+from disco2.comm.dispatcher import Dispatcher
+from disco2.comm.messages import RawJournalMessage
+
+app = App()
+dispatcher = Dispatcher(app)
+msg = RawJournalMessage(cmdr=cmdr, is_beta=False, raw_data=entry)
+dispatcher.input_dispatcher.input_queue.put(msg)  # ✅ Typed messages
 ```
-┌─────────────────────────────────────────────┐
-│              EDMC Plugin API                │
-│         (load.py entry point)               │
-└──────────────┬──────────────────────────────┘
-               │
-               ▼
-┌─────────────────────────────────────────────┐
-│              App (Lifecycle)                │
-│  ┌─────────────────────────────────────┐   │
-│  │   LoggingServer (Background)        │   │
-│  │  ┌───────────────────────────────┐  │   │
-│  │  │ Console Engine │ File Engine  │  │   │
-│  │  └───────────────────────────────┘  │   │
-│  └─────────────────────────────────────┘   │
-└──────────────┬──────────────────────────────┘
-               │
-               ▼
-┌─────────────────────────────────────────────┐
-│      Disco2 (Journal Controller)            │
-│  ┌─────────────────────────────────────┐   │
-│  │   EdJournalDispatcher (Worker)      │   │
-│  │  ┌───────────────────────────────┐  │   │
-│  │  │        Event Queue            │  │   │
-│  │  │  ┌─────────────────────────┐  │  │   │
-│  │  │  │ Process Entry Handler   │  │  │   │
-│  │  │  └──────────┬──────────────┘  │  │   │
-│  │  └─────────────┼──────────────────┘  │   │
-│  └────────────────┼─────────────────────┘   │
-│                   │                          │
-│                   ├─► screenshot_queue       │
-│                   │   └─► ScreenshotProcessor│
-│                   │                          │
-│                   └─► database_queue         │
-│                       └─► DbProcessor        │
-└─────────────────────────────────────────────┘
-```
-
-### Component Responsibilities
-
-- **App** - Initializes logging, manages plugin directory, provides configuration
-- **LoggingServer** - Background thread handling all logging operations
-- **Disco2** - Entry point for journal events, manages dispatcher
-- **EdJournalDispatcher** - Queues and processes journal events, routes to specialized processors
-- **ScreenshotProcessor** - Handles Screenshot events in dedicated thread (see [Modules](MODULES.md))
-- **DbProcessor** - Background database operations
 
 ---
 
-## App Class
+## Dispatcher Class
 
-The `App` class manages the plugin lifecycle and provides core services to other components.
+**Source:** `disco2/comm/dispatcher.py:307`
 
-### Class Definition
+### Purpose
 
-```python
-class App(BData):
-    """Disco2 application class.
-    
-    Manages plugin lifecycle, logging infrastructure, and configuration.
-    Inherits from BData for type-safe data storage.
-    """
-```
+Main orchestrator class that manages InputDispatcher and OutputDispatcher lifecycles. Provides unified interface for queue registration and dispatcher control.
 
-### Initialization
+### Constructor
 
 ```python
-def __init__(self) -> None:
-    """Initialize App object.
-    
-    Sets up default values for plugin directory, logging server,
-    and logger engine configuration. Does not start services.
-    """
+Dispatcher(app: App)
 ```
 
-**Initial State:**
-- Plugin directory: `/tmp` (must be set before commit)
-- Logging server: `None` (created during commit)
-- Logger engine config: Default `LoggerEngineConfig()`
-
-### Methods
-
-#### commit()
-
-```python
-def commit(self) -> None:
-    """Commit App initialization.
-    
-    Performs late initialization:
-    - Creates logs directory if needed
-    - Initializes LoggingServer with configuration
-    - Prepares logging infrastructure
-    
-    Must be called after setting plugin_dir and before start().
-    
-    ### Raises:
-    * IOError: Cannot create logs directory
-    """
-```
-
-**Side Effects:**
-- Creates `{plugin_dir}/logs/` directory
-- Instantiates `LoggingServer` object
-- Configures logging engines from `logger_engine_config`
-
-#### start()
-
-```python
-def start(self) -> None:
-    """Start application services.
-    
-    Starts the background logging server thread and allows
-    other components to begin logging operations.
-    
-    Must be called after commit().
-    """
-```
-
-**Side Effects:**
-- Starts `LoggingServer` background thread
-- Waits 0.2 seconds for server initialization
-- Logging becomes available to all components
-
-#### stop()
-
-```python
-def stop(self) -> None:
-    """Stop application services.
-    
-    Cleanly shuts down the logging server, ensuring all
-    pending log messages are processed before exit.
-    
-    Should be called from plugin_stop() in EDMC.
-    """
-```
-
-**Side Effects:**
-- Stops `LoggingServer` background thread
-- Flushes pending log messages
-- Sets logging server to `None`
+**Parameters:**
+- `app: App` - Application instance for logging and configuration
 
 ### Properties
 
-#### logging_server (read-only)
+| Property | Type | Description |
+|----------|------|-------------|
+| `input_dispatcher` | `InputDispatcher` | Handles incoming messages |
+| `output_dispatcher` | `OutputDispatcher` | Broadcasts to GUIs |
+
+### Public Methods
+
+| Method | Description |
+|--------|-------------|
+| `start()` | Start both dispatchers in separate threads |
+| `stop()` | Gracefully stop all dispatcher threads |
+| `register_db_queue(q: Queue)` | Register database processor queue |
+| `register_gui_queue(q: Queue)` | Register GUI component queue |
+| `register_screenshot_queue(q: Queue)` | Register screenshot processor queue |
+| `send_to_output(msg: DiscoMessage)` | Bridge: send message from Input to Output |
+
+### Usage Example
 
 ```python
-@property
-def logging_server(self) -> LoggingServer:
-    """Get logging server.
-    
-    ### Returns:
-    * LoggingServer - The active logging server instance.
-    
-    ### Raises:
-    * RuntimeError: Logging server not properly initialized
-    """
+from disco2.core import App
+from disco2.comm.dispatcher import Dispatcher
+from queue import Queue
+
+# Initialize
+app = App()
+dispatcher = Dispatcher(app)
+
+# Register queues
+db_queue = Queue()
+gui_queue = Queue()
+screenshot_queue = Queue()
+
+dispatcher.register_db_queue(db_queue)
+dispatcher.register_gui_queue(gui_queue)
+dispatcher.register_screenshot_queue(screenshot_queue)
+
+# Start processing
+dispatcher.start()
+
+# ... plugin runs ...
+
+# Shutdown
+dispatcher.stop()
 ```
-
-**Usage:** Pass to components that need logging capability.
-
-#### logger_engine_config (read-only)
-
-```python
-@property
-def logger_engine_config(self) -> LoggerEngineConfig:
-    """Get logger engine config.
-    
-    ### Returns:
-    * LoggerEngineConfig - The logger engine configuration object.
-    
-    ### Raises:
-    * RuntimeError: Logger engine config not properly initialized
-    """
-```
-
-**Usage:** Configure logging levels, file rotation, and output formats before calling `commit()`.
-
-#### debug (read-write)
-
-```python
-@property
-def debug(self) -> bool:
-    """Get debug mode.
-    
-    ### Returns:
-    * bool - The debug mode status (False if not set).
-    """
-
-@debug.setter
-def debug(self, value: bool) -> None:
-    """Set debug mode.
-    
-    ### Arguments:
-    * value: bool - The debug mode to enable/disable.
-    
-    ### Raises:
-    * ValueError: Invalid debug mode value (must be bool)
-    """
-```
-
-**Usage:** Enable debug mode for verbose logging during development.
-
-#### plugin_name (read-only)
-
-```python
-@property
-def plugin_name(self) -> str:
-    """Get plugin name.
-    
-    ### Returns:
-    * str - The plugin name from module metadata.
-    """
-```
-
-#### plugin_version (read-only)
-
-```python
-@property
-def plugin_version(self) -> str:
-    """Get plugin version.
-    
-    ### Returns:
-    * str - The plugin version from module metadata.
-    """
-```
-
-#### plugin_author (read-only)
-
-```python
-@property
-def plugin_author(self) -> str:
-    """Get plugin author.
-    
-    ### Returns:
-    * str - The plugin author from module metadata.
-    """
-```
-
-#### plugin_author_email (read-only)
-
-```python
-@property
-def plugin_author_email(self) -> str:
-    """Get plugin author email.
-    
-    ### Returns:
-    * str - The plugin author email from module metadata.
-    """
-```
-
-#### plugin_dir (read-write)
-
-```python
-@property
-def plugin_dir(self) -> str:
-    """Get plugin directory.
-    
-    ### Returns:
-    * str - The absolute path to plugin directory.
-    
-    ### Raises:
-    * RuntimeError: Plugin directory not properly initialized
-    """
-
-@plugin_dir.setter
-def plugin_dir(self, value: str) -> None:
-    """Set plugin directory.
-    
-    ### Arguments:
-    * value: str - The absolute path to plugin directory.
-    
-    ### Raises:
-    * ValueError: Invalid plugin directory (None, empty, or not string)
-    """
-```
-
-**Usage:** Must be set from `plugin_start3(plugin_dir)` before calling `commit()`.
 
 ---
 
-## Disco2 Class
+## InputDispatcher Class
 
-The `Disco2` class serves as the main controller for journal event processing.
+**Source:** `disco2/comm/dispatcher.py:60`
 
-### Class Definition
+### Purpose
 
-```python
-class Disco2(LoggingComponentMixin):
-    """Disco2 main class.
-    
-    Coordinates journal event processing by dispatching events
-    to background worker for non-blocking operation.
-    
-    Inherits LoggingComponentMixin for logger attachment.
-    """
-```
+Routes incoming messages to appropriate processors based on message type and content. Runs in dedicated thread to avoid blocking EDMC main thread.
 
-### Initialization
+### Key Responsibilities
 
-```python
-def __init__(self, server: LoggingServer) -> None:
-    """Initialize Disco2 object.
-    
-    ### Arguments:
-    * server: LoggingServer - Active logging server for logger attachment.
-    
-    Creates internal EdJournalDispatcher for background processing.
-    """
-```
+1. **Route RawJournalMessage** - Parse and forward journal events
+2. **Route DbQueryMessage** - Forward database queries
+3. **Smart Event Filtering** - Only process relevant journal events
+4. **Location Tracking** - Update current star system state
+5. **Bridge to OutputDispatcher** - Send LocationMessage updates
 
-**Initialization Steps:**
-1. Attaches logger with component name
-2. Creates `EdJournalDispatcher` instance
-3. Stores dispatcher in BData storage
-
-### Methods
-
-#### journal_dispatcher()
+### Constructor
 
 ```python
-def journal_dispatcher(self, cmdr: str, journal: Dict[str, Any]) -> None:
-    """Dispatch journal events to background processor.
-    
-    Non-blocking method that queues journal events for
-    processing by EdJournalDispatcher worker thread.
-    
-    ### Arguments:
-    * cmdr: str - The current commander name.
-    * journal: Dict[str, Any] - The journal event data.
-    
-    Call this method from EDMC's journal_entry() callback.
-    """
+InputDispatcher(app: App, parent: Dispatcher)
 ```
 
-**Thread Safety:** Safe to call from EDMC main thread. Events are queued for background processing.
-
-### Protected Properties
-
-#### _journal_dispatcher (read-only)
-
-```python
-@property
-def _journal_dispatcher(self) -> EdJournalDispatcher:
-    """Get journal dispatcher instance.
-    
-    ### Returns:
-    * EdJournalDispatcher - The journal dispatcher worker.
-    
-    ### Raises:
-    * RuntimeError: Journal dispatcher not properly initialized
-    """
-```
-
-**Note:** This is a protected property (single underscore) accessible within the class and subclasses.
-
----
-
-## EdJournalDispatcher Class
-
-The `EdJournalDispatcher` class processes journal events in a background thread.
-
-### Class Definition
-
-```python
-class EdJournalDispatcher(ThBaseObject, LoggingComponentMixin):
-    """ED Journal dispatcher class.
-    
-    Background worker thread that processes queued journal events.
-    
-    Inherits:
-    - ThBaseObject: Provides thread control (_stopped, stopped)
-    - LoggingComponentMixin: Provides logger attachment
-    """
-```
-
-### Initialization
-
-```python
-def __init__(self, server: LoggingServer) -> None:
-    """Initialize EDJournalDispatcher object.
-    
-    ### Arguments:
-    * server: LoggingServer - Active logging server for logger attachment.
-    
-    Creates journal event queue and attaches logger.
-    """
-```
-
-**Initialization Steps:**
-1. Attaches logger with component name
-2. Creates `Queue` for journal events
+**Parameters:**
+- `app: App` - Application instance
+- `parent: Dispatcher` - Parent dispatcher for bridging
 
 ### Properties
 
-#### queue (read-only)
+| Property | Type | Description |
+|----------|------|-------------|
+| `input_queue` | `Queue` | Messages to process (inherited from MessageConsumerMixin) |
+| `parent` | `Dispatcher` | Parent dispatcher reference |
+
+### Public Methods
+
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `process_message()` | `(msg: DiscoMessage) -> None` | Route message to handler |
+| `register_db_queue()` | `(q: Queue) -> None` | Set database processor queue |
+| `register_screenshot_queue()` | `(q: Queue) -> None` | Set screenshot processor queue |
+
+### Smart Routing Logic
 
 ```python
-@property
-def queue(self) -> Queue:
-    """Get journal dispatcher queue.
-    
-    ### Returns:
-    * Queue - The journal event queue for dispatching events.
-    
-    ### Raises:
-    * RuntimeError: Journal dispatcher queue not properly initialized
-    
-    Queue items are tuples: (cmdr: str, journal: Dict[str, Any])
-    """
+def process_message(self, msg: DiscoMessage) -> None:
+    if isinstance(msg, RawJournalMessage):
+        self._handle_raw_journal(msg)
+    elif isinstance(msg, DbQueryMessage):
+        self._handle_db_query(msg)
+    else:
+        self.logger.message_warning = f"Unknown message type: {type(msg)}"
 ```
 
-**Implementation:** The property validates queue existence and type before returning, ensuring safe access.
+### Event Filtering
 
-### Methods
+InputDispatcher uses `EDMCEventFilter` to process only relevant journal events:
 
-#### _process_entry()
+- ✅ **Location Events:** FSDJump, Location, CarrierJump
+- ✅ **Scan Events:** Scan, FSSDiscoveryScan, FSSBodySignals
+- ✅ **Screenshot Events:** Screenshot
+- ❌ **Ignored:** Heartbeat, Music, FileHeader, etc.
 
-```python
-def _process_entry(self, cmdr: str, journal: Dict[str, Any]) -> None:
-    """Process single journal entry.
-    
-    ### Arguments:
-    * cmdr: str - The current commander name.
-    * journal: Dict[str, Any] - The journal event data.
-    
-    Routes events to specialized processors based on event type.
-    Currently routes Screenshot events to ScreenshotProcessor via
-    screenshot_dispatch_queue. Other events go to database_dispatch_queue.
-    """
-```
+**Filter List:** See `disco2/keys.py:EDMCEventFilter`
 
-**Event Routing:**
+### Usage Example
 
 ```python
-event_name = journal.get("event")
+from disco2.comm.dispatcher import InputDispatcher
+from disco2.comm.messages import RawJournalMessage
 
-# Screenshot events → ScreenshotProcessor
-if event_name == "Screenshot":
-    self.screenshot_dispatch_queue.put((cmdr, journal))
-    return
+# Created automatically by Dispatcher
+input_disp = dispatcher.input_dispatcher
 
-# All other events → DbProcessor
-self.database_dispatch_queue.put((cmdr, journal))
-```
+# Send message
+msg = RawJournalMessage(cmdr="Test", is_beta=False, raw_data={
+    "event": "FSDJump",
+    "StarSystem": "Sol",
+    "SystemAddress": 12345
+})
+input_disp.input_queue.put(msg)
 
-See [Modules Documentation](MODULES.md) for details on specialized processors.
-
-#### run()
-
-```python
-def run(self) -> None:
-    """Run loop for background thread.
-    
-    Continuously processes queued journal events until
-    thread is stopped via stopped flag.
-    
-    Blocks on queue.get() with 0.2 second timeout to allow
-    periodic check of stopped flag.
-    """
-```
-
-**Thread Behavior:**
-- Runs in background thread
-- Blocks on empty queue (0.2s timeout)
-- Checks `self.stopped` flag each iteration
-- Exits cleanly when stopped
-
----
-
-## Usage Examples
-
-### Complete Plugin Integration
-
-```python
-# load.py - EDMC plugin entry point
-from typing import Dict, Any, Optional
-from disco2.engines import App, Disco2
-from config import config
-
-# Global instances
-app: Optional[App] = None
-disco: Optional[Disco2] = None
-
-def plugin_start3(plugin_dir: str) -> str:
-    """Initialize plugin.
-    
-    ### Arguments:
-    * plugin_dir: str - Plugin directory path.
-    
-    ### Returns:
-    * str - Plugin name for EDMC.
-    """
-    global app, disco
-    
-    # Initialize application
-    app = App()
-    app.plugin_dir = plugin_dir
-    
-    # Configure logging from saved settings
-    log_level = config.get_str('disco2.loglevel', default='INFO')
-    app.logger_engine_config.Console.levels = log_level
-    app.logger_engine_config.File.levels = log_level
-    app.logger_engine_config.File.backup_count = config.get_int(
-        'disco2.logbackup', default=7
-    )
-    
-    # Commit configuration and start services
-    app.commit()
-    app.start()
-    
-    # Initialize main controller
-    disco = Disco2(server=app.logging_server)
-    disco.logger.message_info = f"Plugin {app.plugin_name} v{app.plugin_version} started"
-    
-    return app.plugin_name
-
-def plugin_stop() -> None:
-    """Cleanup on plugin shutdown."""
-    global app, disco
-    
-    if disco:
-        disco.logger.message_info = "Plugin stopping"
-    
-    if app:
-        app.stop()
-
-def journal_entry(
-    cmdr: str,
-    is_beta: bool,
-    system: Optional[str],
-    station: Optional[str],
-    entry: Dict[str, Any],
-    state: Dict[str, Any]
-) -> Optional[str]:
-    """Process journal event.
-    
-    ### Arguments:
-    * cmdr: str - Commander name
-    * is_beta: bool - Beta galaxy
-    * system: Optional[str] - Current system
-    * station: Optional[str] - Current station
-    * entry: Dict[str, Any] - Journal event
-    * state: Dict[str, Any] - Game state
-    
-    ### Returns:
-    * Optional[str] - Error message or None
-    """
-    global disco
-    
-    if disco:
-        disco.journal_dispatcher(cmdr, entry)
-    
-    return None
-```
-
-### Custom Journal Processing
-
-Extend `EdJournalDispatcher` to implement custom processing:
-
-```python
-from disco2.engines import EdJournalDispatcher
-from disco2.jsktoolbox.edmctool.logs2 import LoggingServer
-from typing import Dict, Any
-
-class CustomDispatcher(EdJournalDispatcher):
-    """Custom journal event processor."""
-    
-    def _process_entry(self, cmdr: str, journal: Dict[str, Any]) -> None:
-        """Process journal entry with custom logic.
-        
-        ### Arguments:
-        * cmdr: str - Current commander
-        * journal: Dict[str, Any] - Journal event
-        """
-        event_type = journal.get('event', 'Unknown')
-        
-        # Log all events
-        self.logger.message_debug = f"Processing {event_type} for {cmdr}"
-        
-        # Handle specific events
-        if event_type == 'FSDJump':
-            self._handle_jump(cmdr, journal)
-        elif event_type == 'Scan':
-            self._handle_scan(cmdr, journal)
-        elif event_type == 'CodexEntry':
-            self._handle_codex(cmdr, journal)
-    
-    def _handle_jump(self, cmdr: str, journal: Dict[str, Any]) -> None:
-        """Handle FSD jump event."""
-        system = journal.get('StarSystem', 'Unknown')
-        self.logger.message_info = f"{cmdr} jumped to {system}"
-    
-    def _handle_scan(self, cmdr: str, journal: Dict[str, Any]) -> None:
-        """Handle scan event."""
-        body = journal.get('BodyName', 'Unknown')
-        self.logger.message_info = f"{cmdr} scanned {body}"
-    
-    def _handle_codex(self, cmdr: str, journal: Dict[str, Any]) -> None:
-        """Handle codex entry."""
-        name = journal.get('Name', 'Unknown')
-        self.logger.message_info = f"{cmdr} discovered {name}"
-
-# Use custom dispatcher
-from disco2.engines import Disco2 as BaseDisco2
-
-class CustomDisco2(BaseDisco2):
-    """Disco2 with custom dispatcher."""
-    
-    def __init__(self, server: LoggingServer) -> None:
-        """Initialize with custom dispatcher."""
-        # Attach logger
-        self.attach_logger(server=server, name=self._c_name)
-        
-        # Create custom dispatcher
-        from disco2.engines import _Keys
-        self._set_data(
-            key=_Keys.EJD,
-            value=CustomDispatcher(server),
-            set_default_type=CustomDispatcher,
-        )
-
-# In load.py
-disco = CustomDisco2(server=app.logging_server)
-```
-
-### Configuring Logging
-
-```python
-from disco2.engines import App
-from config import config
-
-app = App()
-app.plugin_dir = plugin_dir
-
-# Configure console logging
-app.logger_engine_config.Console.enabled = True
-app.logger_engine_config.Console.levels = 'DEBUG'  # DEBUG, INFO, WARNING, ERROR
-
-# Configure file logging
-app.logger_engine_config.File.enabled = True
-app.logger_engine_config.File.levels = 'INFO'
-app.logger_engine_config.File.max_file_size = 256 * 1024  # 256 KB
-app.logger_engine_config.File.backup_count = 10  # Keep 10 old logs
-
-# Commit and start
-app.commit()
-app.start()
-```
-
-### Debug Mode
-
-```python
-from disco2.engines import App
-from config import config
-
-app = App()
-app.plugin_dir = plugin_dir
-
-# Enable debug mode
-debug_enabled = config.get_bool('disco2.debug', default=False)
-app.debug = debug_enabled
-
-if app.debug:
-    app.logger_engine_config.Console.levels = 'DEBUG'
-    app.logger_engine_config.File.levels = 'DEBUG'
-
-app.commit()
-app.start()
+# InputDispatcher routes to appropriate processor
 ```
 
 ---
 
-## Integration with EDMC
+## OutputDispatcher Class
 
-### Plugin Lifecycle Integration
+**Source:** `disco2/comm/dispatcher.py:239`
 
-The engines module integrates with EDMC's plugin API through the following lifecycle:
+### Purpose
 
-```
-1. EDMC loads plugin
-   ↓
-2. plugin_start3() called
-   ↓
-3. App() created and configured
-   ↓
-4. app.commit() - Initialize logging
-   ↓
-5. app.start() - Start services
-   ↓
-6. Disco2() created with logging server
-   ↓
-7. Plugin ready for journal events
-   ↓
-8. journal_entry() → disco.journal_dispatcher()
-   ↓
-9. Events queued for background processing
-   ↓
-10. EdJournalDispatcher processes in background
-   ↓
-11. plugin_stop() called on shutdown
-   ↓
-12. app.stop() - Clean shutdown
-```
+Broadcasts messages to all registered GUI components. Ensures UI updates are distributed to multiple windows/widgets without direct coupling.
 
-### Required EDMC Callbacks
+### Key Responsibilities
+
+1. **Broadcast LocationMessage** - System/body location updates
+2. **Broadcast GuiUpdateMessage** - Widget-specific updates
+3. **Broadcast ScanMessage** - Live scan feed
+4. **Manage GUI Registry** - Track all GUI component queues
+5. **Thread-Safe Broadcasting** - Safe concurrent access
+
+### Constructor
 
 ```python
-# load.py
+OutputDispatcher(app: App)
+```
 
-def plugin_start3(plugin_dir: str) -> str:
-    """REQUIRED: Initialize plugin."""
-    # Setup App and Disco2
-    pass
+**Parameters:**
+- `app: App` - Application instance
 
-def plugin_stop() -> None:
-    """RECOMMENDED: Clean shutdown."""
-    # Call app.stop()
-    pass
+### Properties
 
+| Property | Type | Description |
+|----------|------|-------------|
+| `input_queue` | `Queue` | Messages to broadcast (inherited) |
+
+### Public Methods
+
+| Method | Signature | Description |
+|--------|-----------|-------------|
+| `process_message()` | `(msg: DiscoMessage) -> None` | Broadcast to all GUIs |
+| `register_gui_queue()` | `(q: Queue) -> None` | Add GUI component queue |
+
+### Broadcasting Strategy
+
+```python
+def process_message(self, msg: DiscoMessage) -> None:
+    queues = self._get_data(key=_Keys.GUI_QUEUES)
+    for q in queues:
+        try:
+            q.put(msg)  # Non-blocking broadcast
+        except Exception as e:
+            self.logger.message_error = f"Failed to broadcast: {e}"
+```
+
+**Note:** Current implementation broadcasts ALL messages to ALL GUIs. Future enhancement: selective routing based on `widget_id` in `GuiUpdateMessage`.
+
+### Usage Example
+
+```python
+from disco2.comm.dispatcher import OutputDispatcher
+from disco2.comm.messages import LocationMessage
+
+# Created automatically by Dispatcher
+output_disp = dispatcher.output_dispatcher
+
+# Register GUI components
+from queue import Queue
+gui1_queue = Queue()
+gui2_queue = Queue()
+
+output_disp.register_gui_queue(gui1_queue)
+output_disp.register_gui_queue(gui2_queue)
+
+# Send location update
+msg = LocationMessage(system="Sol", body="Earth")
+output_disp.input_queue.put(msg)
+
+# Both GUI queues receive the message
+```
+
+---
+
+## Message Flow Patterns
+
+### Pattern 1: Journal Event Processing
+
+**Flow:** EDMC Hook → InputDispatcher → Processor → OutputDispatcher → GUIs
+
+```python
+# 1. EDMC calls journal_entry()
 def journal_entry(cmdr, is_beta, system, station, entry, state):
-    """OPTIONAL: Process journal events."""
-    # Call disco.journal_dispatcher()
-    pass
+    # 2. Wrap in message
+    msg = RawJournalMessage(cmdr=cmdr, is_beta=is_beta, raw_data=entry)
+    
+    # 3. Send to InputDispatcher
+    disco2_plugin.dispatcher.input_dispatcher.input_queue.put(msg)
+    
+    # 4. InputDispatcher processes based on event type
+    #    - Location events → LocationMessage → OutputDispatcher
+    #    - Scan events → ScanMessage → OutputDispatcher
+    #    - Screenshot events → ScreenshotProcessingMessage → Screenshot Processor
 ```
 
-### Thread Safety Considerations
+### Pattern 2: Database Query (Request-Response)
 
-- **Main Thread:** `plugin_start3()`, `journal_entry()`, UI operations
-- **Background Thread:** `LoggingServer.run()`, `EdJournalDispatcher.run()`
-- **Thread-Safe Operations:**
-  - `disco.journal_dispatcher()` - Queues events safely
-  - `logger.message_*` - Queue-based logging
-  - BData operations - Internal locks
+**Flow:** Component → InputDispatcher → Database Processor → Reply Queue
 
-**Best Practices:**
-- Never block main thread with slow operations
-- Use queues for cross-thread communication
-- Always stop background threads in `plugin_stop()`
-- Check `config.shutting_down` before UI updates
+```python
+from disco2.comm.messages import DbQueryMessage, DbResponseMessage
+from queue import Queue
+
+# 1. Create reply queue
+reply_queue = Queue()
+
+# 2. Create query message
+query = DbQueryMessage(
+    query_object={"find_system": "Sol"},
+    reply_queue=reply_queue
+)
+
+# 3. Send to InputDispatcher
+dispatcher.input_dispatcher.input_queue.put(query)
+
+# 4. Database processor sends response
+response: DbResponseMessage = reply_queue.get(timeout=5.0)
+```
+
+### Pattern 3: GUI Update Broadcast
+
+**Flow:** Processor → OutputDispatcher → All GUIs
+
+```python
+from disco2.comm.messages import GuiUpdateMessage
+
+# 1. Create update message
+msg = GuiUpdateMessage(
+    widget_id="status_label",
+    key="text",
+    value="Current System: Sol"
+)
+
+# 2. Send to OutputDispatcher
+dispatcher.output_dispatcher.input_queue.put(msg)
+
+# 3. All registered GUI queues receive message
+# 4. Each GUI widget checks widget_id and updates accordingly
+```
+
+### Pattern 4: Location Update Propagation
+
+**Flow:** InputDispatcher → OutputDispatcher → All GUIs (automatic)
+
+```python
+# 1. FSDJump event received
+msg = RawJournalMessage(cmdr="Test", is_beta=False, raw_data={
+    "event": "FSDJump",
+    "StarSystem": "Alpha Centauri",
+    "SystemAddress": 98765
+})
+
+# 2. InputDispatcher._handle_raw_journal() processes
+#    - Updates internal CurrentStarSystem state
+#    - Creates LocationMessage
+
+# 3. InputDispatcher.send_to_output() bridges to OutputDispatcher
+
+# 4. OutputDispatcher broadcasts to all GUIs automatically
+```
 
 ---
 
-## See Also
+## Integration with Core Components
 
-- **[Plugin API Reference](PLUGIN_API.md)** - EDMC plugin API documentation
-- **[Dependencies Documentation](DEPENDENCIES.md)** - Complete dependency reference
-- **[Code Examples](EXAMPLES.md)** - More practical examples
-- **[JskToolBox Documentation](../disco2/jsktoolbox/README.md)** - Utility library reference
+### Integration with App and Disco2
+
+**File:** `disco2/core.py`
+
+```python
+from disco2.core import App, Disco2
+
+# App provides logging and configuration
+app = App()
+
+# Disco2 creates and manages Dispatcher
+disco2 = Disco2(app)
+
+# Dispatcher lifecycle managed by Disco2
+# - Created in Disco2.__init__()
+# - Started in Disco2.plugin_start()
+# - Stopped in Disco2.plugin_stop()
+```
+
+**Disco2 Responsibilities:**
+- Create Dispatcher instance
+- Register all processor queues
+- Register all GUI component queues
+- Start/stop dispatcher on plugin lifecycle events
+
+### Integration with Processors
+
+**Processors consume messages from registered queues:**
+
+```python
+# Database Processor
+class DatabaseProcessor(MessageConsumerMixin):
+    def __init__(self, dispatcher: Dispatcher):
+        self._init_consumer()
+        dispatcher.register_db_queue(self.input_queue)
+    
+    def process_message(self, msg: DiscoMessage):
+        if isinstance(msg, DbArchivalMessage):
+            # Store in database
+            pass
+        elif isinstance(msg, DbQueryMessage):
+            # Query database, send response
+            pass
+
+# Screenshot Processor
+class ScreenshotProcessor(MessageConsumerMixin):
+    def __init__(self, dispatcher: Dispatcher):
+        self._init_consumer()
+        dispatcher.register_screenshot_queue(self.input_queue)
+    
+    def process_message(self, msg: DiscoMessage):
+        if isinstance(msg, ScreenshotProcessingMessage):
+            # Convert screenshot
+            pass
+```
+
+### Integration with GUI Components
+
+**GUI Widgets consume broadcasts from OutputDispatcher:**
+
+```python
+from disco2.comm.widgets import TkQueryableMixin
+
+class MyWidget(TkQueryableMixin):
+    def __init__(self, dispatcher: Dispatcher):
+        self._init_consumer()
+        dispatcher.register_gui_queue(self.input_queue)
+    
+    def process_message(self, msg: DiscoMessage):
+        if isinstance(msg, LocationMessage):
+            # Update location label
+            self.system_label.config(text=msg.system)
+        elif isinstance(msg, GuiUpdateMessage):
+            if msg.widget_id == "my_widget":
+                # Widget-specific update
+                pass
+```
 
 ---
 
-**Document Version:** 1.0  
-**Last Updated:** 2025-10-19  
-**Maintained By:** Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+## Thread Safety
+
+### Queue-Based Communication
+
+All inter-component communication uses Python's `queue.Queue`, which is **thread-safe**:
+
+```python
+# Producer (any thread)
+dispatcher.input_dispatcher.input_queue.put(msg)
+
+# Consumer (dispatcher thread)
+msg = self.input_queue.get(timeout=0.2)
+```
+
+### Thread Lifecycle
+
+```python
+# Start
+def start(self):
+    # InputDispatcher thread
+    t_in = threading.Thread(
+        target=self.input_dispatcher._run,
+        name="InputDispatcherThread",
+        daemon=False  # Graceful shutdown required
+    )
+    t_in.start()
+    
+    # OutputDispatcher thread
+    t_out = threading.Thread(
+        target=self.output_dispatcher._run,
+        name="OutputDispatcherThread",
+        daemon=False
+    )
+    t_out.start()
+
+# Stop
+def stop(self):
+    # Signal threads to stop
+    self.input_dispatcher._stop_event.set()
+    self.output_dispatcher._stop_event.set()
+    
+    # Wait for completion
+    t_in.join()
+    t_out.join()
+```
+
+### Best Practices
+
+1. **Never block in message handlers** - Process quickly or spawn worker
+2. **Use timeouts on queue.get()** - Avoid infinite waits
+3. **Handle exceptions gracefully** - Log errors, don't crash threads
+4. **Clean shutdown** - Always call `dispatcher.stop()` on plugin_stop()
+
+---
+
+## Performance Considerations
+
+### Message Processing Overhead
+
+**InputDispatcher:**
+- Queue polling: 0.2s timeout (low CPU usage)
+- Type checking: O(1) isinstance() calls
+- Event filtering: Dictionary lookup (fast)
+
+**OutputDispatcher:**
+- Broadcast to N GUIs: O(N) per message
+- Non-blocking queue.put() (fast)
+
+### Optimization Opportunities
+
+1. **Selective Broadcasting** - Route GuiUpdateMessage by widget_id
+2. **Message Batching** - Accumulate and send multiple updates
+3. **Priority Queues** - Critical messages processed first
+4. **Async I/O** - For database and file operations
+
+### Current Limitations
+
+- All GUIs receive all broadcasts (no selective routing yet)
+- Synchronous message processing (no async/await)
+- No message persistence (messages lost on crash)
+
+---
+
+## Debugging and Monitoring
+
+### Logging
+
+All dispatchers use `LoggingComponentMixin`:
+
+```python
+self.logger.message_info = "Dispatcher started"
+self.logger.message_warning = f"Unknown message type: {type(msg)}"
+self.logger.message_error = f"Error processing: {e}"
+```
+
+**Log Location:** See `disco2/logs.py` for configuration
+
+### Message Tracking
+
+Every message has UUID and timestamp:
+
+```python
+msg = RawJournalMessage(cmdr="Test", is_beta=False, raw_data={...})
+print(f"Message ID: {msg.id}")  # UUID
+print(f"Created: {msg.timestamp}")  # Unix timestamp
+```
+
+**Use Case:** Trace message flow through system, debug routing issues
+
+### Common Issues
+
+| Problem | Cause | Solution |
+|---------|-------|----------|
+| Messages not received | Queue not registered | Call `register_*_queue()` |
+| Dispatcher hangs | No stop signal | Call `dispatcher.stop()` |
+| GUI not updating | Queue not polled | Use `TkQueryableMixin` |
+| Unknown message warning | Wrong message type | Check isinstance() logic |
+
+---
+
+## Examples
+
+### Example 1: Full System Setup
+
+```python
+from disco2.core import App, Disco2
+from disco2.comm.dispatcher import Dispatcher
+from disco2.comm.messages import RawJournalMessage
+from queue import Queue
+
+# 1. Initialize
+app = App()
+dispatcher = Dispatcher(app)
+
+# 2. Create processors
+db_queue = Queue()
+screenshot_queue = Queue()
+
+# 3. Register queues
+dispatcher.register_db_queue(db_queue)
+dispatcher.register_screenshot_queue(screenshot_queue)
+
+# 4. Start dispatcher
+dispatcher.start()
+
+# 5. Simulate journal event
+msg = RawJournalMessage(
+    cmdr="Test Commander",
+    is_beta=False,
+    raw_data={
+        "event": "FSDJump",
+        "StarSystem": "Sol",
+        "SystemAddress": 12345
+    }
+)
+dispatcher.input_dispatcher.input_queue.put(msg)
+
+# 6. Shutdown
+dispatcher.stop()
+```
+
+### Example 2: Custom Processor
+
+```python
+from disco2.comm.mixins import MessageConsumerMixin
+from disco2.comm.messages import DiscoMessage, ScanMessage
+import threading
+
+class CustomProcessor(MessageConsumerMixin):
+    def __init__(self, dispatcher):
+        self._init_consumer()
+        
+        # Register with dispatcher
+        dispatcher.register_db_queue(self.input_queue)
+        
+        # Start processing thread
+        self.thread = threading.Thread(target=self._run, daemon=False)
+        self.thread.start()
+    
+    def process_message(self, msg: DiscoMessage):
+        if isinstance(msg, ScanMessage):
+            print(f"Scan detected: {msg.body_name} in {msg.system_name}")
+    
+    def _run(self):
+        while not self.stopped:
+            try:
+                msg = self.input_queue.get(timeout=0.2)
+                self.process_message(msg)
+            except queue.Empty:
+                continue
+
+# Usage
+processor = CustomProcessor(dispatcher)
+```
+
+### Example 3: GUI Component Registration
+
+```python
+from disco2.comm.widgets import TkQueryableMixin
+from disco2.comm.messages import LocationMessage
+import tkinter as tk
+
+class LocationLabel(tk.Label, TkQueryableMixin):
+    def __init__(self, parent, dispatcher):
+        tk.Label.__init__(self, parent, text="System: Unknown")
+        self._init_consumer()
+        
+        # Register with OutputDispatcher
+        dispatcher.register_gui_queue(self.input_queue)
+        
+        # Start Tkinter polling
+        self._query_queue()
+    
+    def process_message(self, msg):
+        if isinstance(msg, LocationMessage):
+            self.config(text=f"System: {msg.system}")
+
+# Usage
+root = tk.Tk()
+label = LocationLabel(root, dispatcher)
+root.mainloop()
+```
+
+---
+
+## Related Documentation
+
+- **[Messages Module](MESSAGES.md)** - All message types and usage
+- **[Modules Package](MODULES.md)** - Processor implementations
+- **[Communication Mixins](COMM.md)** - MessageConsumerMixin, MessageProducerMixin
+- **[Plugin API](PLUGIN_API.md)** - Integration with EDMC hooks
+
+---
+
+## API Reference
+
+### Dispatcher Class API
+
+```python
+class Dispatcher(BData, LoggingComponentMixin):
+    def __init__(self, app: App) -> None: ...
+    
+    # Properties
+    @property
+    def input_dispatcher(self) -> InputDispatcher: ...
+    @property
+    def output_dispatcher(self) -> OutputDispatcher: ...
+    
+    # Methods
+    def start(self) -> None: ...
+    def stop(self) -> None: ...
+    def register_db_queue(self, q: Queue) -> None: ...
+    def register_gui_queue(self, q: Queue) -> None: ...
+    def register_screenshot_queue(self, q: Queue) -> None: ...
+    def send_to_output(self, msg: DiscoMessage) -> None: ...
+```
+
+### InputDispatcher Class API
+
+```python
+class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
+    def __init__(self, app: App, parent: Dispatcher) -> None: ...
+    
+    # Properties
+    @property
+    def parent(self) -> Dispatcher: ...
+    
+    # Methods
+    def process_message(self, msg: DiscoMessage) -> None: ...
+    def register_db_queue(self, q: Queue) -> None: ...
+    def register_screenshot_queue(self, q: Queue) -> None: ...
+```
+
+### OutputDispatcher Class API
+
+```python
+class OutputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
+    def __init__(self, app: App) -> None: ...
+    
+    # Methods
+    def process_message(self, msg: DiscoMessage) -> None: ...
+    def register_gui_queue(self, q: Queue) -> None: ...
+```
+
+---
+
+**Last Updated:** 2026-02-13  
+**Author:** Jacek 'Szumak' Kotlarski  
+**Version:** V2 Architecture (Dispatcher-based)  
+**Replaces:** EdJournalDispatcher (V1, removed)

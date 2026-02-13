@@ -13,11 +13,88 @@
 
 ## Table of Contents
 
-1. [Complete Plugin Template](#complete-plugin-template)
-2. [Journal Event Examples](#journal-event-examples)
-3. [UI Examples](#ui-examples)
-4. [Background Worker Examples](#background-worker-examples)
-5. [Testing Examples](#testing-examples)
+1. [V2 Message-Based Architecture](#v2-message-based-architecture)
+2. [Complete Plugin Template](#complete-plugin-template)
+3. [Journal Event Examples](#journal-event-examples)
+4. [UI Examples](#ui-examples)
+5. [Background Worker Examples](#background-worker-examples)
+6. [Testing Examples](#testing-examples)
+
+---
+
+## V2 Message-Based Architecture
+
+### Overview
+
+Disco2 v0.4+ uses a message-based architecture for event processing. All journal events are wrapped in typed `DiscoMessage` objects and routed through `Dispatcher`.
+
+**Key Components:**
+- **RawJournalMessage** - Wraps EDMC journal_entry() events
+- **Dispatcher** - Routes messages to processors
+- **InputDispatcher** - Handles incoming events
+- **OutputDispatcher** - Broadcasts UI updates
+
+### Basic Message Flow
+
+```python
+from disco2.comm.messages import RawJournalMessage
+
+def journal_entry(cmdr, is_beta, system, station, entry, state):
+    # 1. Wrap event in message
+    msg = RawJournalMessage(
+        cmdr=cmdr,
+        is_beta=is_beta,
+        raw_data=entry
+    )
+    
+    # 2. Send to dispatcher
+    disco.dispatcher.input_dispatcher.input_queue.put(msg)
+    
+    # 3. InputDispatcher routes to appropriate processor
+    # 4. Processor sends updates via OutputDispatcher
+    # 5. GUI components receive updates automatically
+```
+
+### Message Types Reference
+
+```python
+from disco2.comm.messages import (
+    DiscoMessage,           # Base class (abstract)
+    RawJournalMessage,      # Journal events
+    DbArchivalMessage,      # Database writes
+    ScreenshotProcessingMessage,  # Screenshot conversion
+    GuiUpdateMessage,       # UI updates
+    DbQueryMessage,         # Database queries
+    DbResponseMessage,      # Query results
+    ScanMessage,            # Scan events
+    StatusMessage,          # Status bar messages
+    LocationMessage,        # Location updates
+)
+```
+
+**See:** [Messages Module Documentation](MESSAGES.md) for detailed API
+
+### Required Imports
+
+```python
+# Core components
+from disco2.core import App, Disco2
+
+# Dispatcher
+from disco2.comm.dispatcher import Dispatcher
+
+# Messages
+from disco2.comm.messages import (
+    RawJournalMessage,
+    LocationMessage,
+    StatusMessage,
+)
+
+# Processors (if needed)
+from disco2.modules.screenshot import ScreenshotProcessor
+from disco2.modules.starsystem import StarSystemProcessor
+from disco2.modules.status import StatusProcessor
+```
 
 ---
 
@@ -47,7 +124,9 @@ from threading import Thread, Event
 
 from config import config
 import myNotebook as nb
-from disco2 import App, Disco2
+from disco2.core import App, Disco2
+from disco2.comm.dispatcher import Dispatcher
+from disco2.comm.messages import RawJournalMessage
 
 # #[Global Variables]#########################################################
 
@@ -268,8 +347,10 @@ def journal_entry(
             
             disco.logger.message_info = f"Discovery #{discovery_count}: {entry.get('Name', 'Unknown')}"
         
-        # Forward to dispatcher
-        disco.journal_dispatcher(cmdr, entry)
+        # Forward to dispatcher (v2 architecture)
+        msg = RawJournalMessage(cmdr=cmdr, is_beta=is_beta, raw_data=entry)
+        if disco.dispatcher:
+            disco.dispatcher.input_dispatcher.input_queue.put(msg)
         
         return None
         

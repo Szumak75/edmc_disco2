@@ -12,12 +12,12 @@ Exports App, Disco2, and Dispatcher classes.
 
 from importlib import import_module
 from types import ModuleType
-from typing import TYPE_CHECKING, Any, Dict, Tuple
+from typing import TYPE_CHECKING, Any, Dict, Tuple, List
 
 __author__: str = "Jacek 'Szumak' Kotlarski"
 __author_email__: str = "szumak@virthost.pl"
 __plugin_name__: str = "Disco2"
-__version_info__: tuple[int, int, int] = (0, 4, 7)
+__version_info__: Tuple[int, int, int] = (0, 4, 8)
 __version_string__: str = ".".join(map(str, __version_info__))
 
 
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from .core import Disco2
     from .comm.dispatcher import Dispatcher
 
-__all__: list[str] = [
+__all__: List[str] = [
     "App",
     "Disco2",
     "Dispatcher",
@@ -61,7 +61,7 @@ def __getattr__(name: str) -> Any:
     return value
 
 
-def __dir__() -> list[str]:
+def __dir__() -> List[str]:
     """Expose lazy exports to dir()."""
     return sorted(__all__)
 
