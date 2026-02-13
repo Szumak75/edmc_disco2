@@ -804,6 +804,14 @@ class Disco2(LoggingComponentMixin):
         if location is None:
             return
 
+        # get prefix
+        prefix = ""
+        # scoopable star systems are more interesting, so we add a fuel pump emoji as a prefix to make them stand out in the UI
+        if location.is_fuel_scoopable:
+            prefix = f"⛽{prefix}"
+        else:
+            prefix = ""
+
         if isinstance(location, CurrentStarSystem):
             self.__current_star_system = location
             ss_label: Optional[tk.Label] = self._get_data(
@@ -811,7 +819,7 @@ class Disco2(LoggingComponentMixin):
             )
             if ss_label:
                 name = location.star_system if location.star_system else ""
-                ss_label.config(text=name)
+                ss_label.config(text=f"{prefix}{name}")
 
         elif isinstance(location, JumpToStarSystem):
             self.__jump_to_star_system = location
@@ -820,7 +828,7 @@ class Disco2(LoggingComponentMixin):
             )
             if jt_label:
                 name = location.star_system if location.star_system else ""
-                jt_label.config(text=name)
+                jt_label.config(text=f"{prefix}{name}")
 
     # #[PROTECTED PROPERTIES]##############################################################
     @property

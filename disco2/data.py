@@ -308,6 +308,24 @@ class StarSystem(BData):
         """Set the star class."""
         self._set_data(key=_Keys.STAR_CLASS, value=value)
 
+    @property
+    def is_fuel_scoopable(self) -> Optional[bool]:
+        """Determine if the star is fuel scoopable based on its class."""
+        star_class = self.star_class
+        if star_class is None:
+            return None
+        # List of fuel scoopable star classes based on Elite Dangerous data
+        fuel_scoopable_classes = {
+            "O",
+            "B",
+            "A",
+            "F",
+            "G",
+            "K",
+            "M",
+        }
+        return star_class in fuel_scoopable_classes
+
 
 class CurrentStarSystem(StarSystem):
     """Data structure representing the current star system, extending StarSystem."""
