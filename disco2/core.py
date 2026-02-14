@@ -11,6 +11,7 @@ workers, and journal event coordination. Implements three-tier architecture:
 App (lifecycle) → Disco2 (controller) → EdJournalDispatcher (worker).
 """
 
+import copy
 from queue import Queue
 import os
 import queue
@@ -1196,7 +1197,9 @@ class Disco2(LoggingComponentMixin):
                 continue
 
             if isinstance(msg, LocationMessage):
-                star_system = msg.star_system
+                star_system: Union[CurrentStarSystem, JumpToStarSystem] = (
+                    msg.star_system
+                )
 
                 # Enrich with DB data if it's JumpToStarSystem or CurrentStarSystem
                 if isinstance(star_system, (JumpToStarSystem, CurrentStarSystem)):
@@ -1204,6 +1207,14 @@ class Disco2(LoggingComponentMixin):
 
                 self.logger.message_debug = f"Output LocationMessage received for system: {star_system.star_system}"
                 self.__update_location(star_system)
+            elif isinstance(msg, ScanMessage):
+                self.logger.message_debug = f"Output ScanMessage received for system: {msg.star_system}"
+                # For now, we just log the scan message. In the future, we could update the UI with scan progress or results.
+                if msg.star_system and msg.star_system == self.__current_star_system.star_system:
+                    self.logger.message_debug = f"ScanMessage is for current system: {msg.star_system}"
+                    requested_system: CurrentStarSystem = copy.deepcopy(self.__current_star_system)
+                    self.__enrich_star_system_from_db(requested_system)
+                    self.__update_location(requested_system)
             else:
                 self.logger.message_debug = (
                     f"Output message received: {type(msg).__name__}"

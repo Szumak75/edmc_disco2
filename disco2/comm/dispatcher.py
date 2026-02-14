@@ -173,10 +173,12 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
                 ss_queue.put(ss_msg)
 
         # 4. Logic: Live Feed (Scan) - Parallel Push
-        if event_type == "Scan":
+        if event_type in (EDEventNames.SCAN, EDEventNames.FSS_ALL_BODIES_FOUND):
             # Transform to ScanMessage
             scan_msg = ScanMessage(
-                star_system=raw_data.get(EDKeys.STAR_SYSTEM, ""),
+                star_system=raw_data.get(
+                    EDKeys.STAR_SYSTEM, raw_data.get(EDKeys.SYSTEM_NAME, "")
+                ),
                 system_address=raw_data.get(EDKeys.SYSTEM_ADDRESS, 0),
                 star_pos=raw_data.get(EDKeys.STAR_POS, []),
                 scan_data=raw_data,
