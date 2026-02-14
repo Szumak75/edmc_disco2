@@ -721,6 +721,69 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                             f"New star system updated: {new_system.name}"
                         )
 
+    def _query_system_enrichment(self, query: Dict) -> Optional[Dict]:
+        """Query system enrichment data for StarSystem objects.
+
+        Retrieves star_class, body_count, and scanned_body_count from database.
+        Scanned bodies are those with TBodyFeatures that have either star_type
+        or body_type == "Planet".
+
+        ### Arguments:
+        * query: Dict - Query parameters with system_address.
+
+        ### Returns:
+        Optional[Dict] - Enrichment data or None if system not found.
+        """
+        system_address = query.get("system_address")
+        if not system_address:
+            self.logger.message_warning = "system_enrichment query missing system_address"
+            return None
+
+        ESystem = self.entities.ESystem
+        EBody = self.entities.EBody
+        EBodyFeatures = self.entities.EBody_Features
+
+        # Find system
+        star_system = ESystem.get(system_address=system_address)
+        if not star_system:
+            self.logger.message_debug = f"System not found: {system_address}"
+            return None
+
+        # Get star_class and body_count (simple fields)
+        star_class = star_system.star_class
+        body_count = star_system.body_count
+
+        # Calculate scanned_body_count (complex query)
+        # Count bodies with features that are either stars or planets
+        scanned_count = 0
+        
+        # Query all bodies for this system that have features
+        bodies_with_features = EBody.select(
+            lambda b: b.system == star_system and b.features is not None
+        )
+        
+        for body in bodies_with_features:
+            features = body.features
+            # Check if it's a star (has star_type) or planet (planet_class is not None)
+            if features.star_type is not None:
+                scanned_count += 1
+            # elif features.body_type == EDKeys.PLANET:
+            #     scanned_count += 1
+            elif features.planet_class is not None:
+                scanned_count += 1
+
+        self.logger.message_debug = (
+            f"System enrichment for {star_system.name}: "
+            f"star_class={star_class}, body_count={body_count}, "
+            f"scanned_body_count={scanned_count}"
+        )
+
+        return {
+            "star_class": star_class,
+            "body_count": body_count,
+            "scanned_body_count": scanned_count,
+        }
+
     def _handle_query(self, msg: DbQueryMessage) -> None:
         """Handle synchronous query request.
 
@@ -736,14 +799,11 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 status = "OK"
                 error = None
 
-                # Example Logic: Fetch Star System
-                # Real logic should dispatch based on query_obj type
-                # For now, let's assume query_obj is a dict or simple object
-
-                # NOTE: Implementation depends on specific Query Objects defined later.
-                # Here is a placeholder generic handler
-
-                if hasattr(query_obj, "system_address"):
+                # Handle system enrichment query
+                if isinstance(query_obj, dict) and query_obj.get("type") == "system_enrichment":
+                    result_data = self._query_system_enrichment(query_obj)
+                # Legacy: attribute-based query
+                elif hasattr(query_obj, "system_address"):
                     ESystem = self.entities.ESystem
                     sys_addr = getattr(query_obj, "system_address")
                     entity = ESystem.get(system_address=sys_addr)
@@ -751,6 +811,9 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                         result_data = entity.to_dict(with_collections=True)
                     else:
                         result_data = None  # Not found
+                else:
+                    error = f"Unsupported query type: {type(query_obj)}"
+                    status = "ERROR"
 
                 # Send response
                 response = DbResponseMessage(
@@ -866,13 +929,14 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
 
         # FSDJump single body
         body_name = event.get(EDKeys.BODY, None)
+        body_id = event.get(EDKeys.BODY_ID, 0)
         if body_name:
             EBody = self.entities.EBody
-            body = EBody.get(system=star_system, body_id=0)
+            body = EBody.get(system=star_system, body_id=body_id)
             if not body:
                 body = EBody(
                     system=star_system,
-                    body_id=0,
+                    body_id=body_id,
                     body_name=body_name,
                     timestamp=timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0)),
                     create_timestamp=timestamp_formatter(
@@ -909,7 +973,12 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 scan_type = "BaryCentre"
             else:
                 body_name = event.get(EDKeys.BODY_NAME, None)
-                body_type = event.get(EDKeys.BODY_TYPE, None)
+                if event.get(EDKeys.PLANET_CLASS, None):
+                    body_type = EDKeys.PLANET
+                elif event.get(EDKeys.STAR_TYPE, None):
+                    body_type = EDKeys.STAR
+                else:
+                    body_type = None
 
             # Planets
             ascending_node = event.get(EDKeys.ASCENDING_NODE, None)

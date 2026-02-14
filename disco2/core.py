@@ -30,7 +30,7 @@ from disco2.jsktoolbox.raisetool import Raise
 
 
 from inspect import currentframe
-from typing import Any, Dict, Optional, Union, cast, TYPE_CHECKING
+from typing import Any, Dict, List, Optional, Union, cast, TYPE_CHECKING
 import tkinter as tk
 from disco2.jsktoolbox.tktool import CreateToolTip
 from disco2.modules import (
@@ -1103,6 +1103,84 @@ class Disco2(LoggingComponentMixin):
         self.logger.message_info = "EDMC plugin app action invoked"
         self._main_dialog.show()
 
+    def __enrich_star_system_from_db(self, star_system: StarSystem) -> None:
+        """Enrich StarSystem object with data from database.
+
+        Queries database for star_class, body_count, and scanned_body_count
+        using system_address as identifier. Updates StarSystem properties
+        with retrieved data.
+
+        ### Arguments:
+        * star_system: StarSystem - The star system object to enrich.
+        """
+        from disco2.comm.messages import DbQueryMessage, DbResponseMessage
+        from queue import Queue, Empty
+
+        # Skip if no system_address
+        if star_system.system_address is None:
+            self.logger.message_debug = "Cannot enrich: system_address is None"
+            return
+
+        # Create reply queue
+        reply_queue: Queue = Queue()
+
+        # Build query
+        query = DbQueryMessage(
+            query_object={
+                "type": "system_enrichment",
+                "system_address": star_system.system_address,
+            },
+            reply_queue=reply_queue,
+        )
+
+        # Send to DbProcessor
+        self._dispatcher.input_dispatcher.input_queue.put(query)
+
+        # Wait for response with timeout
+        try:
+            response: DbResponseMessage = reply_queue.get(timeout=3.0)
+
+            if response.status == "OK" and response.data:
+                # Update star_system with DB data
+                data: Optional[Union[Dict[str, Any], List]] = response.data
+                if not data:
+                    self.logger.message_debug = f"No DB data found for system_address {star_system.system_address}"
+                    raise Empty()
+                if isinstance(data, List):
+                    self.logger.message_warning = f"Unexpected list data for system_address {star_system.system_address}"
+                    raise Empty()  # No data found for system_address
+
+                if data.get("star_class") is not None:
+                    star_system.star_class = data["star_class"]
+
+                if data.get("body_count") is not None:
+                    star_system.body_count = data["body_count"]
+
+                if data.get("scanned_body_count") is not None:
+                    star_system.scanned_body_count = data["scanned_body_count"]
+
+                self.logger.message_debug = (
+                    f"Enriched {star_system.star_system}: "
+                    f"star_class={star_system.star_class}, "
+                    f"body_count={star_system.body_count}, "
+                    f"scanned={star_system.scanned_body_count}"
+                )
+                # update UI with enriched data
+                self.__update_location(star_system)
+            elif response.status == "ERROR":
+                self.logger.message_warning = (
+                    f"DB enrichment failed: {response.error_msg}"
+                )
+            else:
+                self.logger.message_debug = (
+                    f"No DB data found for system_address {star_system.system_address}"
+                )
+
+        except Empty:
+            self.logger.message_warning = (
+                f"DB enrichment timeout for system {star_system.star_system}"
+            )
+
     def __output_listener(self) -> None:
         """Worker thread for OutputDispatcher messages."""
         from disco2.comm.messages import DiscoMessage, GuiUpdateMessage, ScanMessage
@@ -1118,10 +1196,14 @@ class Disco2(LoggingComponentMixin):
                 continue
 
             if isinstance(msg, LocationMessage):
-                self.logger.message_debug = (
-                    f"Output LocationMessage received for system: {msg.star_system}"
-                )
-                self.__update_location(msg.star_system)
+                star_system = msg.star_system
+
+                # Enrich with DB data if it's JumpToStarSystem or CurrentStarSystem
+                if isinstance(star_system, (JumpToStarSystem, CurrentStarSystem)):
+                    self.__enrich_star_system_from_db(star_system)
+
+                self.logger.message_debug = f"Output LocationMessage received for system: {star_system.star_system}"
+                self.__update_location(star_system)
             else:
                 self.logger.message_debug = (
                     f"Output message received: {type(msg).__name__}"
@@ -1178,23 +1260,24 @@ class Disco2(LoggingComponentMixin):
         else:
             prefix = ""
 
+        # get suffix
+        suffix = ""
+        body_count = "??"
+        scanned_body_count = "??"
+        if location.body_count is not None:
+            body_count = str(location.body_count)
+        if location.scanned_body_count is not None:
+            scanned_body_count = str(location.scanned_body_count)
+        suffix = f"[{scanned_body_count}/{body_count}]"
+
         if isinstance(location, CurrentStarSystem):
             self.__current_star_system = location
-            ss_label: Optional[tk.Label] = self._get_data(
-                key=_Keys.SS_LABEL, default_value=None
-            )
-            if ss_label:
-                name = location.star_system if location.star_system else ""
-                ss_label.config(text=f"{prefix} {name}")
-
+            name = location.star_system if location.star_system else ""
+            self.__star_system_label.config(text=f"{prefix} {name} {suffix}")
         elif isinstance(location, JumpToStarSystem):
             self.__jump_to_star_system = location
-            jt_label: Optional[tk.Label] = self._get_data(
-                key=_Keys.JT_LABEL, default_value=None
-            )
-            if jt_label:
-                name = location.star_system if location.star_system else ""
-                jt_label.config(text=f"{prefix} {name}")
+            name = location.star_system if location.star_system else ""
+            self.__jump_to_label.config(text=f"{prefix} {name} {suffix}")
 
 
 # #[EOF]#######################################################################
