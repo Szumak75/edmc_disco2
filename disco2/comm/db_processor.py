@@ -15,12 +15,15 @@ from typing import Any, Dict, List, Optional, Union, TYPE_CHECKING
 import queue
 import threading
 
+from scipy import cluster
+
 # Setup Pony ORM (Project specific)
 # Ensure project root is in path
 project_root = Path(__file__).parent.parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
+from disco2.jsktoolbox.edmctool.edsm_keys import EdsmKeys
 import disco2.pony312
 
 sys.modules["pony"] = disco2.pony312
@@ -736,7 +739,9 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         """
         system_address = query.get("system_address")
         if not system_address:
-            self.logger.message_warning = "system_enrichment query missing system_address"
+            self.logger.message_warning = (
+                "system_enrichment query missing system_address"
+            )
             return None
 
         ESystem = self.entities.ESystem
@@ -756,12 +761,12 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         # Calculate scanned_body_count (complex query)
         # Count bodies with features that are either stars or planets
         scanned_count = 0
-        
+
         # Query all bodies for this system that have features
         bodies_with_features = EBody.select(
             lambda b: b.system == star_system and b.features is not None
         )
-        
+
         for body in bodies_with_features:
             features = body.features
             # Check if it's a star (has star_type) or planet (planet_class is not None)
@@ -800,7 +805,10 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 error = None
 
                 # Handle system enrichment query
-                if isinstance(query_obj, dict) and query_obj.get("type") == "system_enrichment":
+                if (
+                    isinstance(query_obj, dict)
+                    and query_obj.get("type") == "system_enrichment"
+                ):
                     result_data = self._query_system_enrichment(query_obj)
                 # Legacy: attribute-based query
                 elif hasattr(query_obj, "system_address"):
@@ -927,37 +935,45 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         """
         updated = False
 
-        # FSDJump single body
-        body_name = event.get(EDKeys.BODY, None)
-        body_id = event.get(EDKeys.BODY_ID, 0)
-        if body_name:
-            EBody = self.entities.EBody
-            body = EBody.get(system=star_system, body_id=body_id)
-            if not body:
-                body = EBody(
-                    system=star_system,
-                    body_id=body_id,
-                    body_name=body_name,
-                    timestamp=timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0)),
-                    create_timestamp=timestamp_formatter(
-                        event.get(EDKeys.TIMESTAMP, 0)
-                    ),
-                )
-                # features star_type
-                self.entities.EBody_Features(
-                    body=body, star_type=star_system.star_class
-                )
-                updated = True
-            else:
-                if body.body_name != body_name:
-                    body.body_name = body_name
-                    updated = True
-                if body.timestamp <= timestamp_formatter(
-                    event.get(EDKeys.TIMESTAMP, 0)
-                ):
-                    body.timestamp = timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
-                    updated = True
+        # rings for clusters
+        cluster_ring: List[Dict[str, Any]] = []
 
+        # FSDJump single body
+        if event.get(EDKeys.EVENT, None) in (
+            EDEventNames.FSD_JUMP,
+            EDEventNames.CARRIER_JUMP,
+        ):
+            body_name = event.get(EDKeys.BODY, None)
+            body_id = event.get(EDKeys.BODY_ID, 0)
+            if body_name:
+                EBody = self.entities.EBody
+                body = EBody.get(system=star_system, body_id=body_id)
+                if not body:
+                    body = EBody(
+                        system=star_system,
+                        body_id=body_id,
+                        body_name=body_name,
+                        timestamp=timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0)),
+                        create_timestamp=timestamp_formatter(
+                            event.get(EDKeys.TIMESTAMP, 0)
+                        ),
+                    )
+                    # features star_type
+                    self.entities.EBody_Features(
+                        body=body, star_type=star_system.star_class
+                    )
+                    updated = True
+                else:
+                    if body.body_name != body_name:
+                        body.body_name = body_name
+                        updated = True
+                    if body.timestamp <= timestamp_formatter(
+                        event.get(EDKeys.TIMESTAMP, 0)
+                    ):
+                        body.timestamp = timestamp_formatter(
+                            event.get(EDKeys.TIMESTAMP, 0)
+                        )
+                        updated = True
         # Scan data
         elif event.get(EDKeys.EVENT, None) in (
             EDEventNames.SCAN,
@@ -968,9 +984,9 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
 
             # BaryCentre
             if event.get(EDKeys.EVENT, None) == EDEventNames.SCAN_BARY_CENTRE:
-                body_name = event.get(EDKeys.BODY_NAME, "BaryCentre")
-                body_type = "BaryCentre"
-                scan_type = "BaryCentre"
+                body_name = event.get(EDKeys.BODY_NAME, EDKeys.BARY_CENTRE)
+                body_type = EDKeys.BARY_CENTRE
+                scan_type = EDKeys.BARY_CENTRE
             else:
                 body_name = event.get(EDKeys.BODY_NAME, None)
                 if event.get(EDKeys.PLANET_CLASS, None):
@@ -1067,6 +1083,16 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                             body.parents.clear()
                         for item in parents:
                             for parent_name, parent_body_id in item.items():
+                                if parent_name == EDKeys.RING:
+                                    cluster_ring.append(
+                                        {
+                                            "body_id": parent_body_id,
+                                            "parents": parents,
+                                            "timestamp": timestamp_formatter(
+                                                event.get(EDKeys.TIMESTAMP, 0)
+                                            ),
+                                        }
+                                    )
                                 self.entities.EBody_Parents(
                                     body=body,
                                     parent_body_id=parent_body_id,
@@ -1251,6 +1277,73 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                             )
 
                     commit()
+        if cluster_ring:
+            # Handle cluster rings - create separate body entries with type "Ring"
+            updated |= self.__star_system_update_cluster(cluster_ring, star_system)
+
+        return updated
+
+    def __star_system_update_cluster(
+        self, cluster_ring: List[Dict[str, Any]], star_system: Any
+    ) -> bool:
+        """Internal method to update cluster bodies based on ring data.
+
+        ### Arguments:
+        * cluster_ring: List[Dict[str, Any]] - The cluster ring data.
+        * star_system: Any - The star system entity.
+
+        ### Returns:
+        bool - True if updated, False otherwise.
+        """
+        new_parents = []
+        found_ring = False
+        updated = False
+
+        # This method would handle creating/updating bodies for cluster rings
+        # based on the cluster_ring list populated in __star_system_update_bodies.
+        # For each body_id in cluster_ring, we would create or update a body with body_type "Ring" and link it to the star_system.
+        for item in cluster_ring:
+            body_id = item.get("body_id")
+            parents = item.get("parents", [])
+            timestamp = item.get("timestamp")
+            # build parents list for the cluster ring body
+            for item in parents:
+                if found_ring:
+                    new_parents.append(item)
+                elif EDKeys.RING in item:
+                    found_ring = True
+
+            EBody = self.entities.EBody
+            body = EBody.get(system=star_system, body_id=body_id)
+            if body:
+                # Update existing cluster ring body
+                if body.timestamp <= timestamp:
+                    body.timestamp = timestamp
+                    updated = True
+            else:
+                # Create new cluster ring body
+                body = EBody(
+                    system=star_system,
+                    body_id=body_id,
+                    body_name=f"Cluster Ring {body_id}",
+                    timestamp=timestamp,
+                    create_timestamp=timestamp,
+                )
+                self.entities.EBody_Features(body=body, body_type=EDKeys.RING)
+                updated = True
+
+            # Update parents for the cluster ring body
+            if new_parents:
+                if body.parents:
+                    body.parents.clear()
+                for parent in new_parents:
+                    for parent_name, parent_body_id in parent.items():
+                        self.entities.EBody_Parents(
+                            body=body,
+                            parent_body_id=parent_body_id,
+                            parent_name=parent_name,
+                        )
+                updated = True
 
         return updated
 

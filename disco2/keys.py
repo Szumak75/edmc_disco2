@@ -55,6 +55,7 @@ class EDKeys(object, metaclass=ReadOnlyClass):
     AXIAL_TILT: str = "AxialTilt"
     BANK_ACCOUNT: str = "Bank_Account"
     BANKRUPT: str = "Bankrupt"
+    BARY_CENTRE: str = "BaryCentre"
     BASE_VALUE: str = "BaseValue"
     BIO_DATA: str = "BioData"
     BLACK_MARKET: str = "BlackMarket"
