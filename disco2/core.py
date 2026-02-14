@@ -1253,7 +1253,7 @@ class Disco2(LoggingComponentMixin):
             return
 
         # get prefix
-        prefix = ""
+        prefix: str = ""
         # scoopable star systems are more interesting, so we add a fuel pump emoji as a prefix to make them stand out in the UI
         if location.is_fuel_scoopable:
             prefix = f"⛽{prefix}"
@@ -1261,7 +1261,7 @@ class Disco2(LoggingComponentMixin):
             prefix = ""
 
         # get suffix
-        suffix = ""
+        suffix: str = ""
         body_count = "??"
         scanned_body_count = "??"
         if location.body_count is not None:
@@ -1272,11 +1272,11 @@ class Disco2(LoggingComponentMixin):
 
         if isinstance(location, CurrentStarSystem):
             self.__current_star_system = location
-            name = location.star_system if location.star_system else ""
+            name: str = location.star_system if location.star_system else ""
             self.__star_system_label.config(text=f"{prefix} {name} {suffix}")
         elif isinstance(location, JumpToStarSystem):
             self.__jump_to_star_system = location
-            name = location.star_system if location.star_system else ""
+            name: str = location.star_system if location.star_system else ""
             self.__jump_to_label.config(text=f"{prefix} {name} {suffix}")
 
 
