@@ -1273,11 +1273,17 @@ class Disco2(LoggingComponentMixin):
         if isinstance(location, CurrentStarSystem):
             self.__current_star_system = location
             name: str = location.star_system if location.star_system else ""
-            self.__star_system_label.config(text=f"{prefix} {name} {suffix}")
+            if name:
+                self.__star_system_label.config(text=f"{prefix} {name} {suffix}")
+            else:
+                self.__star_system_label.config(text="")
         elif isinstance(location, JumpToStarSystem):
             self.__jump_to_star_system = location
             name: str = location.star_system if location.star_system else ""
-            self.__jump_to_label.config(text=f"{prefix} {name} {suffix}")
+            if name:
+                self.__jump_to_label.config(text=f"{prefix} {name} {suffix}")
+            else:
+                self.__jump_to_label.config(text="")
 
 
 # #[EOF]#######################################################################

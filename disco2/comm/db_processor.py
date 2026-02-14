@@ -15,8 +15,6 @@ from typing import Any, Dict, List, Optional, Union, TYPE_CHECKING
 import queue
 import threading
 
-from scipy import cluster
-
 # Setup Pony ORM (Project specific)
 # Ensure project root is in path
 project_root = Path(__file__).parent.parent.parent
