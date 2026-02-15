@@ -44,7 +44,6 @@ if TYPE_CHECKING:
     from disco2.comm.db_processor import DbProcessor
     from disco2.comm.wrappers import (
         ScreenshotProcessorAdapter,
-        StarSystemProcessorAdapter,
     )
     from disco2.modules import ScreenshotProcessor, StarSystemProcessor
 
@@ -479,8 +478,8 @@ class Disco2(LoggingComponentMixin):
         from disco2.comm.db_processor import DbProcessor
         from disco2.comm.wrappers import (
             ScreenshotProcessorAdapter,
-            StarSystemProcessorAdapter,
         )
+        from disco2.modules import StarSystemProcessor
 
         # Store app reference for lazy dialog initialization
         self._set_data(
@@ -527,11 +526,11 @@ class Disco2(LoggingComponentMixin):
             set_default_type=ScreenshotProcessorAdapter,
         )
 
-        starsystem_processor = StarSystemProcessorAdapter(app)
+        starsystem_processor = StarSystemProcessor(app)
         self._set_data(
             key=_Keys.SSysP,
             value=starsystem_processor,
-            set_default_type=StarSystemProcessorAdapter,
+            set_default_type=StarSystemProcessor,
         )
 
         # Register Queues with Dispatcher
@@ -793,9 +792,7 @@ class Disco2(LoggingComponentMixin):
             screenshot_processor: "ScreenshotProcessorAdapter" = (
                 self._screenshot_processor
             )
-            starsystem_processor: "StarSystemProcessorAdapter" = (
-                self._starsystem_processor
-            )
+            starsystem_processor: "StarSystemProcessor" = self._starsystem_processor
             configuration: Optional[Configuration] = self._get_data(
                 key=_Keys.CONFIGURATION, default_value=None
             )
@@ -860,18 +857,17 @@ class Disco2(LoggingComponentMixin):
         return ssp
 
     @property
-    def _starsystem_processor(self) -> "StarSystemProcessorAdapter":
+    def _starsystem_processor(self) -> "StarSystemProcessor":
         """Get star system processor instance.
 
         ### Returns:
-        StarSystemProcessorAdapter - The star system processor instance.
+        StarSystemProcessor - The star system processor instance.
 
         ### Raises:
         * RuntimeError: Star system processor not properly initialized.
         """
-        from disco2.comm.wrappers import StarSystemProcessorAdapter
 
-        ssysp: Optional[StarSystemProcessorAdapter] = self._get_data(_Keys.SSysP)
+        ssysp: Optional[StarSystemProcessor] = self._get_data(_Keys.SSysP)
         if ssysp is None:
             raise Raise.error(
                 "Star system processor not properly initialized",
@@ -1208,11 +1204,20 @@ class Disco2(LoggingComponentMixin):
                 self.logger.message_debug = f"Output LocationMessage received for system: {star_system.star_system}"
                 self.__update_location(star_system)
             elif isinstance(msg, ScanMessage):
-                self.logger.message_debug = f"Output ScanMessage received for system: {msg.star_system}"
+                self.logger.message_debug = (
+                    f"Output ScanMessage received for system: {msg.star_system}"
+                )
                 # For now, we just log the scan message. In the future, we could update the UI with scan progress or results.
-                if msg.star_system and msg.star_system == self.__current_star_system.star_system:
-                    self.logger.message_debug = f"ScanMessage is for current system: {msg.star_system}"
-                    requested_system: CurrentStarSystem = copy.deepcopy(self.__current_star_system)
+                if (
+                    msg.star_system
+                    and msg.star_system == self.__current_star_system.star_system
+                ):
+                    self.logger.message_debug = (
+                        f"ScanMessage is for current system: {msg.star_system}"
+                    )
+                    requested_system: CurrentStarSystem = copy.deepcopy(
+                        self.__current_star_system
+                    )
                     self.__enrich_star_system_from_db(requested_system)
                     self.__update_location(requested_system)
             else:
@@ -1261,6 +1266,16 @@ class Disco2(LoggingComponentMixin):
         * location: StarSystem - The current star system data structure.
         """
         if location is None:
+            return
+
+        # Check if labels are initialized (lazy initialization - might not exist yet in unit tests)
+        try:
+            star_system_label: tk.Label = self.__star_system_label
+            jump_to_label: tk.Label = self.__jump_to_label
+        except RuntimeError:
+            self.logger.message_debug = (
+                "Location labels not initialized yet, skipping update"
+            )
             return
 
         # get prefix

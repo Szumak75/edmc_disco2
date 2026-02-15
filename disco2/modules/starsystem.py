@@ -17,9 +17,11 @@ import tkinter as tk
 
 from typing import TYPE_CHECKING, Any, Dict, Optional
 from tkinter import ttk
+from disco2.comm import MessageConsumerMixin
+from disco2.comm import DiscoMessage
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
-from disco2.jsktoolbox.basetool.data import BData
-from disco2.jsktoolbox.basetool.threads import ThBaseObject
+from disco2.jsktoolbox.basetool import BData
+from disco2.jsktoolbox.basetool import ThBaseObject
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.tktool import TkBase
@@ -31,11 +33,10 @@ if TYPE_CHECKING:
 class _Keys(object, metaclass=ReadOnlyClass):
     """Keys for StarSystemProcessor internal storage."""
 
-    EVENT_QUEUE: str = "__event_queue__"
     DIALOG_QUEUE: str = "__dialog_queue__"
 
 
-class StarSystemProcessor(ThBaseObject, LoggingComponentMixin):
+class StarSystemProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMixin):
     """Processor for handling star system journal events.
 
     Background worker thread that processes star system-related journal events
@@ -45,13 +46,13 @@ class StarSystemProcessor(ThBaseObject, LoggingComponentMixin):
     _thread: Optional[threading.Thread] = None
 
     # #[CONSTRUCTOR]#######################################################################
-    def __init__(self, app: "App", queue: Queue) -> None:
+    def __init__(self, app: "App", queue: Optional[Queue] = None) -> None:
         """Initialize the StarSystemProcessor.
 
         ### Arguments:
         * app: App - Reference to the main App object for accessing
           configuration, logging, and other components.
-        * queue: Queue - Queue for handling star system events.
+        * queue: Optional[Queue] - Queue for handling star system events.
         """
         # Attach logger
         self.attach_logger(server=app.logging_server, name=self._c_name)
@@ -62,12 +63,8 @@ class StarSystemProcessor(ThBaseObject, LoggingComponentMixin):
         if app.debug:
             self._debug = True
 
-        # Store the event queue in the processor's data storage for access in the worker thread
-        self._set_data(
-            key=_Keys.EVENT_QUEUE,
-            value=queue,
-            set_default_type=Queue,
-        )
+        # init message consumer mixin (creates self._input_queue)
+        self._init_consumer(queue)
 
         # Note: The actual processing logic will be implemented in the worker thread
         # method, which will be started separately after initialization.
@@ -78,6 +75,15 @@ class StarSystemProcessor(ThBaseObject, LoggingComponentMixin):
         )
 
     # #[PUBLIC METHODS]####################################################################
+    def process_message(self, msg: DiscoMessage) -> None:
+        """Process V2 message by converting to format expected by legacy logic."""
+        if isinstance(msg, DiscoMessage):
+            # Placeholder for actual message processing logic
+            # DiscoMessage is a generic message type. We need to check the actual type
+            # of message and convert it to the format expected by the original StarSystemProcessor logic.
+            self.logger.message_info = f"Received message in StarSystemProcessor: {type(msg)} - Processing logic pending"
+            pass
+
     def start(self) -> None:
         """Start the star system processor thread."""
         if self._thread and self._thread.is_alive():
@@ -99,30 +105,18 @@ class StarSystemProcessor(ThBaseObject, LoggingComponentMixin):
             time.sleep(0.2)  # Allow thread to stop
 
     # #[PROTECTED METHODS]#################################################################
-    def _process_entry(self, cmdr: str, journal: Dict[str, Any]) -> None:
-        """Process a single journal entry.
-
-        ### Arguments:
-        * cmdr: str - Commander name associated with the journal entry.
-        * journal: Dict[str, Any] - Journal event data to process.
-        """
-        # Placeholder for actual processing logic
-        self.logger.message_info = (
-            f"Processing star system event for commander {cmdr} with data: {journal}"
-        )
-
     def _run(self) -> None:
-        """Worker thread method for processing star system events.
-
-        Processes events from the event queue and performs necessary actions
-        based on the star system-related events received.
-        """
+        """Override run loop."""
         while not self.stopped:
             try:
-                cmdr, journal = self.__event_dispatch_queue.get(timeout=0.2)
+                msg = self.input_queue.get(timeout=0.2)
+
+                if isinstance(msg, DiscoMessage):
+                    # Placeholder for actual message processing logic
+                    self.process_message(msg)
+
             except queue.Empty:
                 continue
-            self._process_entry(cmdr, journal)
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
@@ -151,25 +145,6 @@ class StarSystemProcessor(ThBaseObject, LoggingComponentMixin):
         return queue
 
     # #[PRIVATE PROPERTIES]################################################################
-    @property
-    def __event_dispatch_queue(self) -> Queue:
-        """Get event dispatch queue.
-
-        ### Returns:
-        Queue - The event operation queue.
-
-        ### Raises:
-        * RuntimeError: If event dispatch queue is not initialized.
-        """
-        queue: Optional[Queue] = self._get_data(key=_Keys.EVENT_QUEUE)
-        if queue is None:
-            raise Raise.error(
-                "Event dispatch queue not properly initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return queue
 
 
 class _SSGuiKeys(object, metaclass=ReadOnlyClass):

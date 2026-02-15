@@ -112,43 +112,4 @@ class ScreenshotProcessorAdapter(OrigScreenshotProcessor, MessageConsumerMixin):
                 self.logger.message_error = f"Error in ScreenshotProcessorAdapter: {e}"
 
 
-class StarSystemProcessorAdapter(OrigStarSystemProcessor, MessageConsumerMixin):
-    """Adapter for StarSystemProcessor."""
-
-    def __init__(self, app: App) -> None:
-        """Initialize the adapter with app reference.
-
-        ### Arguments:
-        * app: App - Application instance reference.
-        """
-        self._init_consumer()
-        super().__init__(app, self.input_queue)
-
-    def _run(self) -> None:
-        """Override run loop."""
-        while not self.stopped:
-            try:
-                # StarSystemProcessor likely expects journal entries too.
-                # In V2, what message is sent here?
-                # COMM.md didn't specify StarSystemProcessor messages explicitly
-                # other than DbArchival/Scan being handled by DbProcessor.
-                # If StarSystemProcessor is obsolete (logic moved to DbProcessor), we might not need this.
-                # BUT core.py uses it.
-                # Let's assume it still consumes raw journal entries for now?
-                # Dispatcher V2 doesn't have logic to send to StarSystemQueue!
-                # Engines.py had 'starsystem_dispatch_queue' but _process_entry DID NOT USE IT.
-                # Check engines.py lines 160-176...
-                # It only dispatched to DB and Screenshot!
-                # StarSystemProcessor queue was initialized but NEVER used in engines.py Dispatcher logic?
-
-                # If so, we can safely ignore/stub it or just keep it idle.
-                pass
-
-                msg = self.input_queue.get(timeout=0.2)
-                # Just consume to empty queue if anything lands here
-
-            except queue.Empty:
-                continue
-
-
 # #[EOF]#############################################################################

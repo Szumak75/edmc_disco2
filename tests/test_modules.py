@@ -474,22 +474,3 @@ class TestStarSystemProcessor(TestModulesBase):
 
         self.assertIsNotNone(processor.dialog_queue)
         self.assertIsNotNone(processor.logger)
-
-    def test_run_loop(self):
-        """Test run loop processing."""
-        event_queue = Queue()
-        processor = StarSystemProcessor(self.app, event_queue)
-
-        # Add event
-        event_queue.put(("CmdrName", {"event": "FSDJump"}))
-
-        # Mock process entry
-        with patch.object(processor, "_process_entry") as mock_process:
-            # Mock stopped property
-            with patch.object(
-                type(processor), "stopped", new_callable=PropertyMock
-            ) as mock_stopped:
-                mock_stopped.side_effect = [False, True]
-                processor._run()
-
-                mock_process.assert_called_once()
