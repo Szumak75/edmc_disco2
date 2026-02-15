@@ -42,9 +42,6 @@ from disco2.modules import (
 if TYPE_CHECKING:
     from disco2.comm.dispatcher import Dispatcher
     from disco2.comm.db_processor import DbProcessor
-    from disco2.comm.wrappers import (
-        ScreenshotProcessorAdapter,
-    )
     from disco2.modules import ScreenshotProcessor, StarSystemProcessor
 
 # Optional EDMC imports (not available during testing)
@@ -476,10 +473,7 @@ class Disco2(LoggingComponentMixin):
         # Import V2 components
         from disco2.comm.dispatcher import Dispatcher
         from disco2.comm.db_processor import DbProcessor
-        from disco2.comm.wrappers import (
-            ScreenshotProcessorAdapter,
-        )
-        from disco2.modules import StarSystemProcessor
+        from disco2.modules import StarSystemProcessor, ScreenshotProcessor
 
         # Store app reference for lazy dialog initialization
         self._set_data(
@@ -519,11 +513,11 @@ class Disco2(LoggingComponentMixin):
         )
 
         # Initialize Adapters
-        screenshot_processor = ScreenshotProcessorAdapter(app)
+        screenshot_processor = ScreenshotProcessor(app)
         self._set_data(
             key=_Keys.SSP,
             value=screenshot_processor,
-            set_default_type=ScreenshotProcessorAdapter,
+            set_default_type=ScreenshotProcessor,
         )
 
         starsystem_processor = StarSystemProcessor(app)
@@ -789,7 +783,7 @@ class Disco2(LoggingComponentMixin):
         if dialog is None:
             master = self._get_data(key=_Keys.MASTER, default_value=None)
             app: Optional[App] = self._get_data(key=_Keys.APP, default_value=None)
-            screenshot_processor: "ScreenshotProcessorAdapter" = (
+            screenshot_processor: "ScreenshotProcessor" = (
                 self._screenshot_processor
             )
             starsystem_processor: "StarSystemProcessor" = self._starsystem_processor
@@ -835,18 +829,18 @@ class Disco2(LoggingComponentMixin):
         return dialog
 
     @property
-    def _screenshot_processor(self) -> "ScreenshotProcessorAdapter":
+    def _screenshot_processor(self) -> "ScreenshotProcessor":
         """Get screenshot processor instance.
 
         ### Returns:
-        ScreenshotProcessorAdapter - The screenshot processor instance.
+        ScreenshotProcessor - The screenshot processor instance.
 
         ### Raises:
         * RuntimeError: If screenshot processor is not initialized.
         """
-        from disco2.comm.wrappers import ScreenshotProcessorAdapter
+        from disco2.modules import ScreenshotProcessor
 
-        ssp: Optional[ScreenshotProcessorAdapter] = self._get_data(_Keys.SSP)
+        ssp: Optional[ScreenshotProcessor] = self._get_data(_Keys.SSP)
         if ssp is None:
             raise Raise.error(
                 "Screenshot processor not properly initialized",

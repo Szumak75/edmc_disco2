@@ -44,6 +44,8 @@ class _Keys(object, metaclass=ReadOnlyClass):
     FILENAME: str = "__filename__"
     SYSTEM: str = "__system__"
     BODY: str = "__body__"
+    WIDTH: str = "__width__"
+    HEIGHT: str = "__height__"
 
     # GuiUpdateMessage
     WIDGET_ID: str = "__widget_id__"
@@ -232,12 +234,21 @@ class ScreenshotProcessingMessage(DiscoMessage):
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(
-        self, filename: str, system: str, body: str, cmdr: str, timestamp: str
+        self,
+        filename: str,
+        width: int,
+        height: int,
+        system: str,
+        body: str,
+        cmdr: str,
+        timestamp: str,
     ) -> None:
         """Initialize ScreenshotProcessingMessage.
 
         ### Arguments:
         * filename: str - Screenshot filename.
+        * width: int - Screenshot width.
+        * height: int - Screenshot height.
         * system: str - System name.
         * body: str - Body name.
         * cmdr: str - Commander name.
@@ -245,6 +256,8 @@ class ScreenshotProcessingMessage(DiscoMessage):
         """
         super().__init__()
         self._set_data(key=_Keys.FILENAME, value=filename, set_default_type=str)
+        self._set_data(key=_Keys.WIDTH, value=width, set_default_type=int)
+        self._set_data(key=_Keys.HEIGHT, value=height, set_default_type=int)
         self._set_data(key=_Keys.SYSTEM, value=system, set_default_type=str)
         self._set_data(key=_Keys.BODY, value=body, set_default_type=str)
         self._set_data(key=_Keys.CMDR, value=cmdr, set_default_type=str)
@@ -320,6 +333,23 @@ class ScreenshotProcessingMessage(DiscoMessage):
         return out
 
     @property
+    def height(self) -> int:
+        """Get screenshot height.
+
+        ### Returns:
+        int - Screenshot height.
+        """
+        out: Optional[int] = self._get_data(key=_Keys.HEIGHT)
+        if out is None:
+            raise Raise.error(
+                "Height is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @property
     def system(self) -> str:
         """Get system name.
 
@@ -335,6 +365,32 @@ class ScreenshotProcessingMessage(DiscoMessage):
                 currentframe(),
             )
         return out
+
+    @property
+    def width(self) -> int:
+        """Get screenshot width.
+
+        ### Returns:
+        int - Screenshot width.
+        """
+        out: Optional[int] = self._get_data(key=_Keys.WIDTH)
+        if out is None:
+            raise Raise.error(
+                "Width is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+    
+    # #[PRIVATE METHODS]###################################################################
+    def __str__(self) -> str:
+        """String representation for debugging."""
+        return (
+            f"ScreenshotProcessingMessage(filename={self.filename}, "
+            f"system={self.system}, body={self.body}, cmdr={self.cmdr}, "
+            f"timestamp={self.event_timestamp})"
+        )
 
 
 class GuiUpdateMessage(DiscoMessage):

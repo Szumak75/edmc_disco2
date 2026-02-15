@@ -26,6 +26,7 @@ from tkinter import filedialog
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 from tkinter import ttk
 
+from disco2.comm import MessageConsumerMixin, DiscoMessage, ScreenshotProcessingMessage
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool.data import BData
 from disco2.jsktoolbox.basetool.threads import ThBaseObject
@@ -73,13 +74,13 @@ class _IntKeys(object, metaclass=ReadOnlyClass):
     FIRST_ENTRY: str = "__first_entry__"
 
 
-class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
+class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMixin):
     """Processor for handling Screenshot journal events."""
 
     _thread: Optional[threading.Thread] = None
 
     # #[CONSTRUCTOR]#######################################################################
-    def __init__(self, app: "App", queue: Queue) -> None:
+    def __init__(self, app: "App", queue: Optional[Queue] = None) -> None:
         """Initialize the ScreenshotProcessor.
 
         ### Arguments:
@@ -96,12 +97,8 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
         if app.debug:
             self._debug = True
 
-        # Store the event queue in the processor's data storage for access in the worker thread
-        self._set_data(
-            key=_IntKeys.EVENT_QUEUE,
-            value=queue,
-            set_default_type=Queue,
-        )
+        # init message consumer mixin (creates self._input_queue)
+        self._init_consumer(queue)
 
         # Note: The actual processing logic will be implemented in the worker thread
         # method, which will be started separately after initialization.
@@ -112,6 +109,23 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
         )
 
     # #[PUBLIC METHODS]####################################################################
+    def process_message(self, msg: DiscoMessage) -> None:
+        """Process V2 message by converting to format expected by legacy logic."""
+        if isinstance(msg, ScreenshotProcessingMessage):
+            # Original expects tuple (cmdr, journal_entry)
+            self.logger.message_info = f"Processing message: {msg}"
+            # create data dict for PicConverter
+            entry: Dict[str, Any] = {
+                _PCKeys.TIMESTAMP: self.__str_time(msg.event_timestamp),
+                _PCKeys.FILENAME: self.__filename(msg.filename),
+                _PCKeys.WIDTH: msg.width,
+                _PCKeys.HEIGHT: msg.height,
+                _PCKeys.SYSTEM: msg.system,
+                _PCKeys.BODY: msg.body,
+            }
+            # send data to PicConverter via dialog queue
+            self.dialog_queue.put(entry)
+
     def start(self) -> None:
         """Start the screenshot processor thread."""
         if self._thread and self._thread.is_alive():
@@ -133,30 +147,6 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
             time.sleep(0.2)  # Allow thread to stop
 
     # #[PROTECTED METHODS]#################################################################
-    def _process_entry(self, cmdr: str, journal: Dict[str, Any]) -> None:
-        """Process a single journal entry.
-
-        ### Arguments:
-        * cmdr: str - Commander name associated with the journal entry.
-        * journal: Dict[str, Any] - Journal event data to process.
-        """
-        # Placeholder for actual processing logic
-        self.logger.message_info = (
-            f"Processing screenshot event for commander {cmdr} with data: {journal}"
-        )
-
-        # create data dict for PicConverter
-        data: Dict[str, Any] = {
-            _PCKeys.TIMESTAMP: self.__str_time(journal.get(_PCKeys.TIMESTAMP, "")),
-            _PCKeys.FILENAME: self.__filename(journal.get(_PCKeys.FILENAME, "")),
-            _PCKeys.WIDTH: journal.get(_PCKeys.WIDTH, 0),
-            _PCKeys.HEIGHT: journal.get(_PCKeys.HEIGHT, 0),
-            _PCKeys.SYSTEM: journal.get(_PCKeys.SYSTEM, ""),
-            _PCKeys.BODY: journal.get(_PCKeys.BODY, ""),
-        }
-        # send data to PicConverter via dialog queue
-        self.dialog_queue.put(data)
-
     def _run(self) -> None:
         """Run loop for background worker thread.
 
@@ -165,10 +155,13 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
         """
         while not self.stopped:
             try:
-                cmdr, journal = self.__event_dispatch_queue.get(timeout=0.2)
+                msg = self.input_queue.get(timeout=0.2)
             except queue.Empty:
                 continue
-            self._process_entry(cmdr, journal)
+
+            if isinstance(msg, DiscoMessage):
+                # Placeholder for actual message processing logic
+                self.process_message(msg)
 
     # #[PRIVATE METHODS]###################################################################
     def __filename(self, file_path: str) -> str:
@@ -230,27 +223,6 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin):
         if queue is None:
             raise Raise.error(
                 f"Dialog queue not properly initialized: {type(queue)}",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return queue
-
-    # #[PRIVATE PROPERTIES]################################################################
-    @property
-    def __event_dispatch_queue(self) -> Queue:
-        """Get event dispatch queue.
-
-        ### Returns:
-        Queue - The event operation queue.
-
-        ### Raises:
-        * RuntimeError: If event dispatch queue is not initialized.
-        """
-        queue: Optional[Queue] = self._get_data(key=_IntKeys.EVENT_QUEUE)
-        if queue is None:
-            raise Raise.error(
-                "Event dispatch queue not properly initialized",
                 RuntimeError,
                 self._c_name,
                 currentframe(),

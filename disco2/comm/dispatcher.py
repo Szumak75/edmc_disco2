@@ -162,6 +162,8 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
 
             ss_msg = ScreenshotProcessingMessage(
                 filename=raw_data.get(EDKeys.FILENAME, ""),
+                width=raw_data.get(EDKeys.WIDTH, 0),
+                height=raw_data.get(EDKeys.HEIGHT, 0),
                 system=raw_data.get(EDKeys.SYSTEM, ""),
                 body=raw_data.get(EDKeys.BODY, ""),
                 cmdr=msg.cmdr,

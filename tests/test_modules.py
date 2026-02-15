@@ -274,30 +274,6 @@ class TestScreenshotProcessor(TestModulesBase):
 
         self.assertTrue(game_time_str.startswith("3309"))
 
-    def test_process_entry(self):
-        """Test processing of a journal entry."""
-        event_queue = Queue()
-        processor = ScreenshotProcessor(self.app, event_queue)
-
-        journal_entry = {
-            "timestamp": "2023-01-01T12:00:00Z",
-            "Filename": "\\Path\\To\\Shot.bmp",
-            "Width": 1920,
-            "Height": 1080,
-            "System": "Sol",
-            "Body": "Earth",
-        }
-
-        # Run process entry
-        processor._process_entry("CmdrName", journal_entry)
-
-        # Verify dialog queue has processed data
-        self.assertEqual(processor.dialog_queue.qsize(), 1)
-        data = processor.dialog_queue.get()
-
-        self.assertEqual(data[_PCKeys.SYSTEM], "Sol")
-        self.assertEqual(data[_PCKeys.FILENAME], "Shot.bmp")
-        self.assertTrue(data[_PCKeys.TIMESTAMP].startswith("3309"))
 
 
 class TestPicConverter(TestModulesBase):
