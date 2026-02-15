@@ -35,6 +35,7 @@ from disco2.jsktoolbox.tktool import CreateToolTip, TkBase, StatusBarTkFrame
 
 from disco2.jsktoolbox.systemtool import Path, PathChecker
 
+from disco2.modules.screenshot import PicConverter
 from disco2.widgets import LabeledEntry, TabbedForm, RotatingLabel
 
 from disco2.mixins import StatusClientMixin
@@ -224,7 +225,9 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
         self._save_geometry()
 
         # Stop PicConverter worker thread
-        pic_converter = self._get_data(key=_Keys.PIC_CONVERTER, default_value=None)
+        pic_converter: Optional[PicConverter] = self._get_data(
+            key=_Keys.PIC_CONVERTER, default_value=None
+        )
         if pic_converter:
             pic_converter.stop()
 
