@@ -1,0 +1,174 @@
+# -*- coding: utf-8 -*-
+"""
+test_comm_messages.py
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: 2026-02-15
+
+Purpose: Unit tests for disco2.comm.messages module.
+"""
+
+import unittest
+from queue import Queue
+from datetime import datetime
+
+from disco2.comm.messages import (
+    DiscoMessage,
+    DbQueryMessage,
+    DbResponseMessage,
+    ScreenshotProcessingMessage,
+)
+
+
+class TestDiscoMessage(unittest.TestCase):
+    """Test cases for DiscoMessage base class."""
+
+    def test_initialization(self):
+        """Test message initialization."""
+        msg = DiscoMessage()
+        self.assertIsNotNone(msg)
+
+    def test_inheritance(self):
+        """Test that DiscoMessage can be subclassed."""
+
+        class CustomMessage(DiscoMessage):
+            def __init__(self, data):
+                super().__init__()
+                # Use BData storage instead of direct attribute
+                self._set_data(key="data", value=data, set_default_type=str)
+
+            @property
+            def data(self) -> str:
+                return self._get_data(key="data") or ""
+
+        custom = CustomMessage(data="test")
+        self.assertIsInstance(custom, DiscoMessage)
+        self.assertEqual(custom.data, "test")
+
+
+class TestDbQueryMessage(unittest.TestCase):
+    """Test cases for DbQueryMessage."""
+
+    def test_initialization_with_query_object(self):
+        """Test initialization with query object."""
+        query_obj = {"action": "get_system", "name": "Sol"}
+        reply_queue = Queue()
+
+        msg = DbQueryMessage(query_object=query_obj, reply_queue=reply_queue)
+
+        self.assertEqual(msg.query_object, query_obj)
+        self.assertEqual(msg.reply_queue, reply_queue)
+
+    def test_is_disco_message(self):
+        """Test that DbQueryMessage is a DiscoMessage."""
+        reply_queue = Queue()
+        msg = DbQueryMessage(query_object={}, reply_queue=reply_queue)
+        self.assertIsInstance(msg, DiscoMessage)
+
+
+class TestDbResponseMessage(unittest.TestCase):
+    """Test cases for DbResponseMessage."""
+
+    def test_initialization_with_result(self):
+        """Test initialization with result."""
+        result = {"id": 1, "name": "Sol", "x": 0, "y": 0, "z": 0}
+
+        msg = DbResponseMessage(status="OK", data=result)
+
+        self.assertEqual(msg.data, result)
+        self.assertEqual(msg.status, "OK")
+        self.assertIsNone(msg.error_msg)
+
+    def test_initialization_with_error(self):
+        """Test initialization with error."""
+        error = "Database connection failed"
+
+        msg = DbResponseMessage(status="ERROR", error_msg=error)
+
+        self.assertIsNone(msg.data)
+        self.assertEqual(msg.error_msg, error)
+        self.assertEqual(msg.status, "ERROR")
+
+    def test_initialization_with_both(self):
+        """Test initialization with both data and error."""
+        result = {"data": "value"}
+        error = "Warning message"
+
+        msg = DbResponseMessage(status="WARNING", data=result, error_msg=error)
+
+        self.assertEqual(msg.data, result)
+        self.assertEqual(msg.error_msg, error)
+        self.assertEqual(msg.status, "WARNING")
+
+    def test_is_disco_message(self):
+        """Test that DbResponseMessage is a DiscoMessage."""
+        msg = DbResponseMessage(status="OK")
+        self.assertIsInstance(msg, DiscoMessage)
+
+
+class TestScreenshotProcessingMessage(unittest.TestCase):
+    """Test cases for ScreenshotProcessingMessage."""
+
+    def test_initialization_full(self):
+        """Test initialization with all required fields."""
+        timestamp = "2026-02-15T12:00:00Z"
+        filename = "screenshot.bmp"
+        width = 3840
+        height = 2160
+        system = "Sol"
+        body = "Earth"
+        cmdr = "Test Commander"
+
+        msg = ScreenshotProcessingMessage(
+            timestamp=timestamp,
+            filename=filename,
+            width=width,
+            height=height,
+            system=system,
+            body=body,
+            cmdr=cmdr,
+        )
+
+        self.assertEqual(msg.event_timestamp, timestamp)
+        self.assertEqual(msg.filename, filename)
+        self.assertEqual(msg.width, width)
+        self.assertEqual(msg.height, height)
+        self.assertEqual(msg.system, system)
+        self.assertEqual(msg.body, body)
+        self.assertEqual(msg.cmdr, cmdr)
+
+    def test_is_disco_message(self):
+        """Test that ScreenshotProcessingMessage is a DiscoMessage."""
+        msg = ScreenshotProcessingMessage(
+            timestamp="2026-02-15T12:00:00Z",
+            filename="test.bmp",
+            width=1920,
+            height=1080,
+            system="Sol",
+            body="Earth",
+            cmdr="Test Commander",
+        )
+        self.assertIsInstance(msg, DiscoMessage)
+
+    def test_fields_are_accessible(self):
+        """Test that all fields are accessible as attributes."""
+        msg = ScreenshotProcessingMessage(
+            timestamp="2026-02-15T12:00:00Z",
+            filename="test.bmp",
+            width=1920,
+            height=1080,
+            system="Colonia",
+            body="Colonia 1",
+            cmdr="Test Commander",
+        )
+
+        # All fields should be accessible
+        self.assertTrue(hasattr(msg, "event_timestamp"))
+        self.assertTrue(hasattr(msg, "filename"))
+        self.assertTrue(hasattr(msg, "width"))
+        self.assertTrue(hasattr(msg, "height"))
+        self.assertTrue(hasattr(msg, "system"))
+        self.assertTrue(hasattr(msg, "body"))
+        self.assertTrue(hasattr(msg, "cmdr"))
+
+
+# #[EOF]#############################################################################

@@ -1,6 +1,6 @@
 # Testing Summary - EDMC-Disco2
 
-**Last Updated:** 2025-10-19  
+**Last Updated:** 2026-02-15  
 **Test Framework:** pytest + unittest  
 **Coverage Tool:** pytest-cov
 
@@ -10,62 +10,110 @@
 
 ### Current Test Suite
 
-- **Total Tests:** 13
-- **Passing:** 13 (100%)
-- **Failing:** 0
-- **Code Coverage:** ~92% for `disco2/engines.py`
+- **Total Tests:** 139 (includes jsktoolbox tests)
+- **Project Tests:** 141 (disco2 specific)
+- **Passing:** 100%
+- **Code Coverage:** 
+  - **Project modules:** ~60-90% (varies by module)
+  - **comm/messages:** 75%
+  - **models:** 90%
+  - **widgets:** 91%
+  - **modules/status:** 91%
 
 ### Test Files
 
-1. **tests/test_engines.py** - Core engine tests (13 tests)
-   - TestApp (5 tests)
-   - TestDisco2 (3 tests)
-   - TestEdJournalDispatcher (4 tests)
-   - TestIntegration (1 test)
+1. **tests/test_comm_messages.py** - Communication message tests (10 tests)
+   - TestDiscoMessage
+   - TestDbQueryMessage
+   - TestDbResponseMessage
+   - TestScreenshotProcessingMessage
+
+2. **tests/test_core_integration.py** - Core integration tests (13 tests)
+   - Core application lifecycle
+   - Component integration
+
+3. **tests/test_models.py** - Database models tests (13 tests)
+   - Pony ORM entity tests
+   - Model relationships
+
+4. **tests/test_modules.py** - Module processor tests (12 tests)
+   - Screenshot processor
+   - Star system processor
+   - Status handling
+
+5. **tests/test_rotating_label.py** - RotatingLabel widget (42 tests)
+   - UI component behavior
+
+6. **tests/test_tabbed_form.py** - TabbedForm widget (42 tests)
+   - Tabbed UI component
+
+7. **tests/test_widgets.py** - General widgets (14 tests)
+   - Custom UI widgets
 
 ---
 
 ## 📊 Coverage Report
 
 ```
-Name                                    Stmts   Miss  Cover   Missing
----------------------------------------------------------------------
-disco2/engines.py                         119      9    92%   92, 160, 188, 216, 225, 234, 253, 298, 344
-disco2/__init__.py                         19      8    58%   50-56, 61
-disco2/data.py                              0      0   100%
----------------------------------------------------------------------
+Key Project Modules Coverage:
+
+disco2/comm/messages.py                  75%   - Message infrastructure
+disco2/models.py                         90%   - Database models
+disco2/widgets.py                        91%   - UI widgets
+disco2/modules/status.py                 91%   - Status module
+disco2/comm/dispatcher.py                81%   - Message dispatcher
+disco2/data.py                           71%   - Data models
+disco2/modules/starsystem.py             70%   - Star system processor
+disco2/core.py                           64%   - Core application
+disco2/comm/mixins.py                    62%   - Communication mixins
+disco2/modules/screenshot.py             51%   - Screenshot processor
+
+Lower Coverage (needs improvement):
+disco2/comm/db_processor.py              28%   - Database processor
+disco2/dialogs.py                        28%   - Application dialogs
+disco2/config_panels.py                   0%   - Configuration panels (GUI)
+disco2/comm/widgets.py                    0%   - Tkinter mixins (GUI)
+disco2/logs.py                            0%   - Logging utilities
 ```
 
-**Note:** External libraries (`disco2/jsktoolbox/` and `disco2/pony312/`) are excluded from coverage as they are READ ONLY copies.
+**Note:** 
+- External libraries (`disco2/jsktoolbox/` and `disco2/pony312/`) are excluded from coverage as they are READ ONLY copies
+- GUI components (config_panels, dialogs, comm/widgets) have 0-28% coverage due to tkinter testing complexity
+- Focus on testing business logic and message-driven architecture
 
 ---
 
 ## 🎯 Test Coverage
 
-### ✅ Covered
+### ✅ Well Covered (>70%)
 
-- App class initialization
-- App properties (plugin_dir, debug)
-- App lifecycle (commit, start, stop)
-- Logging server creation
-- Disco2 initialization with server
-- Journal dispatcher queue operations
-- EdJournalDispatcher initialization
-- Queue property access
-- Entry processing method existence
-- Run loop with mocked stop condition
-- Full plugin lifecycle integration
+- Message infrastructure (DiscoMessage hierarchy)
+- Database models (Pony ORM entities)
+- UI widgets (TabbedForm, RotatingLabel, custom widgets)
+- Status module
+- Message dispatcher and routing
+- Data models
+- Core application lifecycle
 
-### ⚠️ Partially Covered
+### ⚠️ Partially Covered (30-70%)
 
-- Error handling paths
-- Edge cases
-- Background worker thread execution
+- Star system processor
+- Core application advanced features
+- Communication mixins
+- Screenshot processor
 
-### ❌ Not Covered
+### ❌ Needs Improvement (<30%)
 
-- UI components (requires tkinter mocking)
-- Live EDMC integration (requires EDMC environment)
+- Database processor (complex Pony ORM operations)
+- Application dialogs (GUI testing complexity)
+- Configuration panels (GUI testing complexity)
+- Tkinter communication mixins (async GUI testing)
+- Logging utilities
+
+### 🚫 Not Covered (Intentional)
+
+- UI components requiring full tkinter environment
+- Live EDMC integration (requires EDMC runtime)
 - External libraries (READ ONLY - not testable)
 
 ---
@@ -96,46 +144,65 @@ poetry run pytest tests/test_engines.py::TestApp::test_app_initialization
 
 ## 📝 Test Examples
 
-### Testing App Class
+### Testing Message Classes
 
 ```python
-def test_app_initialization(self) -> None:
-    """Test App object initialization."""
-    app = App()
+def test_screenshot_message_initialization(self):
+    """Test ScreenshotProcessingMessage creation."""
+    msg = ScreenshotProcessingMessage(
+        timestamp="2026-02-15T12:00:00Z",
+        filename="test.bmp",
+        width=1920,
+        height=1080,
+        system="Sol",
+        body="Earth",
+        cmdr="Test Commander"
+    )
     
-    # Check that default values are set
-    self.assertIsNone(app.plugin_dir)
-    self.assertEqual(app.plugin_name, "Disco2")
-    self.assertFalse(app.debug)
+    self.assertEqual(msg.filename, "test.bmp")
+    self.assertEqual(msg.system, "Sol")
+    self.assertIsInstance(msg, DiscoMessage)
 ```
 
-### Testing Disco2 Class
+### Testing Database Models
 
 ```python
-def test_journal_dispatcher_puts_item_on_queue(self) -> None:
-    """Test if journal_dispatcher correctly adds an item to the queue."""
-    disco = Disco2(server=self.app.logging_server)
-    dispatcher = disco._get_data(_Keys.EJD)
+@db_session
+def test_star_system_creation(self):
+    """Test creating a StarSystem entity."""
+    system = StarSystem(
+        name="Sol",
+        address=10477373803,
+        x=0.0,
+        y=0.0,
+        z=0.0
+    )
+    commit()
     
-    disco.journal_dispatcher("TestCmdr", {"event": "FSDJump"})
-    
-    self.assertEqual(dispatcher.queue.qsize(), 1)
+    found = StarSystem.get(name="Sol")
+    self.assertIsNotNone(found)
+    self.assertEqual(found.address, 10477373803)
 ```
 
-### Integration Test
+### Testing Processors
 
 ```python
-def test_full_plugin_lifecycle(self) -> None:
-    """Test complete plugin lifecycle: init → start → use → stop."""
-    app = App()
-    app.plugin_dir = self.plugin_dir
-    app.commit()
-    app.start()
+def test_screenshot_processor_message_handling(self):
+    """Test ScreenshotProcessor processes messages."""
+    processor = ScreenshotProcessor(app=self.app, queue=self.queue)
     
-    disco = Disco2(server=app.logging_server)
-    disco.journal_dispatcher("TestCmdr", {"event": "FSDJump"})
+    msg = ScreenshotProcessingMessage(
+        timestamp="2026-02-15T12:00:00Z",
+        filename="test.bmp",
+        width=1920,
+        height=1080,
+        system="Sol",
+        body="Earth",
+        cmdr="Test"
+    )
     
-    app.stop()
+    # Test message processing
+    processor.process_message(msg)
 ```
 
 ---

@@ -1,10 +1,20 @@
 # EDMC-Disco2 Plugin
 
-**Version:** 0.4.5  
+**Version:** 0.5.1  
 **Author:** Jacek 'Szumak' Kotlarski  
 **License:** MIT
 
 Elite Dangerous Market Connector (EDMC) plugin for tracking discoveries and exploration data.
+
+---
+
+## Recent Changes (v0.5.0)
+
+**Architecture Refactoring:**
+- Removed `comm.wrappers` module - functionality integrated into processor classes
+- Message-driven architecture with typed message classes
+- Improved separation of concerns between processors and converters
+- Queue-based asynchronous communication patterns
 
 ---
 
@@ -155,47 +165,82 @@ See [EXAMPLES.md](docs/EXAMPLES.md) for complete templates and patterns.
 
 ## Architecture
 
-### Core Components
+### Core Components (v2 Message-Driven Architecture)
 
+**Entry Point:**
 - **`load.py`** - EDMC plugin entry point
+
+**Core Application:**
 - **`disco2/core.py`** - Core application logic
   - `App` - Application lifecycle manager with logging infrastructure
-  - `Disco2` - Main plugin controller coordinating journal processing
-- **`disco2/engines.py`** - Background processing engine
-  - `EdJournalDispatcher` - Background journal event processor
-- **`disco2/database.py`** - Database management
-  - `DatabaseManager` - Database connection and initialization
-  - `DbProcessor` - Background database operations processor
-- **`disco2/messages.py`** - Messaging system
-  - `StatusMessage` - Status updates
-  - `CurrentStarSystemMessage` - Star system data
-- **`disco2/data.py`** - Data models (reserved for future use)
-- **`disco2/logs.py`** - Example background worker with logging
-- **`disco2/jsktoolbox/`** - Utility library (**READ ONLY** - external copy)
+  - `Disco2` - Main plugin controller coordinating event processing
+
+**Communication Layer:**
+- **`disco2/comm/`** - Message-driven communication infrastructure
+  - `dispatcher.py` - Central message routing (Dispatcher, InputDispatcher, OutputDispatcher)
+  - `messages.py` - Typed message classes (DiscoMessage, DbQueryMessage, ScreenshotProcessingMessage, etc.)
+  - `mixins.py` - Communication patterns (MessageProducerMixin, MessageConsumerMixin, QueryableMixin)
+  - `widgets.py` - Tkinter-integrated async communication mixins
+  - `db_processor.py` - Database operations processor with Pony ORM
+
+**Processing Modules:**
+- **`disco2/modules/`** - Specialized event processors
+  - `screenshot.py` - Screenshot processing (ScreenshotProcessor, PicConverter)
+  - `starsystem.py` - Star system data processing (StarSystemProcessor)
+  - `status.py` - Status message handling
+
+**Data & Models:**
+- **`disco2/data.py`** - Data models (StarSystem, CurrentStarSystem, JumpToStarSystem)
+- **`disco2/models.py`** - Database entity models (Pony ORM)
+- **`disco2/keys.py`** - Constants and key definitions
+
+**UI Components:**
+- **`disco2/widgets.py`** - Custom UI widgets (TabbedForm, RotatingLabel, etc.)
+- **`disco2/config_panels.py`** - EDMC configuration panels
+- **`disco2/dialogs.py`** - Application dialogs
+
+**External Libraries (READ ONLY):**
+- **`disco2/jsktoolbox/`** - Utility library (synchronized from external repository)
   - `basetool` - Base classes (BData, ThBaseObject)
   - `edmctool` - Elite Dangerous specific tools and logging system
   - `tktool` - Tkinter UI utilities
   - `raisetool` - Exception handling
   - `attribtool` - ReadOnlyClass metaclass
-- **`disco2/pony312/`** - Pony ORM library (**READ ONLY** - external copy)
+- **`disco2/pony312/`** - Pony ORM library (synchronized from external repository)
 
-**⚠️ Warning:** `jsktoolbox/` and `pony/` are synchronized from external repositories. Never modify these directories directly - changes will be lost on sync. Document API requests in [TODO.md](TODO.md) instead.
+**⚠️ Warning:** `jsktoolbox/` and `pony312/` are synchronized from external repositories. Never modify these directories directly - changes will be lost on sync. Document API requests in [TODO.md](TODO.md) instead.
 
-### Data Flow
+### Data Flow (v2 Architecture)
 
 ```
-EDMC → journal_entry() → Disco2.journal_dispatcher() → EdJournalDispatcher.queue
-                                                                ↓
-                                                        Background Worker
-                                                                ↓
-                                                    _process_entry(cmdr, journal)
-                                                                ↓
-                                              DatabaseProcessor.queue.put()
-                                                                ↓
-                                                        DbProcessor Thread
-                                                                ↓
-                                                    Store in Database (Pony ORM)
+EDMC Journal Event
+       ↓
+journal_entry() in load.py
+       ↓
+Disco2.journal_dispatcher()
+       ↓
+InputDispatcher (message routing)
+       ↓
+       ├→ ScreenshotProcessor (background thread)
+       │       ↓
+       │  ScreenshotProcessingMessage
+       │       ↓
+       │  PicConverter (runtime processor)
+       │
+       ├→ StarSystemProcessor (background thread)
+       │       ↓
+       │  Process star system events
+       │
+       └→ DbProcessor (database operations)
+               ↓
+          Pony ORM → SQLite Database
 ```
+
+**Key Patterns:**
+- **Message-Based:** Typed messages (DiscoMessage hierarchy) for all inter-component communication
+- **Queue-Driven:** Thread-safe queues for asynchronous processing
+- **Processor Pattern:** Background worker threads consuming messages from queues
+- **Mixin Architecture:** Reusable communication behaviors (Producer, Consumer, Queryable)
 
 ---
 
