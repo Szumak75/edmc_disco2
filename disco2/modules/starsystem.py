@@ -36,6 +36,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
     """Keys for StarSystemProcessor internal storage."""
 
     DIALOG_QUEUE: str = "__dialog_queue__"
+    GUI_REF: str = "__gui_ref__"
 
 
 class StarSystemProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMixin):
@@ -210,9 +211,7 @@ class StarSystemGui(LoggingComponentMixin, MessageConsumerMixin):
         self.attach_logger(server=app.logging_server, name=self._c_name)
 
         # Store app reference for DB queries
-        self._set_data(
-            key=_SSGuiKeys.APP, value=app, set_default_type=object
-        )
+        self._set_data(key=_SSGuiKeys.APP, value=app, set_default_type=object)
 
         # Initialize message consumer mixin (creates self._input_queue)
         self._init_consumer(dialog_queue)
@@ -362,7 +361,7 @@ class StarSystemGui(LoggingComponentMixin, MessageConsumerMixin):
         # Build query
         query = DbQueryMessage(
             query_object={
-                "type": "system_enrichment",
+                "type": "system_enrichment_full",
                 "system_address": star_system.system_address,
             },
             reply_queue=reply_queue,
@@ -379,31 +378,13 @@ class StarSystemGui(LoggingComponentMixin, MessageConsumerMixin):
                 # Update star_system with DB data
                 data: Optional[Union[Dict[str, Any], List]] = response.data
                 if not data:
-                    self.logger.message_debug = (
-                        f"No DB data found for system_address {star_system.system_address}"
-                    )
+                    self.logger.message_debug = f"No DB data found for system_address {star_system.system_address}"
                     return
                 if isinstance(data, List):
-                    self.logger.message_warning = (
-                        f"Unexpected list data for system_address {star_system.system_address}"
-                    )
+                    self.logger.message_warning = f"Unexpected list data for system_address {star_system.system_address}"
                     return
 
-                if data.get("star_class") is not None:
-                    star_system.star_class = data["star_class"]
-
-                if data.get("body_count") is not None:
-                    star_system.body_count = data["body_count"]
-
-                if data.get("scanned_body_count") is not None:
-                    star_system.scanned_body_count = data["scanned_body_count"]
-
-                self.logger.message_debug = (
-                    f"Enriched {star_system.star_system}: "
-                    f"star_class={star_system.star_class}, "
-                    f"body_count={star_system.body_count}, "
-                    f"scanned={star_system.scanned_body_count}"
-                )
+                self.logger.message_debug = f"DB enrichment data for system_address {star_system.system_address}: {data}"
                 # TODO: Update GUI with enriched data
             elif response.status == "ERROR":
                 self.logger.message_warning = (
@@ -474,7 +455,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
 
         # Store reference to parent GUI manager
         self._set_data(
-            key="__gui_ref__",
+            key=_Keys.GUI_REF,
             value=gui,
             set_default_type=StarSystemGui,
         )

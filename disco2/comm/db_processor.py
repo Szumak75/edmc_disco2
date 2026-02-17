@@ -787,6 +787,280 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             "scanned_body_count": scanned_count,
         }
 
+    def _query_system_enrichment_full(self, query: Dict) -> Optional[Dict]:
+        """Query full system data structure from database.
+
+        Retrieves complete system data including all related tables:
+        - System basic data and features
+        - All bodies with their features, signals, genuses, and codexes
+        - System factions
+        - Body atmosphere composition, materials, rings, and parents
+
+        ### Arguments:
+        * query: Dict - Query parameters with system_address.
+
+        ### Returns:
+        Optional[Dict] - Complete system data structure or None if system not found.
+        """
+        from typing import Any, Dict, List
+
+        system_address = query.get("system_address")
+        if not system_address:
+            self.logger.message_warning = (
+                "system_enrichment_full query missing system_address"
+            )
+            return None
+
+        # Get entity references
+        ESystem = self.entities.ESystem
+        EBody = self.entities.EBody
+
+        # Query system
+        star_system = ESystem.get(system_address=system_address)
+        if not star_system:
+            self.logger.message_debug = (
+                f"System not found for full query: {system_address}"
+            )
+            return None
+
+        # Build complete data structure
+        result: Dict[str, Any] = {
+            "system_address": star_system.system_address,
+            "name": star_system.name,
+            "star_class": star_system.star_class,
+            "pos_x": star_system.pos_x,
+            "pos_y": star_system.pos_y,
+            "pos_z": star_system.pos_z,
+            "body_count": star_system.body_count,
+            "non_body_count": star_system.non_body_count,
+            "timestamp": star_system.timestamp,
+            "create_timestamp": star_system.create_timestamp,
+            "features": None,
+            "factions": [],
+            "bodies": [],
+            "codexes": [],
+        }
+
+        # Add system features and factions
+        if star_system.features:
+            features = star_system.features
+            result["features"] = {
+                "allegiance": features.allegiance,
+                "economy": features.economy,
+                "economy_localised": features.economy_localised,
+                "second_economy": features.second_economy,
+                "second_economy_localised": features.second_economy_localised,
+                "government": features.government,
+                "government_localised": features.government_localised,
+                "security": features.security,
+                "security_localised": features.security_localised,
+                "population": features.population,
+                "timestamp": features.timestamp,
+            }
+
+            # Add factions
+            for faction in features.factions:
+                result["factions"].append(
+                    {
+                        "name": faction.name,
+                        "state": faction.state,
+                        "government": faction.government,
+                        "influence": faction.influence,
+                        "allegiance": faction.allegiance,
+                        "happiness": faction.happiness,
+                        "happiness_localised": faction.happiness_localised,
+                        "my_reputation": faction.my_reputation,
+                    }
+                )
+
+        # Add system codexes
+        for codex in star_system.codexes:
+            result["codexes"].append(
+                {
+                    "entry_id": codex.entry_id,
+                    "name": codex.name,
+                    "name_localised": codex.name_localised,
+                    "sub_category": codex.sub_category,
+                    "sub_category_localised": codex.sub_category_localised,
+                    "category": codex.category,
+                    "category_localised": codex.category_localised,
+                    "region": codex.region,
+                    "region_localised": codex.region_localised,
+                    "voucher_amount": codex.voucher_amount,
+                }
+            )
+
+        # Add bodies with all related data
+        for body in star_system.bodies:
+            body_data: Dict[str, Any] = {
+                "body_id": body.body_id,
+                "body_name": body.body_name,
+                "scan_type": body.scan_type,
+                "timestamp": body.timestamp,
+                "create_timestamp": body.create_timestamp,
+                "features": None,
+                "parents": [],
+                "rings": [],
+                "signals": None,
+                "genuses": None,
+                "codexes": [],
+            }
+
+            # Add body features with composition and materials
+            if body.features:
+                feat = body.features
+                body_data["features"] = {
+                    "star_type": feat.star_type,
+                    "body_type": feat.body_type,
+                    "planet_class": feat.planet_class,
+                    "distance_from_arrival_ls": feat.distance_from_arrival_ls,
+                    "was_discovered": feat.was_discovered,
+                    "was_mapped": feat.was_mapped,
+                    "absolute_magnitude": feat.absolute_magnitude,
+                    "stellar_mass": feat.stellar_mass,
+                    "radius": feat.radius,
+                    "age_my": feat.age_my,
+                    "surface_temperature": feat.surface_temperature,
+                    "surface_gravity": feat.surface_gravity,
+                    "surface_pressure": feat.surface_pressure,
+                    "volcanism": feat.volcanism,
+                    "atmosphere": feat.atmosphere,
+                    "atmosphere_type": feat.atmosphere_type,
+                    "terraform_state": feat.terraform_state,
+                    "orbital_period": feat.orbital_period,
+                    "rotation_period": feat.rotation_period,
+                    "axial_tilt": feat.axial_tilt,
+                    "tidal_lock": feat.tidal_lock,
+                    "semi_major_axis": feat.semi_major_axis,
+                    "eccentricity": feat.eccentricity,
+                    "orbital_inclination": feat.orbital_inclination,
+                    "periapsis": feat.periapsis,
+                    "ascending_node": feat.ascending_node,
+                    "mean_anomaly": feat.mean_anomaly,
+                    "landable": feat.landable,
+                    "luminosity": feat.luminosity,
+                    "mass_em": feat.mass_em,
+                    "reserve_level": feat.reserve_level,
+                    "sub_class": feat.sub_class,
+                    "was_discovered_first": feat.was_discovered_first,
+                    "was_footfalled": feat.was_footfalled,
+                    "was_mapped_first": feat.was_mapped_first,
+                    "timestamp": body.timestamp,
+                    "atmosphere_composition": [],
+                    "composition": [],
+                    "materials": [],
+                }
+
+                # Add atmosphere composition
+                for atm_comp in feat.atmosphere_composition:
+                    body_data["features"]["atmosphere_composition"].append(
+                        {"gas": atm_comp.gas, "percentage": atm_comp.percentage}
+                    )
+
+                # Add composition
+                for comp in feat.composition:
+                    body_data["features"]["composition"].append(
+                        {"element": comp.element, "percentage": comp.percentage}
+                    )
+
+                # Add materials
+                for mat in feat.materials:
+                    body_data["features"]["materials"].append(
+                        {"material": mat.material, "percentage": mat.percentage}
+                    )
+
+            # Add parents
+            for parent in body.parents:
+                body_data["parents"].append(
+                    {
+                        "parent_body_id": parent.parent_body_id,
+                        "parent_name": parent.parent_name,
+                    }
+                )
+
+            # Add rings
+            for ring in body.rings:
+                body_data["rings"].append(
+                    {
+                        "name": ring.name,
+                        "ring_class": ring.ring_class,
+                        "mass": ring.mass,
+                        "inner_radius": ring.inner_radius,
+                        "outer_radius": ring.outer_radius,
+                    }
+                )
+
+            # Add signals with detailed signal data
+            if body.signals:
+                signals_data = body.signals
+                body_data["signals"] = {
+                    "signals": [],
+                }
+
+                for signal in signals_data.signals:
+                    body_data["signals"]["signals"].append(
+                        {
+                            "type": signal.type,
+                            "type_localised": signal.type_localised,
+                            "count": signal.count,
+                        }
+                    )
+
+            # Add genuses with scans
+            if body.genuses:
+                genuses_data = body.genuses
+                body_data["genuses"] = {
+                    "genuses": [],
+                }
+
+                for genus in genuses_data.genuses:
+                    genus_dict = {
+                        "genus": genus.genus,
+                        "genus_localised": genus.genus_localised,
+                        "scans": [],
+                    }
+
+                    for scan in genus.scans:
+                        genus_dict["scans"].append(
+                            {
+                                "species": scan.species,
+                                "species_localised": scan.species_localised,
+                                "variant": scan.variant,
+                                "variant_localised": scan.variant_localised,
+                                "count": scan.count,
+                                "done": scan.done,
+                            }
+                        )
+
+                    body_data["genuses"]["genuses"].append(genus_dict)
+
+            # Add codexes
+            for codex in body.codexes:
+                body_data["codexes"].append(
+                    {
+                        "entry_id": codex.entry_id,
+                        "name": codex.name,
+                        "name_localised": codex.name_localised,
+                        "sub_category": codex.sub_category,
+                        "sub_category_localised": codex.sub_category_localised,
+                        "category": codex.category,
+                        "category_localised": codex.category_localised,
+                        "region": codex.region,
+                        "region_localised": codex.region_localised,
+                        "voucher_amount": codex.voucher_amount,
+                    }
+                )
+
+            result["bodies"].append(body_data)
+
+        self.logger.message_debug = (
+            f"Full system query for {star_system.name}: "
+            f"{len(result['bodies'])} bodies, "
+            f"{len(result['factions'])} factions"
+        )
+
+        return result
+
     def _handle_query(self, msg: DbQueryMessage) -> None:
         """Handle synchronous query request.
 
@@ -808,6 +1082,11 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                     and query_obj.get("type") == "system_enrichment"
                 ):
                     result_data = self._query_system_enrichment(query_obj)
+                elif (
+                    isinstance(query_obj, Dict)
+                    and query_obj.get("type") == "system_enrichment_full"
+                ):
+                    result_data = self._query_system_enrichment_full(query_obj)
                 # Legacy: attribute-based query
                 elif hasattr(query_obj, "system_address"):
                     ESystem = self.entities.ESystem
