@@ -43,7 +43,7 @@ from disco2.comm.messages import StatusMessage
 
 if TYPE_CHECKING:
     from disco2.comm.dispatcher import Dispatcher
-    from disco2.modules import ScreenshotProcessor, StarSystemProcessor
+    from disco2.modules import ScreenshotProcessor, StarSystemProcessor, StarSystemGui
     from disco2.core import App
 
 
@@ -201,6 +201,8 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
 
             # Get dialog_queue from processor (loose coupling via property)
             starsystem_gui = StarSystemGui(app, starsystem_processor.dialog_queue)
+            # Start worker thread
+            starsystem_gui.start_worker()
             self._set_data(
                 key=_Keys.STARSYSTEM_GUI,
                 value=starsystem_gui,
@@ -230,6 +232,13 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
         )
         if pic_converter:
             pic_converter.stop()
+
+        # Stop StarSystemGui worker thread
+        starsystem_gui: Optional["StarSystemGui"] = self._get_data(
+            key=_Keys.STARSYSTEM_GUI, default_value=None
+        )
+        if starsystem_gui:
+            starsystem_gui.stop()
 
         # Stop status listener
         try:

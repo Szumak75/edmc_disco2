@@ -177,10 +177,11 @@ class StarSystemProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMi
 class _SSGuiKeys(object, metaclass=ReadOnlyClass):
     """Keys for StarSystemGui internal storage."""
 
+    APP: str = "__app__"
     DIALOG_QUEUE: str = "__dialog_queue__"
+    FRAME_REF: str = "__frame_ref__"
     WORKER_RUNNING: str = "__worker_running__"
     WORKER_THREAD: str = "__worker_thread__"
-    FRAME_REF: str = "__frame_ref__"
 
 
 class StarSystemGui(LoggingComponentMixin, MessageConsumerMixin):
@@ -207,6 +208,11 @@ class StarSystemGui(LoggingComponentMixin, MessageConsumerMixin):
 
         # Attach logger
         self.attach_logger(server=app.logging_server, name=self._c_name)
+
+        # Store app reference for DB queries
+        self._set_data(
+            key=_SSGuiKeys.APP, value=app, set_default_type=object
+        )
 
         # Initialize message consumer mixin (creates self._input_queue)
         self._init_consumer(dialog_queue)
@@ -249,12 +255,26 @@ class StarSystemGui(LoggingComponentMixin, MessageConsumerMixin):
     def process_message(self, msg: DiscoMessage) -> None:
         """Process incoming message.
 
-        Abstract method - must be implemented by the consumer class.
+        ### Arguments:
+        * msg: DiscoMessage - Message to process.
         """
-        self.logger.message_info = (
-            f"Received message in StarSystemGui: {type(msg)} - Processing logic pending"
-        )
-        pass
+        from disco2.comm.messages import LocationMessage
+        from disco2.data import CurrentStarSystem
+
+        self.logger.message_info = f"Received message in StarSystemGui: {type(msg)}"
+
+        if isinstance(msg, LocationMessage):
+            star_system = msg.star_system
+            if isinstance(star_system, CurrentStarSystem):
+                self.logger.message_debug = (
+                    f"Processing CurrentStarSystem: {star_system.star_system}"
+                )
+                # Enrich with DB data
+                self._enrich_star_system_from_db(star_system)
+            else:
+                self.logger.message_debug = (
+                    f"Ignoring non-CurrentStarSystem: {type(star_system)}"
+                )
 
     def start_worker(self) -> None:
         """Start the worker thread for processing star system queue.
@@ -310,6 +330,97 @@ class StarSystemGui(LoggingComponentMixin, MessageConsumerMixin):
                 self.logger.message_info = "Worker thread stopped successfully"
 
     # #[PROTECTED METHODS]#################################################################
+    def _enrich_star_system_from_db(self, star_system: "CurrentStarSystem") -> None:
+        """Enrich StarSystem object with data from database.
+
+        Queries database for star_class, body_count, and scanned_body_count
+        using system_address as identifier. Updates StarSystem properties
+        with retrieved data.
+
+        ### Arguments:
+        * star_system: CurrentStarSystem - The star system object to enrich.
+        """
+        from disco2.comm.messages import DbQueryMessage, DbResponseMessage
+        from disco2.data import CurrentStarSystem
+        from queue import Queue, Empty as QueueEmpty
+        from typing import Any, Dict, List, Union
+
+        # Skip if no system_address
+        if star_system.system_address is None:
+            self.logger.message_debug = "Cannot enrich: system_address is None"
+            return
+
+        # Get app reference
+        app: Optional["App"] = self._get_data(key=_SSGuiKeys.APP, default_value=None)
+        if app is None:
+            self.logger.message_error = "Cannot enrich: app reference is None"
+            return
+
+        # Create reply queue
+        reply_queue: Queue = Queue()
+
+        # Build query
+        query = DbQueryMessage(
+            query_object={
+                "type": "system_enrichment",
+                "system_address": star_system.system_address,
+            },
+            reply_queue=reply_queue,
+        )
+
+        # Send to DbProcessor
+        app.dispatcher.input_dispatcher.input_queue.put(query)
+
+        # Wait for response with timeout
+        try:
+            response: DbResponseMessage = reply_queue.get(timeout=3.0)
+
+            if response.status == "OK" and response.data:
+                # Update star_system with DB data
+                data: Optional[Union[Dict[str, Any], List]] = response.data
+                if not data:
+                    self.logger.message_debug = (
+                        f"No DB data found for system_address {star_system.system_address}"
+                    )
+                    return
+                if isinstance(data, List):
+                    self.logger.message_warning = (
+                        f"Unexpected list data for system_address {star_system.system_address}"
+                    )
+                    return
+
+                if data.get("star_class") is not None:
+                    star_system.star_class = data["star_class"]
+
+                if data.get("body_count") is not None:
+                    star_system.body_count = data["body_count"]
+
+                if data.get("scanned_body_count") is not None:
+                    star_system.scanned_body_count = data["scanned_body_count"]
+
+                self.logger.message_debug = (
+                    f"Enriched {star_system.star_system}: "
+                    f"star_class={star_system.star_class}, "
+                    f"body_count={star_system.body_count}, "
+                    f"scanned={star_system.scanned_body_count}"
+                )
+                # TODO: Update GUI with enriched data
+            elif response.status == "ERROR":
+                self.logger.message_warning = (
+                    f"DB enrichment failed: {response.error_msg}"
+                )
+            else:
+                self.logger.message_debug = (
+                    f"No DB data found for system_address {star_system.system_address}"
+                )
+
+        except QueueEmpty:
+            self.logger.message_warning = (
+                f"DB enrichment timeout for system_address {star_system.system_address}"
+            )
+        except Exception as e:
+            self.logger.message_error = f"DB enrichment error: {e}"
+
     def _worker_thread(self) -> None:
         """Worker thread for processing star system data from queue.
 
