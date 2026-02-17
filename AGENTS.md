@@ -384,6 +384,7 @@ Raise.error("Invalid value", ValueError)
 - Zachowuj zwięzłą, techniczną formę odpowiedzi zgodną z konwencjami projektu.
 - Przy zmianach obejmujących wiele plików przedstaw plan i poproś o akceptację.
 - **ZAWSZE aktualizuj dokumentację** po zmianach w kodzie.
+- **ZAWSZE przeprowadzaj versioning projektu** po zmianach w kodzie.
 
 ### Checklist aktualizacji dokumentacji
 
@@ -661,9 +662,9 @@ Dodaj tutaj specyficzne zasady i wzorce dla swojego projektu:
 
 <!-- Dostosuj do swojego projektu -->
 
-- **Repository:** https://github.com/username/EDMC-Disco2
+- **Repository:** https://github.com/Szumak75/edmc_disco2
 - **Documentation:** https://username.github.io/EDMC-Disco2
-- **Issue Tracker:** https://github.com/username/EDMC-Disco2/issues
+- **Issue Tracker:** https://github.com/Szumak75/edmc_disco2/issues
 - **Maintainer:** Jacek 'Szumak' Kotlarski <szumak@virthost.pl>
 
 ## Changelog
