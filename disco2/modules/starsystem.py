@@ -9,7 +9,7 @@ Purpose: Module for managing star system data and related UI components.
 
 # #[MODULES]###########################################################################
 from inspect import currentframe
-from queue import Queue
+from queue import Queue, Empty
 import queue
 import threading
 import time
@@ -19,6 +19,8 @@ from typing import TYPE_CHECKING, Any, Dict, Optional
 from tkinter import ttk
 from disco2.comm import MessageConsumerMixin
 from disco2.comm import DiscoMessage
+from disco2.comm.messages import LocationMessage
+from disco2.data import CurrentStarSystem
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.basetool import ThBaseObject
@@ -76,16 +78,36 @@ class StarSystemProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMi
 
     # #[PUBLIC METHODS]####################################################################
     def process_message(self, msg: DiscoMessage) -> None:
-        """Process V2 message by converting to format expected by legacy logic."""
-        if isinstance(msg, DiscoMessage):
-            # Placeholder for actual message processing logic
-            # DiscoMessage is a generic message type. We need to check the actual type
-            # of message and convert it to the format expected by the original StarSystemProcessor logic.
-            self.logger.message_info = f"Received message in StarSystemProcessor: {type(msg)} - Processing logic pending"
-            pass
+        """Process incoming DiscoMessage from the event queue.
+
+        Converts V2 message format to the format expected by legacy processing logic.
+
+        ### Arguments:
+        * msg: DiscoMessage - Message object containing star system event data.
+        """
+        if isinstance(msg, LocationMessage):
+            # This is an example of how we might convert a LocationMessage to the expected format
+            self.logger.message_info = f"Received LocationMessage in StarSystemProcessor: {msg} - Processing logic pending"
+            if isinstance(msg.star_system, CurrentStarSystem):
+                star_system_data = {
+                    "StarSystem": msg.star_system.star_system,
+                    "StarPos": msg.star_system.star_position,
+                    "SystemAddress": msg.star_system.system_address,
+                    # Add other necessary fields as needed
+                }
+                self.logger.message_debug = (
+                    f"Converted LocationMessage to legacy format: {star_system_data}"
+                )
+                self.dialog_queue.put(msg)
+        else:
+            self.logger.message_warning = f"Received unknown message type in StarSystemProcessor: {type(msg)} - Ignoring"
 
     def start(self) -> None:
-        """Start the star system processor thread."""
+        """Start the star system processor thread.
+
+        Creates and starts a new background thread for processing star system events.
+        If the thread is already running, this method returns without action.
+        """
         if self._thread and self._thread.is_alive():
             return
 
@@ -96,7 +118,11 @@ class StarSystemProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMi
         self._thread.start()
 
     def stop(self) -> None:
-        """Stop the star system processor thread."""
+        """Stop the star system processor thread.
+
+        Signals the worker thread to stop and waits for it to complete.
+        If the thread is not running, this method returns without action.
+        """
         if self._thread and self._thread.is_alive():
             self.logger.message_info = "Stopping Star System Processor"
             if self._stop_event:
@@ -106,7 +132,11 @@ class StarSystemProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMi
 
     # #[PROTECTED METHODS]#################################################################
     def _run(self) -> None:
-        """Override run loop."""
+        """Worker thread main loop for processing messages.
+
+        Continuously polls the input queue for new messages and processes them
+        until the stop event is set.
+        """
         while not self.stopped:
             try:
                 msg = self.input_queue.get(timeout=0.2)
@@ -121,16 +151,13 @@ class StarSystemProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMi
     # #[PUBLIC PROPERTIES]#################################################################
     @property
     def dialog_queue(self) -> Queue:
-        """Get the dialog communication queue.
-
-        This queue is used for sending messages from ScreenshotProcessor
-        to PicConverter (loose coupling).
+        """Queue for communication with StarSystemGui component.
 
         ### Returns:
-        Queue - The dialog communication queue.
+        Queue - Communication queue instance.
 
         ### Raises:
-        * RuntimeError: If dialog queue is not initialized.
+        * RuntimeError: If the dialog queue is not properly initialized.
         """
         queue: Optional[Queue] = self._get_data(
             key=_Keys.DIALOG_QUEUE, default_value=None
@@ -156,7 +183,7 @@ class _SSGuiKeys(object, metaclass=ReadOnlyClass):
     FRAME_REF: str = "__frame_ref__"
 
 
-class StarSystemGui(LoggingComponentMixin):
+class StarSystemGui(LoggingComponentMixin, MessageConsumerMixin):
     """Runtime GUI manager for star system data display.
 
     Handles GUI frame creation and worker thread management for displaying
@@ -177,15 +204,12 @@ class StarSystemGui(LoggingComponentMixin):
         * app: App - Reference to the main App object for logging.
         * dialog_queue: Queue - Communication queue from StarSystemProcessor.
         """
+
         # Attach logger
         self.attach_logger(server=app.logging_server, name=self._c_name)
 
-        # Store dialog queue for communication (loose coupling)
-        self._set_data(
-            key=_SSGuiKeys.DIALOG_QUEUE,
-            value=dialog_queue,
-            set_default_type=Queue,
-        )
+        # Initialize message consumer mixin (creates self._input_queue)
+        self._init_consumer(dialog_queue)
 
         # Initialize worker thread control
         self._set_data(
@@ -203,6 +227,8 @@ class StarSystemGui(LoggingComponentMixin):
             value=None,
         )
 
+        self.logger.message_info = "StarSystemGui initialized"
+
     # #[PUBLIC METHODS]####################################################################
     def create_frame(self, parent: tk.Widget) -> "StarSystemFrame":
         """Create GUI frame for star system display.
@@ -219,6 +245,99 @@ class StarSystemGui(LoggingComponentMixin):
             key=_SSGuiKeys.FRAME_REF, value=frame, set_default_type=StarSystemFrame
         )
         return frame
+
+    def process_message(self, msg: DiscoMessage) -> None:
+        """Process incoming message.
+
+        Abstract method - must be implemented by the consumer class.
+        """
+        self.logger.message_info = (
+            f"Received message in StarSystemGui: {type(msg)} - Processing logic pending"
+        )
+        pass
+
+    def start_worker(self) -> None:
+        """Start the worker thread for processing star system queue.
+
+        Creates and starts a new background thread that monitors the dialog queue
+        for incoming star system data. If the worker is already running, this method
+        logs a warning and returns without action.
+        """
+        # Check if worker is already running
+        if self._get_data(key=_SSGuiKeys.WORKER_RUNNING, default_value=False):
+            self.logger.message_warning = "Worker thread already running"
+            return
+
+        # Set running flag
+        self._set_data(key=_SSGuiKeys.WORKER_RUNNING, value=True)
+
+        # Create and start worker thread
+        worker = threading.Thread(
+            target=self._worker_thread, name="StarSystemGui-Worker", daemon=True
+        )
+        self._set_data(key=_SSGuiKeys.WORKER_THREAD, value=worker)
+        worker.start()
+
+        self.logger.message_info = "Worker thread started"
+
+    def stop(self) -> None:
+        """Stop the worker thread gracefully.
+
+        Sets the running flag to False and waits for the thread to finish.
+        Should be called during plugin shutdown.
+        """
+        if not self._get_data(key=_SSGuiKeys.WORKER_RUNNING, default_value=False):
+            self.logger.message_debug = "Worker thread not running, nothing to stop"
+            return
+
+        self.logger.message_info = "Stopping worker thread..."
+
+        # Signal thread to stop
+        self._set_data(key=_SSGuiKeys.WORKER_RUNNING, value=False)
+
+        # Wait for thread to finish
+        worker: Optional[threading.Thread] = self._get_data(
+            key=_SSGuiKeys.WORKER_THREAD, default_value=None
+        )
+        if worker and worker.is_alive():
+            worker.join(timeout=2.0)  # Wait max 2 seconds
+
+            if worker.is_alive():
+                self.logger.message_warning = (
+                    "Worker thread did not stop within timeout"
+                )
+            else:
+                self.logger.message_info = "Worker thread stopped successfully"
+
+    # #[PROTECTED METHODS]#################################################################
+    def _worker_thread(self) -> None:
+        """Worker thread for processing star system data from queue.
+
+        Continuously monitors the dialog queue with 0.5s timeout. When data
+        is received, processes it according to star system logic.
+
+        Business logic placeholder - to be implemented.
+        """
+        self.logger.message_info = "Worker thread running"
+
+        while self._get_data(key=_SSGuiKeys.WORKER_RUNNING, default_value=False):
+            try:
+                # Try to get data from queue with timeout
+                data = self.input_queue.get(timeout=0.5)
+
+                # Log received data
+                self.logger.message_debug = f"Received star system data: {data}"
+
+                # Placeholder for actual processing logic
+                self.process_message(data)
+
+            except Empty:
+                # Timeout - no data available, continue loop
+                continue
+
+        self.logger.message_info = "Worker thread stopped"
+
+    # #[PRIVATE PROPERTIES]################################################################
 
 
 class StarSystemFrame(ttk.Frame, TkBase, BData):
@@ -257,9 +376,10 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
 
     # #[PROTECTED METHODS]#################################################################
     def _create_ui(self) -> None:
-        """Create UI components.
+        """Create and configure UI components for the frame.
 
-        Placeholder method - UI implementation pending.
+        Builds the visual layout including inner frame with border and placeholder
+        label. This is a placeholder implementation pending final UI design.
         """
         # Create inner frame with groove border
         inner_frame = tk.Frame(

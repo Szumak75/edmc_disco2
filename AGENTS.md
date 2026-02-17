@@ -557,11 +557,11 @@ print(result)
 
 ### Git Push Policy
 
-**⚠️ CRITICAL - NEVER USE GIT PUSH:**
+**⚠️ CRITICAL - NEVER USE GIT PUSH|COMMIT|ADD:**
 
 - ❌ **NEVER execute `git push`** - User performs this manually after verification
-- ✅ **You CAN execute `git commit`** - Create commits with changes
-- ✅ **You CAN execute `git add`** - Stage files for commit
+- ❌ **NEVER execute `git commit`** - User performs this manually
+- ❌ **NEVER execute `git add`** - User performs this manually
 - ✅ **You CAN execute `git status`**, `git diff`, `git log` - Read operations only
 
 **Reason:** User must verify all changes before pushing to remote repository.

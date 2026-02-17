@@ -12,6 +12,7 @@ App (lifecycle) → Disco2 (controller) → EdJournalDispatcher (worker).
 """
 
 import copy
+import dis
 from queue import Queue
 import os
 import queue
@@ -172,6 +173,54 @@ class App(BData):
         self._set_data(
             key=_Keys.DEBUG,
             value=value,
+        )
+
+    @property
+    def dispatcher(self) -> "Dispatcher":
+        """Get the journal dispatcher instance.
+
+        ### Returns:
+        Dispatcher - The journal dispatcher instance.
+
+        ### Raises:
+        * RuntimeError: If journal dispatcher is not initialized.
+        """
+        from disco2.comm.dispatcher import Dispatcher
+
+        dispatcher: Optional[Dispatcher] = self._get_data(_Keys.DISP)
+        if dispatcher is None:
+            raise Raise.error(
+                "Journal dispatcher not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return dispatcher
+
+    @dispatcher.setter
+    def dispatcher(self, value: "Dispatcher") -> None:
+        """Set the journal dispatcher instance.
+
+        ### Arguments:
+        * value: Dispatcher - The journal dispatcher instance.
+
+        ### Raises:
+        * ValueError: If value is not a Dispatcher instance.
+        """
+        from disco2.comm.dispatcher import Dispatcher
+
+        if value is None or not isinstance(value, Dispatcher):
+            raise Raise.error(
+                f"Invalid journal dispatcher: '{value}: type {type(value)}'",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+
+        self._set_data(
+            key=_Keys.DISP,
+            value=value,
+            set_default_type=Dispatcher,
         )
 
     @property
@@ -344,6 +393,32 @@ class App(BData):
             set_default_type=Queue,
         )
 
+    # #[PROTECTED METHODS]#################################################################
+    def _attach_dispatcher(self, value: "Dispatcher") -> None:
+        """Set the journal dispatcher instance.
+
+        ### Arguments:
+        * value: Dispatcher - The journal dispatcher instance.
+
+        ### Raises:
+        * ValueError: If value is not a Dispatcher instance.
+        """
+        from disco2.comm.dispatcher import Dispatcher
+
+        if value is None or not isinstance(value, Dispatcher):
+            raise Raise.error(
+                f"Invalid journal dispatcher: '{value}: type {type(value)}'",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+
+        self._set_data(
+            key=_Keys.DISP,
+            value=value,
+            set_default_type=Dispatcher,
+        )
+
     # #[PUBLIC METHODS]####################################################################
     def commit(self) -> None:
         """Commit App initialization.
@@ -499,6 +574,9 @@ class Disco2(LoggingComponentMixin):
             value=dispatcher,
             set_default_type=Dispatcher,
         )
+        app._attach_dispatcher(
+            dispatcher
+        )  # Set dispatcher reference in App for internal access
 
         # Initialize V2 Database Processor
         # Get DB path from config or default
@@ -520,6 +598,7 @@ class Disco2(LoggingComponentMixin):
             set_default_type=ScreenshotProcessor,
         )
 
+        # Initialize Star System Processor
         starsystem_processor = StarSystemProcessor(app)
         self._set_data(
             key=_Keys.SSysP,
@@ -527,14 +606,18 @@ class Disco2(LoggingComponentMixin):
             set_default_type=StarSystemProcessor,
         )
 
-        # Register Queues with Dispatcher
-        dispatcher.register_db_queue(db_processor.input_queue)
-        dispatcher.register_screenshot_queue(screenshot_processor.input_queue)
+        # Initialize output queue for Dispatcher to send messages to the main dialog (loose coupling)
         output_queue = Queue()
         self._set_data(
             key=_Keys.DISP_OUTPUT_QUEUE, value=output_queue, set_default_type=Queue
         )
+
+        # Register Queues with Dispatcher
+        dispatcher.register_db_queue(db_processor.input_queue)
+        dispatcher.register_screenshot_queue(screenshot_processor.input_queue)
+        dispatcher.register_gui_queue(starsystem_processor.input_queue)
         dispatcher.register_gui_queue(output_queue)
+
         # Register GUI queues later when created
 
         # Initialize status processor
@@ -783,9 +866,7 @@ class Disco2(LoggingComponentMixin):
         if dialog is None:
             master = self._get_data(key=_Keys.MASTER, default_value=None)
             app: Optional[App] = self._get_data(key=_Keys.APP, default_value=None)
-            screenshot_processor: "ScreenshotProcessor" = (
-                self._screenshot_processor
-            )
+            screenshot_processor: "ScreenshotProcessor" = self._screenshot_processor
             starsystem_processor: "StarSystemProcessor" = self._starsystem_processor
             configuration: Optional[Configuration] = self._get_data(
                 key=_Keys.CONFIGURATION, default_value=None
@@ -1033,7 +1114,7 @@ class Disco2(LoggingComponentMixin):
         )
         if queue_obj is None:
             raise Raise.error(
-                "Output queue not properly initialized",
+                "Input queue not properly initialized",
                 RuntimeError,
                 self._c_name,
                 currentframe(),
