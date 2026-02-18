@@ -27,6 +27,7 @@ from disco2.jsktoolbox.basetool import ThBaseObject
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.tktool import TkBase
+from disco2.jsktoolbox.tktool.widgets import CreateToolTip, VerticalScrolledTkFrame
 
 if TYPE_CHECKING:
     from disco2.core import App
@@ -265,16 +266,17 @@ class StarSystemGui(
         self.logger.message_info = f"Received message in StarSystemGui: {type(msg)}"
 
         if isinstance(msg, LocationMessage):
-            star_system = msg.star_system
-            if isinstance(star_system, CurrentStarSystem):
+            css = msg.star_system
+            if isinstance(css, CurrentStarSystem):
                 self.logger.message_debug = (
-                    f"Processing CurrentStarSystem: {star_system.star_system}"
+                    f"Processing CurrentStarSystem: {css.star_system}"
                 )
+                self.current_star_system = css
                 # Enrich with DB data
-                self._enrich_star_system_from_db(star_system)
+                self._enrich_star_system_from_db(css)
             else:
                 self.logger.message_debug = (
-                    f"Ignoring non-CurrentStarSystem: {type(star_system)}"
+                    f"Ignoring non-CurrentStarSystem: {type(css)}"
                 )
 
     def start_worker(self) -> None:
@@ -487,17 +489,57 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         self.columnconfigure(0, weight=1)
         self.rowconfigure(0, weight=1)
 
-        # Configure grid for inner frame (2 rows)
-        inner_frame.columnconfigure(0, weight=1)
-        inner_frame.rowconfigure(0, weight=1)
+        # Configure grid for inner frame
+        inner_frame.columnconfigure(0, weight=3)
+        inner_frame.columnconfigure(1, weight=1)
+        inner_frame.rowconfigure(0, weight=0)
+        inner_frame.rowconfigure(1, weight=1)
 
-        # Placeholder label
-        label: tk.Label = tk.Label(
-            inner_frame,
-            text="Star System Display - Implementation Pending",
-            font=("TkDefaultFont", 10),
+        # star system
+        star_system_frame = tk.LabelFrame(inner_frame, padx=5, pady=5)
+        star_system_frame.grid(
+            row=0, rowspan=2, column=0, sticky=tk.NSEW, padx=5, pady=5
         )
-        label.pack(expand=True)
+        star_system_frame.configure(
+            text=" Star System ", font=("TkDefaultFont", 10, "bold")
+        )
+
+        # star system scrolled panel (placeholder)
+        star_system_scrolled_panel = VerticalScrolledTkFrame(star_system_frame)
+        star_system_scrolled_panel.pack(expand=True, fill=tk.BOTH)
+
+        # button panel (placeholder)
+        button_panel = tk.LabelFrame(inner_frame, text=" Controls ", padx=5, pady=5)
+        button_panel.grid(row=0, column=1, sticky=tk.NSEW, padx=5, pady=5)
+        button_panel.columnconfigure(0, weight=0)
+        button_panel.columnconfigure(1, weight=2)
+        button_panel.columnconfigure(2, weight=0)
+        button_panel.rowconfigure(0, weight=1)
+
+        button_pad: int = 1
+        cs_button = tk.Button(button_panel, textvariable=tk.StringVar(value="⚓"))
+        cs_button.grid(
+            row=0, column=0, sticky=tk.NSEW, padx=button_pad, pady=button_pad
+        )
+        CreateToolTip(cs_button, "Current Star System")
+
+        ss_search = tk.Entry(button_panel, textvariable=tk.StringVar(value=""))
+        ss_search.grid(
+            row=0, column=1, sticky=tk.NSEW, padx=button_pad, pady=button_pad
+        )
+        CreateToolTip(ss_search, "Enter Star System name to search")
+
+        ss_search_button = tk.Button(
+            button_panel, textvariable=tk.StringVar(value="🔍")
+        )
+        ss_search_button.grid(
+            row=0, column=2, sticky=tk.NSEW, padx=button_pad, pady=button_pad
+        )
+        CreateToolTip(ss_search_button, "Search Star System")
+
+        # info panel (placeholder)
+        info_panel = tk.LabelFrame(inner_frame, text=" Info ", padx=5, pady=5)
+        info_panel.grid(row=1, column=1, sticky=tk.NSEW, padx=5, pady=5)
 
 
 # #[EOF]#######################################################################
