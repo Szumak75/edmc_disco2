@@ -39,6 +39,11 @@ class _Keys(object, metaclass=ReadOnlyClass):
     DIALOG_QUEUE: str = "__dialog_queue__"
     GUI_REF: str = "__gui_ref__"
 
+    # PANEL
+    SSS_PANEL: str = "__sss_panel__"
+    INFO_PANEL: str = "__info_panel__"
+    STAR_SYSTEM_FRAME: str = "__star_system_name__"
+
 
 class StarSystemProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMixin):
     """Processor for handling star system journal events.
@@ -481,6 +486,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         inner_frame = tk.Frame(
             self,
             relief=tk.GROOVE,
+            # relief=tk.FLAT,
             borderwidth=2,
         )
         inner_frame.grid(row=0, column=0, sticky=tk.NSEW, padx=0, pady=0)
@@ -500,17 +506,23 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         star_system_frame.grid(
             row=0, rowspan=2, column=0, sticky=tk.NSEW, padx=5, pady=5
         )
-        star_system_frame.configure(
-            text=" Star System ", font=("TkDefaultFont", 10, "bold")
+        self._set_data(
+            key=_Keys.STAR_SYSTEM_FRAME,
+            value=star_system_frame,
+            set_default_type=tk.LabelFrame,
         )
+        self.__ssf_set_name(name="Star System")  # Initial placeholder name
 
         # star system scrolled panel (placeholder)
-        star_system_scrolled_panel = VerticalScrolledTkFrame(star_system_frame)
+        star_system_scrolled_panel: VerticalScrolledTkFrame = self.__sss_panel_create(
+            star_system_frame
+        )
         star_system_scrolled_panel.pack(expand=True, fill=tk.BOTH)
 
         # button panel (placeholder)
-        button_panel = tk.LabelFrame(inner_frame, text=" Controls ", padx=5, pady=5)
+        button_panel = tk.LabelFrame(inner_frame, padx=5, pady=5)
         button_panel.grid(row=0, column=1, sticky=tk.NSEW, padx=5, pady=5)
+        button_panel.configure(text=" Controls ", font=("TkDefaultFont", 10, "bold"))
         button_panel.columnconfigure(0, weight=0)
         button_panel.columnconfigure(1, weight=2)
         button_panel.columnconfigure(2, weight=0)
@@ -538,8 +550,69 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         CreateToolTip(ss_search_button, "Search Star System")
 
         # info panel (placeholder)
-        info_panel = tk.LabelFrame(inner_frame, text=" Info ", padx=5, pady=5)
+        info_panel = tk.LabelFrame(inner_frame, padx=5, pady=5)
         info_panel.grid(row=1, column=1, sticky=tk.NSEW, padx=5, pady=5)
+        info_panel.configure(text=" Info ", font=("TkDefaultFont", 10, "bold"))
+
+    # #[PRIVATE METHODS]#################################################################
+    def __ssf_set_name(self, name: str) -> None:
+        """Configure the star system frame based on the given name.
+
+        Placeholder method for future implementation of dynamic frame configuration
+        based on star system name or other criteria.
+
+        ### Arguments:
+        * name: str - The name or identifier for configuring the frame.
+        """
+        ssf: Optional[tk.LabelFrame] = self._get_data(key=_Keys.STAR_SYSTEM_FRAME)
+        if ssf is None:
+            raise Raise.error(
+                "Star System Frame not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        # Placeholder for actual configuration logic
+        ssf.configure(text=f" {name} ", font=("TkDefaultFont", 10, "bold"))
+
+    def __sss_panel_create(self, parent: tk.Widget) -> VerticalScrolledTkFrame:
+        """Create the star system scrolled panel.
+
+        ### Arguments:
+        * parent: tk.Widget - Parent widget for the panel.
+
+        ### Returns:
+        VerticalScrolledTkFrame - The created scrolled panel.
+        """
+        panel: Optional[VerticalScrolledTkFrame] = self._get_data(
+            key=_Keys.SSS_PANEL, default_value=None
+        )
+        if panel is None:
+            panel = VerticalScrolledTkFrame(parent)
+            self._set_data(
+                key=_Keys.SSS_PANEL,
+                value=panel,
+                set_default_type=VerticalScrolledTkFrame,
+            )
+        return panel
+
+    # #[PRIVATE PROPERTIES]#################################################################
+    @property
+    def __sss_panel(self) -> VerticalScrolledTkFrame:
+        """Get the star system scrolled panel reference.
+
+        ### Returns:
+        VerticalScrolledTkFrame - The scrolled panel instance.
+        """
+        sss = self._get_data(key=_Keys.SSS_PANEL, default_value=None)
+        if sss is None:
+            raise Raise.error(
+                "Star System Scrolled panel not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return sss
 
 
 # #[EOF]#######################################################################
