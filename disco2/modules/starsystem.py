@@ -20,7 +20,7 @@ from tkinter import ttk
 from disco2.comm import MessageConsumerMixin
 from disco2.comm import DiscoMessage
 from disco2.comm.messages import LocationMessage
-from disco2.data import CurrentStarSystem
+from disco2.data import CurrentStarSystem, CurrentStarSystemMixin
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.basetool import ThBaseObject
@@ -185,7 +185,9 @@ class _SSGuiKeys(object, metaclass=ReadOnlyClass):
     WORKER_THREAD: str = "__worker_thread__"
 
 
-class StarSystemGui(LoggingComponentMixin, MessageConsumerMixin):
+class StarSystemGui(
+    LoggingComponentMixin, MessageConsumerMixin, CurrentStarSystemMixin
+):
     """Runtime GUI manager for star system data display.
 
     Handles GUI frame creation and worker thread management for displaying

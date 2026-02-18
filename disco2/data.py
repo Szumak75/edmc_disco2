@@ -43,6 +43,9 @@ class _Keys(object, metaclass=ReadOnlyClass):
     WINDOW_X: str = "__window_x__"
     WINDOW_Y: str = "__window_y__"
 
+    CURRENT_STAR_SYSTEM: str = "__current_star_system__"
+    JUMP_TO_STAR_SYSTEM: str = "__jump_to_star_system__"
+
 
 class Configuration(BData):
     """Data structure representing plugin configuration."""
@@ -370,6 +373,53 @@ class CurrentStarSystem(StarSystem):
         super().__init__()
 
 
+class CurrentStarSystemMixin(BData):
+    """Mixin class for components that need to manage current star system data."""
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def current_star_system(self) -> CurrentStarSystem:
+        """Get the current star system data structure.
+
+        ### Returns:
+        CurrentStarSystem - The current star system data structure instance.
+
+        ### Raises:
+        * RuntimeError: If current star system is not initialized.
+        """
+        css: Optional[CurrentStarSystem] = self._get_data(
+            key=_Keys.CURRENT_STAR_SYSTEM, default_value=None
+        )
+        if css is None:
+            css = CurrentStarSystem()
+            self._set_data(
+                key=_Keys.CURRENT_STAR_SYSTEM,
+                value=css,
+                set_default_type=CurrentStarSystem,
+            )
+        return css
+
+    @current_star_system.setter
+    def current_star_system(self, value: CurrentStarSystem) -> None:
+        """Set the current star system data structure.
+
+        ### Arguments:
+        * value: CurrentStarSystem - The current star system data structure instance.
+
+        ### Raises:
+        * ValueError: If value is not a CurrentStarSystem instance.
+        """
+        if value is None or not isinstance(value, CurrentStarSystem):
+            raise Raise.error(
+                f"Invalid current star system: '{value}: type {type(value)}'",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+
+        self._set_data(key=_Keys.CURRENT_STAR_SYSTEM, value=value)
+
+
 class JumpToStarSystem(StarSystem):
     """Data structure representing a star system being jumped to, extending StarSystem."""
 
@@ -377,6 +427,53 @@ class JumpToStarSystem(StarSystem):
     def __init__(self) -> None:
         """Initialize the JumpToStarSystem data structure."""
         super().__init__()
+
+
+class JumpToStarSystemMixin(BData):
+    """Mixin class for components that need to manage jump-to star system data."""
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def jump_to_star_system(self) -> JumpToStarSystem:
+        """Get the jump-to star system data structure.
+
+        ### Returns:
+        JumpToStarSystem - The jump-to star system data structure instance.
+
+        ### Raises:
+        * RuntimeError: If jump-to star system is not initialized.
+        """
+        jt_ss: Optional[JumpToStarSystem] = self._get_data(
+            key=_Keys.JUMP_TO_STAR_SYSTEM, default_value=None
+        )
+        if jt_ss is None:
+            jt_ss = JumpToStarSystem()
+            self._set_data(
+                key=_Keys.JUMP_TO_STAR_SYSTEM,
+                value=jt_ss,
+                set_default_type=JumpToStarSystem,
+            )
+        return jt_ss
+
+    @jump_to_star_system.setter
+    def jump_to_star_system(self, value: JumpToStarSystem) -> None:
+        """Set the jump-to star system data structure.
+
+        ### Arguments:
+        * value: JumpToStarSystem - The jump-to star system data structure instance.
+
+        ### Raises:
+        * ValueError: If value is not a JumpToStarSystem instance.
+        """
+        if value is None or not isinstance(value, JumpToStarSystem):
+            raise Raise.error(
+                f"Invalid jump-to star system: '{value}: type {type(value)}'",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+
+        self._set_data(key=_Keys.JUMP_TO_STAR_SYSTEM, value=value)
 
 
 # #[EOF]#######################################################################

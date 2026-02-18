@@ -22,7 +22,7 @@ from disco2 import __author__, __author_email__, __plugin_name__, __version_stri
 from disco2.comm.messages import LocationMessage
 from disco2.data import Configuration, StarSystem
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
-from disco2.jsktoolbox.basetool.data import BData
+from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.edmctool.logs2 import (
     LoggerEngineConfig,
     LoggingComponentMixin,
@@ -39,6 +39,7 @@ from disco2.modules import (
     PicConverter,
     StatusProcessor,
 )
+from disco2.data import CurrentStarSystemMixin, JumpToStarSystemMixin
 
 if TYPE_CHECKING:
     from disco2.comm.dispatcher import Dispatcher
@@ -67,7 +68,6 @@ class _Keys(object, metaclass=ReadOnlyClass):
     APP: str = "__app__"
     BACKGROUND_WORKERS: str = "__background_workers__"
     CONFIGURATION: str = "__configuration__"
-    CURRENT_STAR_SYSTEM: str = "__current_star_system__"
     DBP: str = "__database_processor__"
     DEBUG: str = "__debug_mode__"
     DISP: str = "__dispatcher__"
@@ -76,7 +76,6 @@ class _Keys(object, metaclass=ReadOnlyClass):
     DISP_OUTPUT_THREAD: str = "__dispatcher_output_thread__"
     DISP_QUEUE: str = "__dispatcher_queue__"
     JT_LABEL: str = "__jump_to_label__"
-    JUMP_TO_STAR_SYSTEM: str = "__jump_to_star_system__"
     LOGGER_ENGINE_CONFIG: str = "__logger_engine_config__"
     LOG_SRV: str = "__logging_server__"
     MASTER: str = "__master_widget__"
@@ -506,7 +505,7 @@ class App(BData):
         )
 
 
-class Disco2(LoggingComponentMixin):
+class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixin):
     """Main controller for Disco2 plugin journal event coordination.
 
     Coordinates journal event processing by dispatching events to the
@@ -533,18 +532,6 @@ class Disco2(LoggingComponentMixin):
         * config: Configuration - Configuration data structure.
         * master: Optional[tk.Misc] - Parent widget for the main dialog. Defaults to None.
         """
-        # Initialize base data structure
-        self._set_data(
-            key=_Keys.CURRENT_STAR_SYSTEM,
-            value=CurrentStarSystem(),
-            set_default_type=CurrentStarSystem,
-        )
-        self._set_data(
-            key=_Keys.JUMP_TO_STAR_SYSTEM,
-            value=JumpToStarSystem(),
-            set_default_type=JumpToStarSystem,
-        )
-
         # Import V2 components
         from disco2.comm.dispatcher import Dispatcher
         from disco2.comm.db_processor import DbProcessor
@@ -994,70 +981,6 @@ class Disco2(LoggingComponentMixin):
         return app
 
     @property
-    def __current_star_system(self) -> CurrentStarSystem:
-        """Get the current star system data structure.
-
-        ### Returns:
-        CurrentStarSystem - The current star system data structure instance.
-
-        ### Raises:
-        * RuntimeError: If current star system is not initialized.
-        """
-        css: Optional[CurrentStarSystem] = self._get_data(
-            key=_Keys.CURRENT_STAR_SYSTEM, default_value=None
-        )
-        if css is None:
-            raise Raise.error(
-                "Current star system not properly initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return css
-
-    @__current_star_system.setter
-    def __current_star_system(self, value: CurrentStarSystem) -> None:
-        """Set the current star system data structure.
-
-        ### Arguments:
-        * value: CurrentStarSystem - The current star system data structure instance.
-
-        ### Raises:
-        * ValueError: If value is not a CurrentStarSystem instance.
-        """
-        if value is None or not isinstance(value, CurrentStarSystem):
-            raise Raise.error(
-                f"Invalid current star system: '{value}: type {type(value)}'",
-                ValueError,
-                self._c_name,
-                currentframe(),
-            )
-
-        self._set_data(key=_Keys.CURRENT_STAR_SYSTEM, value=value)
-
-    @property
-    def __jump_to_star_system(self) -> JumpToStarSystem:
-        """Get the jump to star system data structure.
-
-        ### Returns:
-        JumpToStarSystem - The jump to star system data structure instance.
-
-        ### Raises:
-        * RuntimeError: If jump to star system is not initialized.
-        """
-        jt_ss: Optional[JumpToStarSystem] = self._get_data(
-            key=_Keys.JUMP_TO_STAR_SYSTEM, default_value=None
-        )
-        if jt_ss is None:
-            raise Raise.error(
-                "Jump to star system not properly initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return jt_ss
-
-    @property
     def __jump_to_label(self) -> tk.Label:
         """Get the jump to label widget.
 
@@ -1079,26 +1002,6 @@ class Disco2(LoggingComponentMixin):
             )
         return label
 
-    @__jump_to_star_system.setter
-    def __jump_to_star_system(self, value: JumpToStarSystem) -> None:
-        """Set the jump to star system data structure.
-
-        ### Arguments:
-        * value: JumpToStarSystem - The jump to star system data structure instance.
-
-        ### Raises:
-        * ValueError: If value is not a JumpToStarSystem instance.
-        """
-        if value is None or not isinstance(value, JumpToStarSystem):
-            raise Raise.error(
-                f"Invalid jump to star system: '{value}: type {type(value)}'",
-                ValueError,
-                self._c_name,
-                currentframe(),
-            )
-
-        self._set_data(key=_Keys.JUMP_TO_STAR_SYSTEM, value=value)
-
     @property
     def __output_queue(self) -> Queue:
         """Get OutputDispatcher queue for Disco2.
@@ -1114,7 +1017,7 @@ class Disco2(LoggingComponentMixin):
         )
         if queue_obj is None:
             raise Raise.error(
-                "Input queue not properly initialized",
+                "Output queue not properly initialized",
                 RuntimeError,
                 self._c_name,
                 currentframe(),
@@ -1285,13 +1188,13 @@ class Disco2(LoggingComponentMixin):
                 # For now, we just log the scan message. In the future, we could update the UI with scan progress or results.
                 if (
                     msg.star_system
-                    and msg.star_system == self.__current_star_system.star_system
+                    and msg.star_system == self.current_star_system.star_system
                 ):
                     self.logger.message_debug = (
                         f"ScanMessage is for current system: {msg.star_system}"
                     )
                     requested_system: CurrentStarSystem = copy.deepcopy(
-                        self.__current_star_system
+                        self.current_star_system
                     )
                     self.__enrich_star_system_from_db(requested_system)
                     self.__update_location(requested_system)
@@ -1372,14 +1275,14 @@ class Disco2(LoggingComponentMixin):
         suffix = f"[{scanned_body_count}/{body_count}]"
 
         if isinstance(location, CurrentStarSystem):
-            self.__current_star_system = location
+            self.current_star_system = location
             name: str = location.star_system if location.star_system else ""
             if name:
                 self.__star_system_label.config(text=f"{prefix} {name} {suffix}")
             else:
                 self.__star_system_label.config(text="")
         elif isinstance(location, JumpToStarSystem):
-            self.__jump_to_star_system = location
+            self.jump_to_star_system = location
             name: str = location.star_system if location.star_system else ""
             if name:
                 self.__jump_to_label.config(text=f"{prefix} {name} {suffix}")

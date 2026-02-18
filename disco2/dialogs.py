@@ -38,7 +38,7 @@ from disco2.jsktoolbox.systemtool import Path, PathChecker
 from disco2.modules.screenshot import PicConverter
 from disco2.widgets import LabeledEntry, TabbedForm, RotatingLabel
 
-from disco2.mixins import StatusClientMixin
+from disco2.modules import StatusClientMixin
 from disco2.comm.messages import StatusMessage
 
 if TYPE_CHECKING:

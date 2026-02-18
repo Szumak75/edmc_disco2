@@ -20,7 +20,7 @@ from unittest.mock import MagicMock, patch, PropertyMock
 
 from disco2.core import App
 from disco2.comm.messages import StatusMessage
-from disco2.mixins import StatusClientMixin
+from disco2.modules import StatusClientMixin
 from disco2.modules import (
     PicConverter,
     _PCKeys,
@@ -273,7 +273,6 @@ class TestScreenshotProcessor(TestModulesBase):
         game_time_str = time_method(ed_time)
 
         self.assertTrue(game_time_str.startswith("3309"))
-
 
 
 class TestPicConverter(TestModulesBase):
