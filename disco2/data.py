@@ -12,11 +12,11 @@ parsing structures, discovery data models, and exploration statistics.
 
 from inspect import currentframe
 from token import STAR
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 import tkinter as tk
 
-from disco2.jsktoolbox.basetool import BData
+from disco2.jsktoolbox.basetool import BData, data
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.keys import EDKeys, EDEventNames
@@ -30,6 +30,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
     STAR_SYSTEM: str = "__star_system__"
     SYSTEM_ADDRESS: str = "__system_address__"
     BODY_COUNT: str = "__body_count__"
+    DATA_DICT: str = "__data_dict__"
 
     BODY_ID: str = "__body_id__"
     BODY_NAME: str = "__body_name__"
@@ -193,6 +194,8 @@ class StarSystem(BData):
         self._set_data(
             key=_Keys.SCANNED_BODY_COUNT, value=None, set_default_type=Optional[int]
         )
+        # Data dictionary for storing additional data related to the star system
+        self._set_data(key=_Keys.DATA_DICT, value={}, set_default_type=Dict[str, Any])
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
@@ -224,6 +227,30 @@ class StarSystem(BData):
     def body_name(self, value: Optional[str]) -> None:
         """Set the body name."""
         self._set_data(key=_Keys.BODY_NAME, value=value)
+
+    @property
+    def star_system_data_dict(self) -> Dict[str, Any]:
+        """Get the data dictionary for storing additional star system data."""
+        data: Optional[Dict[str, Any]] = self._get_data(key=_Keys.DATA_DICT)
+        if data is None:
+            data = {}
+            self._set_data(
+                key=_Keys.DATA_DICT, value=data, set_default_type=Dict[str, Any]
+            )
+        return data
+
+    @star_system_data_dict.setter
+    def star_system_data_dict(self, value: Dict[str, Any]) -> None:
+        """Set the data dictionary for storing additional star system data."""
+        if not isinstance(value, dict):
+            raise Raise.error(
+                f"StarSystem.star_system_data_dict expected dict, got {type(value)}.",
+                TypeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        self._clear_data(key=_Keys.DATA_DICT)
+        self._set_data(key=_Keys.DATA_DICT, value=value)
 
     @property
     def is_fuel_scoopable(self) -> Optional[bool]:
@@ -304,6 +331,7 @@ class StarSystem(BData):
         self._clear_data(key=_Keys.BODY_NAME)
         self._clear_data(key=_Keys.BODY_COUNT)
         self._clear_data(key=_Keys.SCANNED_BODY_COUNT)
+        self._clear_data(key=_Keys.DATA_DICT)
 
     def update_from_event(self, event: Dict) -> None:
         """Update StarSystem data from journal event data.

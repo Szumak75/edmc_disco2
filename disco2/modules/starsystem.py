@@ -20,7 +20,7 @@ from tkinter import ttk
 from disco2.comm import MessageConsumerMixin
 from disco2.comm import DiscoMessage
 from disco2.comm.messages import LocationMessage
-from disco2.data import CurrentStarSystem, CurrentStarSystemMixin
+from disco2.data import CurrentStarSystem, CurrentStarSystemMixin, StarSystem
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.basetool import ThBaseObject
@@ -277,6 +277,8 @@ class StarSystemGui(
                     f"Processing CurrentStarSystem: {css.star_system}"
                 )
                 self.current_star_system = css
+                if self.__ss_frame:
+                    self.__ss_frame.update_display(css)
                 # Enrich with DB data
                 self._enrich_star_system_from_db(css)
             else:
@@ -394,7 +396,10 @@ class StarSystemGui(
                     return
 
                 self.logger.message_debug = f"DB enrichment data for system_address {star_system.system_address}: {data}"
-                # TODO: Update GUI with enriched data
+                if star_system.system_address == data.get("system_address", None):
+                    star_system.star_system_data_dict = data
+                    if self.__ss_frame:
+                        self.__ss_frame.update_display(star_system)
             elif response.status == "ERROR":
                 self.logger.message_warning = (
                     f"DB enrichment failed: {response.error_msg}"
@@ -439,6 +444,17 @@ class StarSystemGui(
         self.logger.message_info = "Worker thread stopped"
 
     # #[PRIVATE PROPERTIES]################################################################
+    @property
+    def __ss_frame(self) -> Optional["StarSystemFrame"]:
+        """Get reference to the StarSystemFrame instance.
+
+        ### Returns:
+        Optional[StarSystemFrame] - The frame instance if set, otherwise None.
+        """
+        frame: Optional["StarSystemFrame"] = self._get_data(
+            key=_SSGuiKeys.FRAME_REF, default_value=None
+        )
+        return frame
 
 
 class StarSystemFrame(ttk.Frame, TkBase, BData):
@@ -474,6 +490,20 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
 
         # Create UI components (placeholder)
         self._create_ui()
+
+    # #[PUBLIC METHODS]####################################################################
+    def update_display(self, star_system: StarSystem) -> None:
+        """Update the display with the given star system data.
+
+        ### Arguments:
+        * star_system: StarSystem - The star system data to display.
+        """
+        # Example: Update the star system frame title with the star system name
+        if not isinstance(star_system, StarSystem):
+            return
+        if star_system.star_system:
+            self.__ssf_set_name(name=star_system.star_system)
+        # Additional UI updates would go here based on the star_system data
 
     # #[PROTECTED METHODS]#################################################################
     def _create_ui(self) -> None:
@@ -595,6 +625,8 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
                 set_default_type=VerticalScrolledTkFrame,
             )
         return panel
+
+    # #[PUBLIC PROPERTIES]#################################################################
 
     # #[PRIVATE PROPERTIES]#################################################################
     @property
