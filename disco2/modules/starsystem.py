@@ -11,6 +11,7 @@ Purpose: Module for managing star system data and related UI components.
 from inspect import currentframe
 from queue import Queue, Empty
 import queue
+import re
 import threading
 import time
 import tkinter as tk
@@ -41,6 +42,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
 
     # PANEL
     SSS_PANEL: str = "__sss_panel__"
+    SSS_INFO_PANEL: str = "__sss_info_panel__"
     INFO_PANEL: str = "__info_panel__"
     STAR_SYSTEM_FRAME: str = "__star_system_name__"
 
@@ -387,7 +389,7 @@ class StarSystemGui(
 
             if response.status == "OK" and response.data:
                 # Update star_system with DB data
-                data: Optional[Union[Dict[str, Any], List]] = response.data
+                data: Optional[Union[Dict, List]] = response.data
                 if not data:
                     self.logger.message_debug = f"No DB data found for system_address {star_system.system_address}"
                     return
@@ -398,8 +400,7 @@ class StarSystemGui(
                 self.logger.message_debug = f"DB enrichment data for system_address {star_system.system_address}: {data}"
                 if star_system.system_address == data.get("system_address", None):
                     star_system.star_system_data_dict = data
-                    if self.__ss_frame:
-                        self.__ss_frame.update_display(star_system)
+                    self.__update_frame(star_system)
             elif response.status == "ERROR":
                 self.logger.message_warning = (
                     f"DB enrichment failed: {response.error_msg}"
@@ -443,6 +444,170 @@ class StarSystemGui(
 
         self.logger.message_info = "Worker thread stopped"
 
+    # #[PRIVATE METHODS]#################################################################
+    def __update_frame(self, star_system: CurrentStarSystem) -> None:
+        """Update the GUI frame with new star system data.
+
+        ### Arguments:
+        * star_system: CurrentStarSystem - The star system data to display.
+        """
+        if self.__ss_frame:
+            self.__ss_frame.update_display(star_system)
+            self.__update_star_system_panel(star_system)
+            self.__update_info_panel(star_system)
+
+    def __update_star_system_panel(self, star_system: CurrentStarSystem) -> None:
+        """Update the star system panel with new data.
+
+        ### Arguments:
+        * star_system: CurrentStarSystem - The star system data to display.
+        """
+        if self.__ss_frame:
+            panel: VerticalScrolledTkFrame = self.__ss_frame.sss_panel
+            # Clear existing content
+            for widget in panel.interior.winfo_children():
+                widget.destroy()
+
+            # Display new data (example)
+            # if star_system.star_system:
+            #     label = tk.Label(panel, text=f"Star System: {star_system.star_system}")
+            #     label.pack(anchor=tk.NW, padx=5, pady=5)
+
+    def __update_info_panel(self, star_system: CurrentStarSystem) -> None:
+        """Update the info panel with enriched star system data.
+
+        ### Arguments:
+        * star_system: CurrentStarSystem - The star system data to display.
+        """
+        if self.__ss_frame:
+            info_panel: VerticalScrolledTkFrame = self.__ss_frame.sss_info_panel
+            # Clear existing content
+            for widget in info_panel.interior.winfo_children():
+                widget.destroy()
+
+            # Display enriched data (example)
+            if star_system.star_system_data_dict:
+                data: Dict = star_system.star_system_data_dict
+                # SystemName and SystemAddress
+                if "star_system" in data and "system_address" in data:
+                    header_text = f"{data['star_system']} ({data['system_address']})"
+                    self.__info_panel_row(
+                        label_text="System",
+                        value_text=header_text,
+                    )
+                if "star_class" in data:
+                    self.__info_panel_row(
+                        label_text="Star Class",
+                        value_text=data["star_class"],
+                    )
+                if "body_count" in data:
+                    self.__info_panel_row(
+                        label_text="Body Count",
+                        value_text=str(data["body_count"]),
+                    )
+
+                # Display features data
+                if "features" in data and isinstance(data["features"], dict):
+                    features: Dict = data["features"]
+                    if "allegiance" in features:
+                        self.__info_panel_row(
+                            label_text="Allegiance",
+                            value_text=features["allegiance"],
+                        )
+                    if "economy_localised" in features:
+                        self.__info_panel_row(
+                            label_text="Economy",
+                            value_text=features["economy_localised"],
+                        )
+                    if "second_economy_localised" in features:
+                        self.__info_panel_row(
+                            label_text="Second Economy",
+                            value_text=features["second_economy_localised"],
+                        )
+                    if "government_localised" in features:
+                        self.__info_panel_row(
+                            label_text="Government",
+                            value_text=features["government_localised"],
+                        )
+                    if "security_localised" in features:
+                        self.__info_panel_row(
+                            label_text="Security",
+                            value_text=features["security_localised"],
+                        )
+                    if "population" in features:
+                        pop_formatted = f"{features['population']:,}"
+                        self.__info_panel_row(
+                            label_text="Population",
+                            value_text=pop_formatted,
+                        )
+
+                # Display factions
+                if "factions" in data and isinstance(data["factions"], list):
+                    factions: list = data["factions"]
+                    if factions:
+                        self.__info_panel_section_header(header_text="Factions")
+                        for faction in factions:
+                            if isinstance(faction, dict) and "name" in faction:
+                                # Build faction info string
+                                faction_parts = []
+                                if "influence" in faction:
+                                    influence_pct = f"{faction['influence'] * 100:.2f}%"
+                                    faction_parts.append(f"Inf: {influence_pct}")
+                                if "allegiance" in faction:
+                                    faction_parts.append(
+                                        f"Alg: {faction['allegiance']}"
+                                    )
+                                if "state" in faction and faction["state"] != "None":
+                                    faction_parts.append(f"St: {faction['state']}")
+
+                                faction_value = (
+                                    " | ".join(faction_parts) if faction_parts else ""
+                                )
+                                self.__info_panel_row(
+                                    label_text=faction["name"],
+                                    value_text=faction_value,
+                                )
+
+    def __info_panel_row(self, label_text: str, value_text: str) -> None:
+        """Create a single row for the info panel.
+
+        ### Arguments:
+        * label_text: str - The text for the label.
+        * value_text: str - The text for the value.
+        """
+        if self.__ss_frame:
+            info_panel: VerticalScrolledTkFrame = self.__ss_frame.sss_info_panel
+            row_frame = tk.Frame(info_panel.interior, relief=tk.FLAT, borderwidth=1)
+            row_frame.pack(fill=tk.X, pady=1)
+            label = tk.Label(
+                row_frame, text=label_text + ": ", font=("TkDefaultFont", 9, "bold")
+            )
+            label.pack(side=tk.LEFT)
+            value = tk.Label(row_frame, text=value_text, font=("TkDefaultFont", 9))
+            value.pack(side=tk.LEFT)
+
+    def __info_panel_section_header(self, header_text: str) -> None:
+        """Create a section header in the info panel.
+
+        ### Arguments:
+        * header_text: str - The text for the section header.
+        """
+        if self.__ss_frame:
+            info_panel: VerticalScrolledTkFrame = self.__ss_frame.sss_info_panel
+            header_frame = tk.Frame(info_panel.interior, relief=tk.FLAT, borderwidth=0)
+            header_frame.pack(fill=tk.X, pady=(8, 2))
+            header = tk.Label(
+                header_frame,
+                text=header_text,
+                font=("TkDefaultFont", 10, "bold"),
+                anchor=tk.W,
+            )
+            header.pack(side=tk.LEFT, fill=tk.X, expand=True)
+            # Optional: Add separator line
+            separator = ttk.Separator(info_panel.interior, orient=tk.HORIZONTAL)
+            separator.pack(fill=tk.X, pady=(0, 4))
+
+    # #[PUBLIC PROPERTIES]#################################################################
     # #[PRIVATE PROPERTIES]################################################################
     @property
     def __ss_frame(self) -> Optional["StarSystemFrame"]:
@@ -584,6 +749,12 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         info_panel.grid(row=1, column=1, sticky=tk.NSEW, padx=5, pady=5)
         info_panel.configure(text=" Info ", font=("TkDefaultFont", 10, "bold"))
 
+        # star system info scrolled panel (placeholder)
+        info_scrolled_panel: VerticalScrolledTkFrame = self.__sss_info_panel_create(
+            info_panel
+        )
+        info_scrolled_panel.pack(expand=True, fill=tk.BOTH)
+
     # #[PRIVATE METHODS]#################################################################
     def __ssf_set_name(self, name: str) -> None:
         """Configure the star system frame based on the given name.
@@ -626,17 +797,39 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
             )
         return panel
 
-    # #[PUBLIC PROPERTIES]#################################################################
+    def __sss_info_panel_create(self, parent: tk.Widget) -> VerticalScrolledTkFrame:
+        """Create the star system info scrolled panel.
+
+        ### Arguments:
+        * parent: tk.Widget - Parent widget for the panel.
+
+        ### Returns:
+        VerticalScrolledTkFrame - The created scrolled panel.
+        """
+        panel: Optional[VerticalScrolledTkFrame] = self._get_data(
+            key=_Keys.SSS_INFO_PANEL, default_value=None
+        )
+        if panel is None:
+            panel = VerticalScrolledTkFrame(parent)
+            self._set_data(
+                key=_Keys.SSS_INFO_PANEL,
+                value=panel,
+                set_default_type=VerticalScrolledTkFrame,
+            )
+        return panel
 
     # #[PRIVATE PROPERTIES]#################################################################
+    # #[PUBLIC PROPERTIES]#################################################################
     @property
-    def __sss_panel(self) -> VerticalScrolledTkFrame:
+    def sss_panel(self) -> VerticalScrolledTkFrame:
         """Get the star system scrolled panel reference.
 
         ### Returns:
         VerticalScrolledTkFrame - The scrolled panel instance.
         """
-        sss = self._get_data(key=_Keys.SSS_PANEL, default_value=None)
+        sss: Optional[VerticalScrolledTkFrame] = self._get_data(
+            key=_Keys.SSS_PANEL, default_value=None
+        )
         if sss is None:
             raise Raise.error(
                 "Star System Scrolled panel not initialized",
@@ -645,6 +838,25 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
                 currentframe(),
             )
         return sss
+
+    @property
+    def sss_info_panel(self) -> VerticalScrolledTkFrame:
+        """Get the star system info scrolled panel reference.
+
+        ### Returns:
+        VerticalScrolledTkFrame - The info scrolled panel instance.
+        """
+        sss_info: Optional[VerticalScrolledTkFrame] = self._get_data(
+            key=_Keys.SSS_INFO_PANEL, default_value=None
+        )
+        if sss_info is None:
+            raise Raise.error(
+                "Star System Info Scrolled panel not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return sss_info
 
 
 # #[EOF]#######################################################################

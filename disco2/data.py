@@ -195,7 +195,7 @@ class StarSystem(BData):
             key=_Keys.SCANNED_BODY_COUNT, value=None, set_default_type=Optional[int]
         )
         # Data dictionary for storing additional data related to the star system
-        self._set_data(key=_Keys.DATA_DICT, value={}, set_default_type=Dict[str, Any])
+        self._set_data(key=_Keys.DATA_DICT, value={}, set_default_type=Dict)
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
@@ -229,26 +229,17 @@ class StarSystem(BData):
         self._set_data(key=_Keys.BODY_NAME, value=value)
 
     @property
-    def star_system_data_dict(self) -> Dict[str, Any]:
+    def star_system_data_dict(self) -> Dict:
         """Get the data dictionary for storing additional star system data."""
-        data: Optional[Dict[str, Any]] = self._get_data(key=_Keys.DATA_DICT)
+        data: Optional[Dict] = self._get_data(key=_Keys.DATA_DICT)
         if data is None:
             data = {}
-            self._set_data(
-                key=_Keys.DATA_DICT, value=data, set_default_type=Dict[str, Any]
-            )
+            self._set_data(key=_Keys.DATA_DICT, value=data, set_default_type=Dict)
         return data
 
     @star_system_data_dict.setter
-    def star_system_data_dict(self, value: Dict[str, Any]) -> None:
+    def star_system_data_dict(self, value: Dict) -> None:
         """Set the data dictionary for storing additional star system data."""
-        if not isinstance(value, dict):
-            raise Raise.error(
-                f"StarSystem.star_system_data_dict expected dict, got {type(value)}.",
-                TypeError,
-                self._c_name,
-                currentframe=currentframe(),
-            )
         self._clear_data(key=_Keys.DATA_DICT)
         self._set_data(key=_Keys.DATA_DICT, value=value)
 
