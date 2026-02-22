@@ -16,12 +16,12 @@ import threading
 import time
 import tkinter as tk
 
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
 from tkinter import ttk
 from disco2.comm import MessageConsumerMixin
 from disco2.comm import DiscoMessage
 from disco2.comm.messages import LocationMessage
-from disco2.data import CurrentStarSystem, CurrentStarSystemMixin, StarSystem
+from disco2.data import CurrentStarSystem, CurrentStarSystemMixin, SearchStarSystem, SearchStarSystemMixin, StarSystem
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.basetool import ThBaseObject
@@ -191,6 +191,7 @@ class StarSystemProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMi
 class _SSGuiKeys(object, metaclass=ReadOnlyClass):
     """Keys for StarSystemGui internal storage."""
 
+    ACTIVE_SOURCE: str = "__active_source__"
     APP: str = "__app__"
     AUTOCOMPLETE_QUEUE: str = "__autocomplete_queue__"
     AUTOCOMPLETE_RUNNING: str = "__autocomplete_running__"
@@ -202,7 +203,7 @@ class _SSGuiKeys(object, metaclass=ReadOnlyClass):
 
 
 class StarSystemGui(
-    LoggingComponentMixin, MessageConsumerMixin, CurrentStarSystemMixin
+    LoggingComponentMixin, MessageConsumerMixin, CurrentStarSystemMixin, SearchStarSystemMixin
 ):
     """Runtime GUI manager for star system data display.
 
@@ -261,6 +262,11 @@ class StarSystemGui(
         self._set_data(
             key=_SSGuiKeys.FRAME_REF,
             value=None,
+        )
+
+        # Track which source is currently displayed: "current" or "search"
+        self._set_data(
+            key=_SSGuiKeys.ACTIVE_SOURCE, value="current", set_default_type=str
         )
 
         self.logger.message_info = "StarSystemGui initialized"
@@ -331,12 +337,21 @@ class StarSystemGui(
         """Handle search request for a star system by name.
 
         Called when the user clicks the ss_button after entering a system name
-        in ss_entry. Placeholder for actual search implementation.
+        in ss_entry. Spawns a background thread that queries the database via
+        _query_system_enrichment_full, populates search_star_system_data, and
+        schedules a UI refresh via after_idle.
 
         ### Arguments:
         * system_name: str - The star system name to search for.
         """
         self.logger.message_info = f"Search requested for star system: {system_name}"
+        thread = threading.Thread(
+            target=self.__search_thread_func,
+            args=(system_name,),
+            name="StarSystemGui-Search",
+            daemon=True,
+        )
+        thread.start()
 
     def start_worker(self) -> None:
         """Start the worker and autocomplete threads.
@@ -516,6 +531,88 @@ class StarSystemGui(
         self.logger.message_info = "Worker thread stopped"
 
     # #[PRIVATE METHODS]#################################################################
+    def __search_thread_func(self, system_name: str) -> None:
+        """Background thread for processing star system search by name.
+
+        Sends a system_enrichment_full query to DbProcessor using system_name,
+        populates search_star_system_data with the result, sets ACTIVE_SOURCE to
+        "search", and schedules a UI refresh via after_idle.
+
+        ### Arguments:
+        * system_name: str - The star system name to search for.
+        """
+        from disco2.comm.messages import DbQueryMessage, DbResponseMessage
+        from queue import Empty as QueueEmpty
+
+        app: Optional["App"] = self._get_data(key=_SSGuiKeys.APP, default_value=None)
+        if app is None:
+            self.logger.message_error = "Cannot search: app reference is None"
+            return
+
+        reply_queue: Queue = Queue()
+        query = DbQueryMessage(
+            query_object={
+                "type": "system_enrichment_full",
+                "system_name": system_name,
+            },
+            reply_queue=reply_queue,
+        )
+        app.dispatcher.input_dispatcher.input_queue.put(query)
+
+        try:
+            response: DbResponseMessage = reply_queue.get(timeout=5.0)
+
+            if response and response.status == "OK" and response.data:
+                data: Optional[Union[Dict, List[Dict]]] = response.data
+                if not isinstance(data, Dict):
+                    self.logger.message_warning = (
+                        f"Unexpected response data type for '{system_name}': {type(data)}"
+                    )
+                    return
+
+                # Populate SearchStarSystem from DB response
+                sss: SearchStarSystem = self.search_star_system_data
+                sss.clear()
+                sss.star_system = data.get("name")
+                sss.system_address = data.get("system_address")
+                sss.star_class = data.get("star_class")
+                sss.body_count = data.get("body_count")
+                pos_x = data.get("pos_x")
+                pos_y = data.get("pos_y")
+                pos_z = data.get("pos_z")
+                if pos_x is not None and pos_y is not None and pos_z is not None:
+                    sss.star_position = (float(pos_x), float(pos_y), float(pos_z))
+                sss.star_system_data_dict = data
+
+                # Mark search as active source
+                self._set_data(key=_SSGuiKeys.ACTIVE_SOURCE, value="search")
+
+                self.logger.message_info = (
+                    f"Search result loaded for '{system_name}': "
+                    f"addr={sss.system_address}"
+                )
+
+                # Schedule UI update on the main thread
+                frame = self.__ss_frame
+                if frame:
+                    frame.after_idle(self.__update_frame, sss)
+
+            elif response.status == "ERROR":
+                self.logger.message_warning = (
+                    f"Search query failed for '{system_name}': {response.error_msg}"
+                )
+            else:
+                self.logger.message_info = (
+                    f"System '{system_name}' not found in database"
+                )
+
+        except QueueEmpty:
+            self.logger.message_warning = (
+                f"Search timeout for '{system_name}'"
+            )
+        except Exception as e:
+            self.logger.message_error = f"Search error for '{system_name}': {e}"
+
     def __autocomplete_thread(self) -> None:
         """Worker thread for processing autocomplete requests.
 
@@ -616,11 +713,11 @@ class StarSystemGui(
                 state=tk.NORMAL if entry_text else tk.DISABLED
             )
 
-    def __update_frame(self, star_system: CurrentStarSystem) -> None:
+    def __update_frame(self, star_system: StarSystem) -> None:
         """Update the GUI frame with new star system data.
 
         ### Arguments:
-        * star_system: CurrentStarSystem - The star system data to display.
+        * star_system: StarSystem - The star system data to display (CurrentStarSystem or SearchStarSystem).
         """
         if self.__ss_frame:
             self.__update_controls()
@@ -628,11 +725,11 @@ class StarSystemGui(
             self.__update_star_system_panel(star_system)
             self.__update_info_panel(star_system)
 
-    def __update_star_system_panel(self, star_system: CurrentStarSystem) -> None:
+    def __update_star_system_panel(self, star_system: StarSystem) -> None:
         """Update the star system panel with new data.
 
         ### Arguments:
-        * star_system: CurrentStarSystem - The star system data to display.
+        * star_system: StarSystem - The star system data to display (CurrentStarSystem or SearchStarSystem).
         """
         if self.__ss_frame:
             panel: VerticalScrolledTkFrame = self.__ss_frame.sss_panel
@@ -645,11 +742,11 @@ class StarSystemGui(
             #     label = tk.Label(panel, text=f"Star System: {star_system.star_system}")
             #     label.pack(anchor=tk.NW, padx=5, pady=5)
 
-    def __update_info_panel(self, star_system: CurrentStarSystem) -> None:
+    def __update_info_panel(self, star_system: StarSystem) -> None:
         """Update the info panel with enriched star system data.
 
         ### Arguments:
-        * star_system: CurrentStarSystem - The star system data to display.
+        * star_system: StarSystem - The star system data to display (CurrentStarSystem or SearchStarSystem).
         """
         if self.__ss_frame:
             info_panel: VerticalScrolledTkFrame = self.__ss_frame.sss_info_panel
@@ -780,6 +877,15 @@ class StarSystemGui(
             separator.pack(fill=tk.X, pady=(0, 4))
 
     # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def active_source(self) -> str:
+        """Get the identifier of the currently displayed data source.
+
+        ### Returns:
+        str - Either "current" (CurrentStarSystem) or "search" (SearchStarSystem).
+        """
+        return self._get_data(key=_SSGuiKeys.ACTIVE_SOURCE, default_value="current")  # type: ignore[return-value]
+
     # #[PRIVATE PROPERTIES]################################################################
     @property
     def __ss_frame(self) -> Optional["StarSystemFrame"]:

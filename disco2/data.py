@@ -510,14 +510,11 @@ class SearchStarSystemMixin(BData):
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
-    def search_star_system(self) -> SearchStarSystem:
+    def search_star_system_data(self) -> SearchStarSystem:
         """Get the search star system data structure.
 
         ### Returns:
         SearchStarSystem - The search star system data structure instance.
-
-        ### Raises:
-        * RuntimeError: If search star system is not initialized.
         """
         ss: Optional[SearchStarSystem] = self._get_data(
             key=_Keys.SEARCH_STAR_SYSTEM, default_value=None
@@ -531,8 +528,8 @@ class SearchStarSystemMixin(BData):
             )
         return ss
 
-    @search_star_system.setter
-    def search_star_system(self, value: SearchStarSystem) -> None:
+    @search_star_system_data.setter
+    def search_star_system_data(self, value: SearchStarSystem) -> None:
         """Set the search star system data structure.
 
         ### Arguments:

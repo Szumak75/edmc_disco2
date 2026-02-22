@@ -797,31 +797,50 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         - Body atmosphere composition, materials, rings, and parents
 
         ### Arguments:
-        * query: Dict - Query parameters with system_address.
+        * query: Dict - Query parameters. Must contain either:
+          - system_address: int - The unique system address (preferred), or
+          - system_name: str - The system name (first match used; see TODO for disambiguation).
 
         ### Returns:
         Optional[Dict] - Complete system data structure or None if system not found.
         """
         from typing import Any, Dict, List
 
-        system_address = query.get("system_address")
-        if not system_address:
-            self.logger.message_warning = (
-                "system_enrichment_full query missing system_address"
-            )
-            return None
-
         # Get entity references
         ESystem = self.entities.ESystem
         EBody = self.entities.EBody
 
-        # Query system
-        star_system = ESystem.get(system_address=system_address)
-        if not star_system:
-            self.logger.message_debug = (
-                f"System not found for full query: {system_address}"
-            )
-            return None
+        system_address = query.get("system_address")
+        if system_address:
+            # Fast path: look up by unique system_address
+            star_system = ESystem.get(system_address=system_address)
+            if not star_system:
+                self.logger.message_debug = (
+                    f"System not found for full query: {system_address}"
+                )
+                return None
+        else:
+            system_name = query.get("system_name")
+            if not system_name:
+                self.logger.message_warning = (
+                    "system_enrichment_full query missing system_address and system_name"
+                )
+                return None
+            # Name-based lookup: use first match (duplicates handled in future disambiguation)
+            matches = ESystem.select(lambda s: s.name == system_name)
+            match_count = matches.count()
+            if match_count == 0:
+                self.logger.message_debug = (
+                    f"System not found for name: {system_name}"
+                )
+                return None
+            if match_count > 1:
+                self.logger.message_warning = (
+                    f"Multiple systems found for name '{system_name}' "
+                    f"({match_count} records) – returning first match. "
+                    "See TODO: disambiguation"
+                )
+            star_system = matches.first()
 
         # Build complete data structure
         result: Dict[str, Any] = {
