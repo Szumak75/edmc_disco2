@@ -305,7 +305,7 @@ class StarSystemGui(
         ### Arguments:
         * msg: DiscoMessage - Message to process.
         """
-        from disco2.comm.messages import LocationMessage
+        from disco2.comm.messages import LocationMessage, ScanMessage
         from disco2.data import CurrentStarSystem
 
         self.logger.message_info = f"Received message in StarSystemGui: {type(msg)}"
@@ -325,6 +325,22 @@ class StarSystemGui(
                 self.logger.message_debug = (
                     f"Ignoring non-CurrentStarSystem: {type(css)}"
                 )
+        elif isinstance(msg, ScanMessage):
+            system_address: int = msg.system_address
+            self.logger.message_debug = (
+                f"Received ScanMessage for system_address={system_address}"
+            )
+            # Refresh panel only when displaying the live current system with matching address.
+            # DbProcessor receives the same scan event via DbArchivalMessage (queued before
+            # ScanMessage is broadcast), so by the time this handler runs and sends a
+            # DbQueryMessage, the DB update has already been processed.
+            css_addr: Optional[int] = self.current_star_system.system_address
+            if (
+                self.active_source == "current"
+                and css_addr is not None
+                and system_address == css_addr
+            ):
+                self._enrich_star_system_from_db(self.current_star_system)
 
     def request_autocomplete(self, prefix: str) -> None:
         """Send autocomplete request for the given prefix.
@@ -752,7 +768,10 @@ class StarSystemGui(
         bodies: List[Dict] = data_dict.get("bodies", []) or []
         system_name: str = data_dict.get("name") or star_system.star_system or ""
 
-        for body_data in self.__sort_bodies(bodies):
+        bodies_to_show: List[Dict] = self.__insert_missing_parent_placeholders(
+            self.__sort_bodies(bodies)
+        )
+        for body_data in bodies_to_show:
             self.__ss_panel_row(panel, body_data, system_name)
 
     def __update_info_panel(self, star_system: StarSystem) -> None:
@@ -853,6 +872,70 @@ class StarSystemGui(
     # Body constants
     _DISPLAY_BODY_TYPES: tuple = ("Star", "Planet", "Ring")
     _SCOOPABLE_STARS: tuple = ("O", "B", "A", "F", "G", "K", "M")
+
+    def __insert_missing_parent_placeholders(
+        self, bodies: List[Dict]
+    ) -> List[Dict]:
+        """Insert placeholder rows for parent bodies not yet in the database.
+
+        During active system scanning, bodies arrive in arbitrary order. When a
+        body references a parent body_id that is not yet present in the display
+        list, a placeholder row (name '???') is inserted to preserve correct
+        tree indentation for bodies that have already been scanned.
+
+        Only one level of placeholders is generated per call. Any remaining gaps
+        will be resolved on the next scan_update refresh cycle.
+
+        ### Arguments:
+        * bodies: List[Dict] - Sorted, filtered body list from __sort_bodies.
+
+        ### Returns:
+        List[Dict] - Bodies list with placeholder entries for missing parents.
+        """
+        known_ids: set = {b["body_id"] for b in bodies}
+        placeholders: List[Dict] = []
+
+        for body in bodies:
+            parents: List[Dict] = body.get("parents") or []
+            # Immediate parent: highest non-Null, non-zero parent_body_id
+            non_null: List[Dict] = [
+                p
+                for p in parents
+                if p.get("parent_name") not in (None, "Null")
+                and p.get("parent_body_id", 0) > 0
+            ]
+            if not non_null:
+                continue
+            immediate = max(non_null, key=lambda p: p["parent_body_id"])
+            parent_id: int = immediate["parent_body_id"]
+            parent_name: str = immediate.get("parent_name") or ""
+
+            if parent_id in known_ids:
+                continue
+
+            if parent_name == "Star":
+                feat: Dict = {"star_type": "?", "body_type": "Star"}
+            elif parent_name == "Planet":
+                feat = {"body_type": "Planet"}
+            else:
+                continue  # BaryCentre or unknown – skip
+
+            placeholders.append(
+                {
+                    "body_id": parent_id,
+                    "body_name": f"??? (id:{parent_id})",
+                    "features": feat,
+                    "parents": [],
+                    "signals": None,
+                    "rings": [],
+                }
+            )
+            known_ids.add(parent_id)
+
+        if placeholders:
+            bodies = bodies + placeholders
+            bodies.sort(key=lambda b: b.get("body_id", 0))
+        return bodies
 
     def __sort_bodies(self, bodies: List[Dict]) -> List[Dict]:
         """Filter and sort celestial bodies for panel display.
