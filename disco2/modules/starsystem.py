@@ -1165,6 +1165,23 @@ class StarSystemGui(
             elif "Other" in sig_type:
                 other_count = sig_count
 
+        # Count completed bio scans (ScanOrganic done=True per species)
+        bio_done: int = 0
+        if bio_count > 0:
+            genuses_data: Dict = body_data.get("genuses") or {}
+            for genus in genuses_data.get("genuses") or []:
+                for scan in genus.get("scans") or []:
+                    if scan.get("done"):
+                        bio_done += 1
+
+        # Count geo codex entries (CodexEntry with Geology sub_category)
+        geo_done: int = 0
+        if geo_count > 0:
+            for codex in body_data.get("codexes") or []:
+                sub_cat: str = codex.get("sub_category") or ""
+                if "Geology" in sub_cat:
+                    geo_done += 1
+
         # Row frame
         row_frame = tk.Frame(
             panel.interior,
@@ -1192,24 +1209,32 @@ class StarSystemGui(
             ).pack(side=tk.RIGHT, padx=2)
 
         if bio_count > 0:
+            bio_all_done: bool = bio_done >= bio_count
+            bio_text: str = f"🌿✓{bio_count}" if bio_all_done else f"🌿{bio_count}"
+            bio_fg: str = "#888888" if bio_all_done else "#44aa44"
             bio_lbl = tk.Label(
                 row_frame,
-                text=f"🌿{bio_count}",
+                text=bio_text,
                 font=("TkDefaultFont", 8),
-                fg="#44aa44",
+                fg=bio_fg,
             )
             bio_lbl.pack(side=tk.RIGHT, padx=2)
-            CreateToolTip(bio_lbl, f"Biological signals: {bio_count}")
+            tip_done: str = f" ({bio_done} complete)" if bio_done > 0 else ""
+            CreateToolTip(bio_lbl, f"Biological signals: {bio_count}{tip_done}")
 
         if geo_count > 0:
+            geo_all_done: bool = geo_done >= geo_count
+            geo_text: str = f"🌋✓{geo_count}" if geo_all_done else f"🌋{geo_count}"
+            geo_fg: str = "#888888" if geo_all_done else "#cc6600"
             geo_lbl = tk.Label(
                 row_frame,
-                text=f"🌋{geo_count}",
+                text=geo_text,
                 font=("TkDefaultFont", 8),
-                fg="#cc6600",
+                fg=geo_fg,
             )
             geo_lbl.pack(side=tk.RIGHT, padx=2)
-            CreateToolTip(geo_lbl, f"Geological signals: {geo_count}")
+            geo_tip_done: str = f" ({geo_done} found)" if geo_done > 0 else ""
+            CreateToolTip(geo_lbl, f"Geological signals: {geo_count}{geo_tip_done}")
 
         if human_count > 0:
             hum_lbl = tk.Label(
