@@ -897,15 +897,27 @@ class StarSystemGui(
         body_name: str = body_data.get("body_name") or ""
         body_id: int = body_data.get("body_id", 0)
         parents: List[Dict] = body_data.get("parents") or []
+        star_type: Optional[str] = feat.get("star_type")
 
         # Shorten name: strip system name prefix for planets/moons
         short_name: str = body_name.replace(system_name, "").strip() or body_name
         if not short_name:
-            bt: str = feat.get("body_type") or feat.get("star_type") or "?"
+            bt: str = feat.get("body_type") or star_type or "?"
             short_name = f"{bt} (id:{body_id})"
 
-        # Indent depth = number of parents in the chain (stars have 0)
-        depth: int = len(parents)
+        # Visual depth:
+        #   Stars are always at depth 0 regardless of parent chain (in multi-star
+        #   systems, stars may have Null/BaryCentre ancestors that must not add depth).
+        #   Other bodies: depth = 1 (minimum – planet level) plus one extra level for
+        #   each Planet ancestor (moons, moons-of-moons).
+        #   'Null' parents (virtual root id=0 and BaryCentres) are ignored.
+        if star_type is not None:
+            depth: int = 0
+        else:
+            planet_parents: int = sum(
+                1 for p in parents if p.get("parent_name") == "Planet"
+            )
+            depth = 1 + planet_parents
         indent_px: int = depth * 10
 
         # Parse signals
@@ -1021,7 +1033,6 @@ class StarSystemGui(
             map_lbl.pack(side=tk.RIGHT, padx=1)
             CreateToolTip(map_lbl, "First mapped")
 
-        star_type: Optional[str] = feat.get("star_type")
         if star_type and star_type[:1] in self._SCOOPABLE_STARS:
             sc_lbl = tk.Label(
                 row_frame,
