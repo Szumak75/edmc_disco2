@@ -108,7 +108,7 @@ def define_entities_star_system(db) -> Tuple:
         _table_: str = "systems"
 
         system_address = PrimaryKey(int, size=64)
-        name = Required(str)
+        name = Required(str, index=True)
         star_class = OptionalField(str, default="")
         # Coordinates (x, y, z) - optional
         pos_x = OptionalField(float, nullable=True)
