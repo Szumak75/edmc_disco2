@@ -1564,6 +1564,8 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                         and features.was_discovered != was_discovered
                     ):
                         features.was_discovered = was_discovered
+                        if not was_discovered:
+                            features.was_discovered_first = True
                     if (
                         was_footfalled is not None
                         and features.was_footfalled != was_footfalled
