@@ -1087,6 +1087,11 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                     and query_obj.get("type") == "system_enrichment_full"
                 ):
                     result_data = self._query_system_enrichment_full(query_obj)
+                elif (
+                    isinstance(query_obj, dict)
+                    and query_obj.get("type") == "system_name_search"
+                ):
+                    result_data = self._query_system_name_search(query_obj)
                 # Legacy: attribute-based query
                 elif hasattr(query_obj, "system_address"):
                     ESystem = self.entities.ESystem
@@ -1110,6 +1115,34 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             self.logger.message_error = f"Query failed: {e}"
             response = DbResponseMessage(status="ERROR", error_msg=str(e))
             reply_q.put(response)
+
+    def _query_system_name_search(self, query: Dict) -> Dict:
+        """Query system names matching a given prefix for autocomplete.
+
+        Searches the systems table for names starting with the given prefix.
+        Results are ordered alphabetically and limited to avoid excess data transfer.
+        Uses the index on systems.name for efficient prefix matching.
+
+        ### Arguments:
+        * query: Dict - Query parameters containing:
+          - prefix: str - The prefix to search for (case-insensitive via SQLite LIKE).
+          - limit: int - Maximum number of results (default: 15).
+
+        ### Returns:
+        Dict - Dictionary with key "names" containing a list of matching system names.
+        """
+        prefix: str = query.get("prefix", "")
+        limit: int = query.get("limit", 15)
+
+        if not prefix:
+            return {"names": []}
+
+        ESystem = self.entities.ESystem
+        results = ESystem.select(lambda s: s.name.startswith(prefix)).order_by(
+            lambda s: s.name
+        )[:limit]
+        names = [s.name for s in results]
+        return {"names": names}
 
     def _handle_scan(self, msg: ScanMessage) -> None:
         """Handle Scan event (Parallel Push).

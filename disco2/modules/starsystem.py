@@ -16,7 +16,7 @@ import threading
 import time
 import tkinter as tk
 
-from typing import TYPE_CHECKING, Any, Dict, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 from tkinter import ttk
 from disco2.comm import MessageConsumerMixin
 from disco2.comm import DiscoMessage
@@ -37,6 +37,7 @@ if TYPE_CHECKING:
 class _Keys(object, metaclass=ReadOnlyClass):
     """Keys for StarSystemProcessor internal storage."""
 
+    AFTER_ID: str = "__after_id__"
     DIALOG_QUEUE: str = "__dialog_queue__"
     GUI_REF: str = "__gui_ref__"
 
@@ -191,6 +192,9 @@ class _SSGuiKeys(object, metaclass=ReadOnlyClass):
     """Keys for StarSystemGui internal storage."""
 
     APP: str = "__app__"
+    AUTOCOMPLETE_QUEUE: str = "__autocomplete_queue__"
+    AUTOCOMPLETE_RUNNING: str = "__autocomplete_running__"
+    AUTOCOMPLETE_THREAD: str = "__autocomplete_thread__"
     DIALOG_QUEUE: str = "__dialog_queue__"
     FRAME_REF: str = "__frame_ref__"
     WORKER_RUNNING: str = "__worker_running__"
@@ -236,6 +240,19 @@ class StarSystemGui(
         )
         self._set_data(
             key=_SSGuiKeys.WORKER_THREAD,
+            value=None,
+            set_default_type=Optional[threading.Thread],
+        )
+
+        # Initialize autocomplete thread control
+        self._set_data(
+            key=_SSGuiKeys.AUTOCOMPLETE_RUNNING, value=False, set_default_type=bool
+        )
+        self._set_data(
+            key=_SSGuiKeys.AUTOCOMPLETE_QUEUE, value=Queue(), set_default_type=Queue
+        )
+        self._set_data(
+            key=_SSGuiKeys.AUTOCOMPLETE_THREAD,
             value=None,
             set_default_type=Optional[threading.Thread],
         )
@@ -293,6 +310,23 @@ class StarSystemGui(
                     f"Ignoring non-CurrentStarSystem: {type(css)}"
                 )
 
+    def request_autocomplete(self, prefix: str) -> None:
+        """Send autocomplete request for the given prefix.
+
+        Places the prefix into the autocomplete queue for processing by the
+        dedicated autocomplete worker thread. Only called when prefix has
+        at least 2 characters.
+
+        ### Arguments:
+        * prefix: str - The prefix to search for in system names.
+        """
+        ac_queue: Optional[Queue] = self._get_data(
+            key=_SSGuiKeys.AUTOCOMPLETE_QUEUE, default_value=None
+        )
+        if ac_queue is None:
+            return
+        ac_queue.put(prefix)
+
     def search_star_system(self, system_name: str) -> None:
         """Handle search request for a star system by name.
 
@@ -305,10 +339,10 @@ class StarSystemGui(
         self.logger.message_info = f"Search requested for star system: {system_name}"
 
     def start_worker(self) -> None:
-        """Start the worker thread for processing star system queue.
+        """Start the worker and autocomplete threads.
 
-        Creates and starts a new background thread that monitors the dialog queue
-        for incoming star system data. If the worker is already running, this method
+        Creates and starts background threads for processing the dialog queue
+        and handling autocomplete requests. If the worker is already running,
         logs a warning and returns without action.
         """
         # Check if worker is already running
@@ -316,8 +350,9 @@ class StarSystemGui(
             self.logger.message_warning = "Worker thread already running"
             return
 
-        # Set running flag
+        # Set running flags
         self._set_data(key=_SSGuiKeys.WORKER_RUNNING, value=True)
+        self._set_data(key=_SSGuiKeys.AUTOCOMPLETE_RUNNING, value=True)
 
         # Create and start worker thread
         worker = threading.Thread(
@@ -326,36 +361,56 @@ class StarSystemGui(
         self._set_data(key=_SSGuiKeys.WORKER_THREAD, value=worker)
         worker.start()
 
-        self.logger.message_info = "Worker thread started"
+        # Create and start autocomplete thread
+        ac_worker = threading.Thread(
+            target=self.__autocomplete_thread,
+            name="StarSystemGui-Autocomplete",
+            daemon=True,
+        )
+        self._set_data(key=_SSGuiKeys.AUTOCOMPLETE_THREAD, value=ac_worker)
+        ac_worker.start()
+
+        self.logger.message_info = "Worker threads started"
 
     def stop(self) -> None:
-        """Stop the worker thread gracefully.
+        """Stop the worker and autocomplete threads gracefully.
 
-        Sets the running flag to False and waits for the thread to finish.
+        Sets the running flags to False and waits for both threads to finish.
         Should be called during plugin shutdown.
         """
         if not self._get_data(key=_SSGuiKeys.WORKER_RUNNING, default_value=False):
             self.logger.message_debug = "Worker thread not running, nothing to stop"
             return
 
-        self.logger.message_info = "Stopping worker thread..."
+        self.logger.message_info = "Stopping worker threads..."
 
-        # Signal thread to stop
+        # Signal threads to stop
         self._set_data(key=_SSGuiKeys.WORKER_RUNNING, value=False)
+        self._set_data(key=_SSGuiKeys.AUTOCOMPLETE_RUNNING, value=False)
 
-        # Wait for thread to finish
+        # Wait for worker thread to finish
         worker: Optional[threading.Thread] = self._get_data(
             key=_SSGuiKeys.WORKER_THREAD, default_value=None
         )
         if worker and worker.is_alive():
-            worker.join(timeout=2.0)  # Wait max 2 seconds
-
+            worker.join(timeout=2.0)
             if worker.is_alive():
                 self.logger.message_warning = (
                     "Worker thread did not stop within timeout"
                 )
-            else:
-                self.logger.message_info = "Worker thread stopped successfully"
+
+        # Wait for autocomplete thread to finish
+        ac_worker: Optional[threading.Thread] = self._get_data(
+            key=_SSGuiKeys.AUTOCOMPLETE_THREAD, default_value=None
+        )
+        if ac_worker and ac_worker.is_alive():
+            ac_worker.join(timeout=2.0)
+            if ac_worker.is_alive():
+                self.logger.message_warning = (
+                    "Autocomplete thread did not stop within timeout"
+                )
+
+        self.logger.message_info = "Worker threads stopped"
 
     # #[PROTECTED METHODS]#################################################################
     def _enrich_star_system_from_db(self, star_system: "CurrentStarSystem") -> None:
@@ -461,6 +516,84 @@ class StarSystemGui(
         self.logger.message_info = "Worker thread stopped"
 
     # #[PRIVATE METHODS]#################################################################
+    def __autocomplete_thread(self) -> None:
+        """Worker thread for processing autocomplete requests.
+
+        Continuously monitors the autocomplete queue for incoming prefix strings.
+        For each prefix (draining queue to process only the latest), sends a
+        DbQueryMessage to the DbProcessor and updates the frame suggestions via
+        after_idle to ensure thread-safe UI update.
+        """
+        from disco2.comm.messages import DbQueryMessage, DbResponseMessage
+
+        self.logger.message_info = "Autocomplete thread started"
+
+        ac_queue: Optional[Queue] = self._get_data(
+            key=_SSGuiKeys.AUTOCOMPLETE_QUEUE, default_value=None
+        )
+        if ac_queue is None:
+            self.logger.message_error = "Autocomplete queue not initialized"
+            return
+
+        while self._get_data(key=_SSGuiKeys.AUTOCOMPLETE_RUNNING, default_value=False):
+            try:
+                prefix: str = ac_queue.get(timeout=0.5)
+
+                # Drain queue - process only the latest request
+                while not ac_queue.empty():
+                    try:
+                        prefix = ac_queue.get_nowait()
+                    except Empty:
+                        break
+
+                if not prefix.strip():
+                    frame = self.__ss_frame
+                    if frame:
+                        frame.after_idle(frame.update_suggestions, [])
+                    continue
+
+                # Get app reference for dispatcher access
+                app = self._get_data(key=_SSGuiKeys.APP, default_value=None)
+                if app is None:
+                    continue
+
+                # Send query to DbProcessor
+                reply_queue: Queue = Queue()
+                query = DbQueryMessage(
+                    query_object={
+                        "type": "system_name_search",
+                        "prefix": prefix,
+                        "limit": 15,
+                    },
+                    reply_queue=reply_queue,
+                )
+                app.dispatcher.input_dispatcher.input_queue.put(query)
+
+                # Wait for response (blocking is safe here - not UI thread)
+                try:
+                    response: DbResponseMessage = reply_queue.get(timeout=2.0)
+                    if response.status == "OK" and isinstance(response.data, dict):
+                        suggestions: List[str] = response.data.get("names", [])
+                    else:
+                        suggestions = []
+                except Empty:
+                    suggestions = []
+                    self.logger.message_warning = (
+                        f"Autocomplete timeout for prefix: {prefix}"
+                    )
+
+                # Update UI safely via after_idle
+                frame = self.__ss_frame
+                if frame:
+                    frame.after_idle(frame.update_suggestions, suggestions)
+
+            except Empty:
+                continue
+            except Exception as e:
+                self.logger.message_error = f"Autocomplete thread error: {e}"
+
+        self.logger.message_info = "Autocomplete thread stopped"
+
     def __update_controls(self) -> None:
         """Update control states based on current star system data.
 
@@ -709,6 +842,22 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
             self.__ssf_set_name(name=star_system.star_system)
         # Additional UI updates would go here based on the star_system data
 
+    def update_suggestions(self, suggestions: List[str]) -> None:
+        """Update the autocomplete dropdown with the given suggestions.
+
+        Called from the autocomplete worker thread via after_idle to ensure
+        thread-safe UI update. Sets the Combobox values list.
+
+        ### Arguments:
+        * suggestions: List[str] - List of system name suggestions to display.
+        """
+        combo: Optional[ttk.Combobox] = self._get_data(
+            key=_Keys.SS_ENTRY, default_value=None
+        )
+        if combo is None:
+            return
+        combo["values"] = suggestions
+
     # #[PROTECTED METHODS]#################################################################
     def _create_ui(self) -> None:
         """Create and configure UI components for the frame.
@@ -905,16 +1054,16 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
             CreateToolTip(button, "Search Star System")
         return button
 
-    def __ss_entry_create(self, parent: tk.Widget) -> tk.Entry:
-        """Create the star system search entry.
+    def __ss_entry_create(self, parent: tk.Widget) -> ttk.Combobox:
+        """Create the star system search combobox entry.
 
         ### Arguments:
         * parent: tk.Widget - Parent widget for the entry.
 
         ### Returns:
-        tk.Entry - The created entry.
+        ttk.Combobox - The created combobox entry.
         """
-        entry: Optional[tk.Entry] = self._get_data(
+        entry: Optional[ttk.Combobox] = self._get_data(
             key=_Keys.SS_ENTRY, default_value=None
         )
         if entry is None:
@@ -924,13 +1073,19 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
                 value=var,
                 set_default_type=tk.StringVar,
             )
+            # Initialize debounce after-id storage
+            self._set_data(
+                key=_Keys.AFTER_ID,
+                value=None,
+                set_default_type=Optional[str],
+            )
             var.trace_add("write", self.__on_ss_entry_changed)
-            entry = tk.Entry(parent, textvariable=var, state=tk.NORMAL)
+            entry = ttk.Combobox(parent, textvariable=var)
             entry.bind("<Key>", self.__on_ss_entry_key)
             self._set_data(
                 key=_Keys.SS_ENTRY,
                 value=entry,
-                set_default_type=tk.Entry,
+                set_default_type=ttk.Combobox,
             )
             CreateToolTip(entry, "Enter Star System name to search")
         return entry
@@ -956,6 +1111,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         """Handle changes in the star system search entry.
 
         Updates the ss_button state based on whether the entry contains text.
+        Schedules a debounced autocomplete request (250 ms) when input >= 2 chars.
         Called automatically via StringVar trace.
 
         ### Arguments:
@@ -966,9 +1122,23 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
             return
         text: str = var.get().strip()
         btn: Optional[tk.Button] = self._get_data(key=_Keys.SS_BUTTON)
-        if btn is None:
-            return
-        btn.config(state=tk.NORMAL if text else tk.DISABLED)
+        if btn is not None:
+            btn.config(state=tk.NORMAL if text else tk.DISABLED)
+
+        # Cancel any pending autocomplete call
+        after_id: Optional[str] = self._get_data(key=_Keys.AFTER_ID, default_value=None)
+        if after_id is not None:
+            try:
+                self.after_cancel(after_id)
+            except Exception:
+                pass
+            self._set_data(key=_Keys.AFTER_ID, value=None)
+
+        if len(text) >= 2:
+            new_id: str = self.after(250, self.__trigger_autocomplete)
+            self._set_data(key=_Keys.AFTER_ID, value=new_id)
+        else:
+            self.update_suggestions([])
 
     def __on_ss_entry_key(self, event: tk.Event) -> None:
         """Handle key press in the star system search entry.
@@ -982,11 +1152,29 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         """
         if not event.char or len(event.char) != 1 or not event.char.isprintable():
             return
-        entry: Optional[tk.Entry] = self._get_data(key=_Keys.SS_ENTRY)
-        if entry is None:
+        combo: Optional[ttk.Combobox] = self._get_data(key=_Keys.SS_ENTRY)
+        if combo is None:
             return
-        if entry.selection_present():
-            entry.delete(tk.SEL_FIRST, tk.SEL_LAST)
+        if combo.selection_present():
+            combo.delete(tk.SEL_FIRST, tk.SEL_LAST)
+
+    def __trigger_autocomplete(self) -> None:
+        """Execute the autocomplete request after debounce delay.
+
+        Called by the Tkinter after() scheduler. Reads current entry text
+        and forwards the request to the parent StarSystemGui if text >= 2 chars.
+        """
+        self._set_data(key=_Keys.AFTER_ID, value=None)
+        var: Optional[tk.StringVar] = self._get_data(key=_Keys.SS_ENTRY_VAR)
+        if var is None:
+            return
+        text: str = var.get().strip()
+        if len(text) < 2:
+            return
+        gui: Optional[StarSystemGui] = self._get_data(key=_Keys.GUI_REF)
+        if gui is None:
+            return
+        gui.request_autocomplete(text)
 
     # #[PRIVATE PROPERTIES]#################################################################
     # #[PUBLIC PROPERTIES]#################################################################
@@ -1067,13 +1255,13 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         return ss_btn
 
     @property
-    def ss_entry(self) -> tk.Entry:
-        """Get the star system search entry reference.
+    def ss_entry(self) -> ttk.Combobox:
+        """Get the star system search combobox entry reference.
 
         ### Returns:
-        tk.Entry - The star system search entry instance.
+        ttk.Combobox - The star system search combobox instance.
         """
-        ss_entry: Optional[tk.Entry] = self._get_data(
+        ss_entry: Optional[ttk.Combobox] = self._get_data(
             key=_Keys.SS_ENTRY, default_value=None
         )
         if ss_entry is None:
