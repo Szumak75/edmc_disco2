@@ -46,6 +46,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
 
     CURRENT_STAR_SYSTEM: str = "__current_star_system__"
     JUMP_TO_STAR_SYSTEM: str = "__jump_to_star_system__"
+    SEARCH_STAR_SYSTEM: str = "__search_star_system__"
 
 
 class Configuration(BData):
@@ -493,6 +494,62 @@ class JumpToStarSystemMixin(BData):
             )
 
         self._set_data(key=_Keys.JUMP_TO_STAR_SYSTEM, value=value)
+
+
+class SearchStarSystem(StarSystem):
+    """Data structure representing the search star system, extending StarSystem."""
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(self) -> None:
+        """Initialize the SearchStarSystem data structure."""
+        super().__init__()
+
+
+class SearchStarSystemMixin(BData):
+    """Mixin class for components that need to manage search star system data."""
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def search_star_system(self) -> SearchStarSystem:
+        """Get the search star system data structure.
+
+        ### Returns:
+        SearchStarSystem - The search star system data structure instance.
+
+        ### Raises:
+        * RuntimeError: If search star system is not initialized.
+        """
+        ss: Optional[SearchStarSystem] = self._get_data(
+            key=_Keys.SEARCH_STAR_SYSTEM, default_value=None
+        )
+        if ss is None:
+            ss = SearchStarSystem()
+            self._set_data(
+                key=_Keys.SEARCH_STAR_SYSTEM,
+                value=ss,
+                set_default_type=SearchStarSystem,
+            )
+        return ss
+
+    @search_star_system.setter
+    def search_star_system(self, value: SearchStarSystem) -> None:
+        """Set the search star system data structure.
+
+        ### Arguments:
+        * value: SearchStarSystem - The search star system data structure instance.
+
+        ### Raises:
+        * ValueError: If value is not a SearchStarSystem instance.
+        """
+        if value is None or not isinstance(value, SearchStarSystem):
+            raise Raise.error(
+                f"Invalid search star system: '{value}: type {type(value)}'",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+
+        self._set_data(key=_Keys.SEARCH_STAR_SYSTEM, value=value)
 
 
 # #[EOF]#######################################################################

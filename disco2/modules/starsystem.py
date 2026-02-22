@@ -914,19 +914,19 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         button_pad: int = 1
 
         # Current star system button (placeholder)
-        cs_button = self.__cs_button_create(parent=button_panel)
+        cs_button: tk.Button = self.__cs_button_create(parent=button_panel)
         cs_button.grid(
             row=0, column=0, sticky=tk.NSEW, padx=button_pad, pady=button_pad
         )
 
         # Star system search entry (placeholder)
-        ss_search = self.__ss_entry_create(parent=button_panel)
+        ss_search: ttk.Combobox = self.__ss_entry_create(parent=button_panel)
         ss_search.grid(
             row=0, column=1, sticky=tk.NSEW, padx=button_pad, pady=button_pad
         )
 
         # Star system search button (placeholder)
-        ss_search_button = self.__ss_button_create(parent=button_panel)
+        ss_search_button: tk.Button = self.__ss_button_create(parent=button_panel)
         ss_search_button.grid(
             row=0, column=2, sticky=tk.NSEW, padx=button_pad, pady=button_pad
         )
