@@ -822,17 +822,13 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         else:
             system_name = query.get("system_name")
             if not system_name:
-                self.logger.message_warning = (
-                    "system_enrichment_full query missing system_address and system_name"
-                )
+                self.logger.message_warning = "system_enrichment_full query missing system_address and system_name"
                 return None
             # Name-based lookup: use first match (duplicates handled in future disambiguation)
             matches = ESystem.select(lambda s: s.name == system_name)
             match_count = matches.count()
             if match_count == 0:
-                self.logger.message_debug = (
-                    f"System not found for name: {system_name}"
-                )
+                self.logger.message_debug = f"System not found for name: {system_name}"
                 return None
             if match_count > 1:
                 self.logger.message_warning = (
@@ -1573,6 +1569,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                         features.was_footfalled = was_footfalled
                     if was_mapped is not None and features.was_mapped != was_mapped:
                         features.was_mapped = was_mapped
+                        # TODO: add was_mapped_first logic if needed (currently not tracked in EBody_Features)
 
                     # Atmosphere Composition
                     if atmosphere_composition:
@@ -2073,7 +2070,9 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
 
             entry_system = ESystem.get(system_address=system_address)
             if not entry_system:
-                self.logger.message_debug = f"CodexEntry: system not found in DB (address={system_address})"
+                self.logger.message_debug = (
+                    f"CodexEntry: system not found in DB (address={system_address})"
+                )
                 return updated
 
             body = EBody.get(system=entry_system, body_id=body_id)
