@@ -1516,6 +1516,21 @@ class StarSystemGui(
 
                 self.__info_panel_row(ring_name, ring_class)
 
+        # Codex entries
+        codexes: List[Dict] = body_data.get("codexes") or []
+        if codexes:
+            self.__info_panel_section_header("Codex")
+            for codex in codexes:
+                lbl: str = codex.get("name_localised") or codex.get("name") or "?"
+                sub_cat: str = codex.get("sub_category_localised") or ""
+                voucher: Optional[int] = codex.get("voucher_amount")
+                val_parts = []
+                if sub_cat:
+                    val_parts.append(sub_cat)
+                if voucher:
+                    val_parts.append(f"{voucher} Cr")
+                self.__info_panel_row(lbl, "  |  ".join(val_parts) if val_parts else "")
+
         # Belt Cluster children (shown when this body is a Ring/Belt body)
         feat_bt: Optional[str] = (body_data.get("features") or {}).get("body_type")
         if feat_bt == "Ring" and children:
