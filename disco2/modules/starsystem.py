@@ -1980,6 +1980,10 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
             entry = ttk.Combobox(parent, textvariable=var)
             entry.bind("<Key>", self.__on_ss_entry_key)
             entry.bind("<Return>", lambda e: self.__on_ss_button_click())
+            # When an autocomplete suggestion is selected from the dropdown
+            # (via mouse click OR Enter on the listbox), <<ComboboxSelected>>
+            # fires on the entry widget – trigger search immediately.
+            entry.bind("<<ComboboxSelected>>", lambda e: self.__on_ss_button_click())
             self._set_data(
                 key=_Keys.SS_ENTRY,
                 value=entry,
