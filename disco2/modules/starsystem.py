@@ -899,8 +899,9 @@ class StarSystemGui(
         Tuple[List[Dict], Dict[int, List[Dict]]] - (DFS-ordered bodies with
         placeholders, children map: parent_body_id → list of child body dicts).
         """
-        # --- 1. Filter displayable bodies ---
+        # --- 1. Filter displayable bodies; collect Belt Cluster bodies separately ---
         displayable: List[Dict] = []
+        belt_clusters: List[Dict] = []
         for body in bodies:
             feat: Dict = body.get("features") or {}
             if (
@@ -908,6 +909,12 @@ class StarSystemGui(
                 or feat.get("body_type") in self._DISPLAY_BODY_TYPES
             ):
                 displayable.append(body)
+            else:
+                # Belt Cluster bodies (body_type=None) have parent_name "Ring";
+                # keep them for info_panel detail but skip as panel rows.
+                parents_raw: List[Dict] = body.get("parents") or []
+                if any(p.get("parent_name") == "Ring" for p in parents_raw):
+                    belt_clusters.append(body)
 
         body_map: Dict[int, Dict] = {b["body_id"]: b for b in displayable}
         children: Dict[int, List[Dict]] = {}
@@ -992,6 +999,21 @@ class StarSystemGui(
         for body in displayable:
             if body["body_id"] not in visited:
                 result.append(body)
+
+        # --- 5. Attach Belt Cluster bodies as children of their Ring parents ---
+        # These are NOT shown as panel rows but ARE available via info_panel.
+        for bc in belt_clusters:
+            bc_parents: List[Dict] = bc.get("parents") or []
+            ring_parent = next(
+                (p for p in bc_parents if p.get("parent_name") == "Ring"), None
+            )
+            if ring_parent:
+                ring_pid: int = ring_parent.get("parent_body_id", 0)
+                if ring_pid not in children:
+                    children[ring_pid] = []
+                children[ring_pid].append(bc)
+        for pid in children:
+            children[pid].sort(key=lambda b: b.get("body_id", 0))
 
         return result, children
 
@@ -1559,7 +1581,8 @@ class StarSystemGui(
         # Belt Cluster children (shown when this body is a Ring/Belt body)
         feat_bt: Optional[str] = (body_data.get("features") or {}).get("body_type")
         if feat_bt == "Ring" and children:
-            self.__info_panel_section_header("Belt Clusters")
+            cluster_count: int = len(children)
+            self.__info_panel_section_header(f"Belt Clusters ({cluster_count})")
             for cluster in sorted(children, key=lambda c: c.get("body_id", 0)):
                 c_name: str = (
                     cluster.get("body_name")
@@ -1568,8 +1591,24 @@ class StarSystemGui(
                 short_c: str = c_name.replace(system_name, "").strip() or c_name
                 c_feat: Dict = cluster.get("features") or {}
                 c_dist: Optional[float] = c_feat.get("distance_from_arrival_ls")
-                dist_str: str = f"  {int(c_dist)} ls" if c_dist else ""
-                self.__info_panel_row(short_c, dist_str)
+                # Build value string: distance + discovery flags
+                parts: List[str] = []
+                if c_dist is not None:
+                    parts.append(f"{int(c_dist)} ls")
+                flags: List[str] = []
+                if c_feat.get("was_discovered"):
+                    flags.append("D✓")
+                if c_feat.get("was_mapped"):
+                    flags.append("M✓")
+                if c_feat.get("was_footfalled"):
+                    flags.append("F✓")
+                if c_feat.get("was_discovered_first"):
+                    flags.append("★disc")
+                if c_feat.get("was_mapped_first"):
+                    flags.append("★map")
+                if flags:
+                    parts.append("  ".join(flags))
+                self.__info_panel_row(short_c, "  ".join(parts))
 
     def __info_panel_row(self, label_text: str, value_text: str) -> None:
         """Create a single row for the info panel.
