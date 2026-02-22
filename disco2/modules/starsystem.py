@@ -731,16 +731,26 @@ class StarSystemGui(
             self.__update_info_panel(star_system)
 
     def __update_star_system_panel(self, star_system: StarSystem) -> None:
-        """Update the star system panel with new data.
+        """Update the star system panel with sorted, filtered body list.
 
         ### Arguments:
         * star_system: StarSystem - The star system data to display (CurrentStarSystem or SearchStarSystem).
         """
-        if self.__ss_frame:
-            panel: VerticalScrolledTkFrame = self.__ss_frame.sss_panel
-            # Clear existing content
-            for widget in panel.interior.winfo_children():
-                widget.destroy()
+        if not self.__ss_frame:
+            return
+        panel: VerticalScrolledTkFrame = self.__ss_frame.sss_panel
+        for widget in panel.interior.winfo_children():
+            widget.destroy()
+
+        data_dict: Dict = star_system.star_system_data_dict
+        if not data_dict:
+            return
+
+        bodies: List[Dict] = data_dict.get("bodies", []) or []
+        system_name: str = data_dict.get("name") or star_system.star_system or ""
+
+        for body_data in self.__sort_bodies(bodies):
+            self.__ss_panel_row(panel, body_data, system_name)
 
     def __update_info_panel(self, star_system: StarSystem) -> None:
         """Update the info panel with enriched star system data.
@@ -836,6 +846,385 @@ class StarSystemGui(
                                     label_text=faction["name"],
                                     value_text=faction_value,
                                 )
+
+    # Body constants
+    _DISPLAY_BODY_TYPES: tuple = ("Star", "Planet", "Ring")
+    _SCOOPABLE_STARS: tuple = ("O", "B", "A", "F", "G", "K", "M")
+
+    def __sort_bodies(self, bodies: List[Dict]) -> List[Dict]:
+        """Filter and sort celestial bodies for panel display.
+
+        Keeps only bodies of type Star, Planet, or Ring (skipping BaryCentre,
+        empty-type cluster objects, and other non-display types). Returns the
+        filtered list sorted ascending by body_id, which naturally preserves
+        the in-game hierarchical order.
+
+        ### Arguments:
+        * bodies: List[Dict] - Raw body list from star_system_data_dict.
+
+        ### Returns:
+        List[Dict] - Filtered and sorted list of body data dicts.
+        """
+        visible: List[Dict] = []
+        for body in bodies:
+            feat: Dict = body.get("features") or {}
+            bt: Optional[str] = feat.get("body_type")
+            st: Optional[str] = feat.get("star_type")
+            if bt in self._DISPLAY_BODY_TYPES or st is not None:
+                visible.append(body)
+        visible.sort(key=lambda b: b.get("body_id", 0))
+        return visible
+
+    def __ss_panel_row(
+        self,
+        panel: VerticalScrolledTkFrame,
+        body_data: Dict,
+        system_name: str,
+    ) -> None:
+        """Create a single row frame for one celestial body in the system panel.
+
+        Builds a packed Frame containing: optional indent spacer, body name label
+        (left), and right-aligned status labels (distance, temperature, icons for
+        landable / terraform / bio / geo / first-discovered / first-mapped /
+        scoopable). A left-click on the row triggers __show_body_in_info_panel.
+
+        ### Arguments:
+        * panel: VerticalScrolledTkFrame - Parent scrolled panel to attach the row to.
+        * body_data: Dict - Single body dict from star_system_data_dict["bodies"].
+        * system_name: str - Name of the star system (used to shorten body names).
+        """
+        feat: Dict = body_data.get("features") or {}
+        body_name: str = body_data.get("body_name") or ""
+        body_id: int = body_data.get("body_id", 0)
+        parents: List[Dict] = body_data.get("parents") or []
+
+        # Shorten name: strip system name prefix for planets/moons
+        short_name: str = body_name.replace(system_name, "").strip() or body_name
+        if not short_name:
+            bt: str = feat.get("body_type") or feat.get("star_type") or "?"
+            short_name = f"{bt} (id:{body_id})"
+
+        # Indent depth = number of parents in the chain (stars have 0)
+        depth: int = len(parents)
+        indent_px: int = depth * 10
+
+        # Parse signals
+        signals: Dict = body_data.get("signals") or {}
+        sig_list: List[Dict] = signals.get("signals") or []
+        bio_count: int = 0
+        geo_count: int = 0
+        human_count: int = 0
+        for sig in sig_list:
+            sig_type: str = sig.get("type") or ""
+            sig_count: int = sig.get("count") or 0
+            if "Biological" in sig_type:
+                bio_count = sig_count
+            elif "Geological" in sig_type:
+                geo_count = sig_count
+            elif "Human" in sig_type:
+                human_count = sig_count
+
+        # Row frame
+        row_frame = tk.Frame(
+            panel.interior,
+            relief=tk.GROOVE,
+            borderwidth=1,
+            cursor="hand2",
+        )
+        row_frame.pack(fill=tk.X, pady=1)
+
+        # Right-side labels (pack first so name label fills remaining space)
+        dist: Optional[float] = feat.get("distance_from_arrival_ls")
+        if dist and dist > 0:
+            tk.Label(
+                row_frame,
+                text=f"{int(dist)} ls",
+                font=("TkDefaultFont", 8),
+            ).pack(side=tk.RIGHT, padx=2)
+
+        temp: Optional[float] = feat.get("surface_temperature")
+        if temp:
+            tk.Label(
+                row_frame,
+                text=f"{int(temp)} K",
+                font=("TkDefaultFont", 8),
+            ).pack(side=tk.RIGHT, padx=2)
+
+        if bio_count > 0:
+            bio_lbl = tk.Label(
+                row_frame,
+                text=f"🌿{bio_count}",
+                font=("TkDefaultFont", 8),
+                fg="#44aa44",
+            )
+            bio_lbl.pack(side=tk.RIGHT, padx=2)
+            CreateToolTip(bio_lbl, f"Biological signals: {bio_count}")
+
+        if geo_count > 0:
+            geo_lbl = tk.Label(
+                row_frame,
+                text=f"🌋{geo_count}",
+                font=("TkDefaultFont", 8),
+                fg="#cc6600",
+            )
+            geo_lbl.pack(side=tk.RIGHT, padx=2)
+            CreateToolTip(geo_lbl, f"Geological signals: {geo_count}")
+
+        if human_count > 0:
+            hum_lbl = tk.Label(
+                row_frame,
+                text=f"👤{human_count}",
+                font=("TkDefaultFont", 8),
+                fg="#4444cc",
+            )
+            hum_lbl.pack(side=tk.RIGHT, padx=2)
+            CreateToolTip(hum_lbl, f"Human signals: {human_count}")
+
+        if feat.get("landable"):
+            land_lbl = tk.Label(
+                row_frame,
+                text="⬇",
+                font=("TkDefaultFont", 8),
+                fg="#2266cc",
+            )
+            land_lbl.pack(side=tk.RIGHT, padx=1)
+            CreateToolTip(land_lbl, "Landable")
+
+        tf: Optional[str] = feat.get("terraform_state")
+        if tf and tf != "None":
+            tf_lbl = tk.Label(
+                row_frame,
+                text="🌍",
+                font=("TkDefaultFont", 8),
+                fg="#22aa22",
+            )
+            tf_lbl.pack(side=tk.RIGHT, padx=1)
+            CreateToolTip(tf_lbl, f"Terraform: {tf}")
+
+        if feat.get("was_discovered_first"):
+            disc_lbl = tk.Label(
+                row_frame,
+                text="★",
+                font=("TkDefaultFont", 8),
+                fg="#ffaa00",
+            )
+            disc_lbl.pack(side=tk.RIGHT, padx=1)
+            CreateToolTip(disc_lbl, "First discovered")
+
+        if feat.get("was_mapped_first"):
+            map_lbl = tk.Label(
+                row_frame,
+                text="🗺",
+                font=("TkDefaultFont", 8),
+                fg="#ffaa00",
+            )
+            map_lbl.pack(side=tk.RIGHT, padx=1)
+            CreateToolTip(map_lbl, "First mapped")
+
+        star_type: Optional[str] = feat.get("star_type")
+        if star_type and star_type[:1] in self._SCOOPABLE_STARS:
+            sc_lbl = tk.Label(
+                row_frame,
+                text="⛽",
+                font=("TkDefaultFont", 8),
+                fg="#ffcc00",
+            )
+            sc_lbl.pack(side=tk.RIGHT, padx=2)
+            CreateToolTip(sc_lbl, "Fuel scoopable")
+
+        # Indent spacer
+        if indent_px > 0:
+            tk.Label(
+                row_frame,
+                text=" " * (indent_px // 5),
+                font=("TkDefaultFont", 9),
+            ).pack(side=tk.LEFT)
+
+        # Name label
+        name_font = (
+            ("TkDefaultFont", 9, "bold") if star_type else ("TkDefaultFont", 9)
+        )
+        name_lbl = tk.Label(
+            row_frame,
+            text=short_name,
+            font=name_font,
+            anchor=tk.W,
+        )
+        name_lbl.pack(side=tk.LEFT, fill=tk.X, expand=True)
+
+        # Tooltip for name label
+        tip_lines: List[str] = []
+        if star_type:
+            sc = feat.get("sub_class") or ""
+            lum = feat.get("luminosity") or ""
+            tip_lines.append(f"Star: {star_type}{sc} {lum}".strip())
+            sm: Optional[float] = feat.get("stellar_mass")
+            if sm is not None:
+                tip_lines.append(f"Stellar mass: {sm:.3f} M☉")
+        elif feat.get("planet_class"):
+            tip_lines.append(f"Class: {feat['planet_class']}")
+            sg: Optional[float] = feat.get("surface_gravity")
+            if sg is not None:
+                tip_lines.append(f"Gravity: {sg:.2f} g")
+            me: Optional[float] = feat.get("mass_em")
+            if me is not None:
+                tip_lines.append(f"Earth mass: {me:.3f}")
+            atm: Optional[str] = feat.get("atmosphere") or feat.get("atmosphere_type")
+            if atm:
+                tip_lines.append(f"Atmosphere: {atm}")
+        if tip_lines:
+            CreateToolTip(name_lbl, tip_lines)
+
+        # Click binding: show body details in info_panel
+        click_cb = lambda _event, bd=body_data: self.__show_body_in_info_panel(bd)
+        row_frame.bind("<Button-1>", click_cb)
+        name_lbl.bind("<Button-1>", click_cb)
+
+    def __show_body_in_info_panel(self, body_data: Dict) -> None:
+        """Populate the info panel with details for the selected body.
+
+        Replaces the current info_panel content with data specific to the clicked
+        body. All fields are added conditionally – only if the value is present
+        in the body features dict.
+
+        ### Arguments:
+        * body_data: Dict - Single body dict from star_system_data_dict["bodies"].
+        """
+        if not self.__ss_frame:
+            return
+
+        info_panel: VerticalScrolledTkFrame = self.__ss_frame.sss_info_panel
+        for widget in info_panel.interior.winfo_children():
+            widget.destroy()
+
+        feat: Dict = body_data.get("features") or {}
+        body_name: str = body_data.get("body_name") or f"Body {body_data.get('body_id', '?')}"
+
+        self.__info_panel_row("Body", body_name)
+
+        star_type: Optional[str] = feat.get("star_type")
+        if star_type is not None:
+            # Star-specific fields
+            sc: Optional[int] = feat.get("sub_class")
+            lum: Optional[str] = feat.get("luminosity")
+            spec = f"{star_type}{sc if sc is not None else ''} {lum or ''}".strip()
+            self.__info_panel_row("Spectral class", spec)
+            sm: Optional[float] = feat.get("stellar_mass")
+            if sm is not None:
+                self.__info_panel_row("Stellar mass", f"{sm:.3f} M☉")
+            age: Optional[int] = feat.get("age_my")
+            if age is not None:
+                self.__info_panel_row("Age", f"{age} My")
+        else:
+            # Planet / ring fields
+            pc: Optional[str] = feat.get("planet_class")
+            if pc:
+                self.__info_panel_row("Class", pc)
+
+        # Shared fields
+        temp: Optional[float] = feat.get("surface_temperature")
+        if temp is not None:
+            self.__info_panel_row("Temperature", f"{int(temp)} K")
+
+        dist: Optional[float] = feat.get("distance_from_arrival_ls")
+        if dist is not None:
+            self.__info_panel_row("Distance", f"{int(dist)} ls")
+
+        radius: Optional[float] = feat.get("radius")
+        if radius is not None:
+            self.__info_panel_row("Radius", f"{int(radius)} km")
+
+        if star_type is None:
+            sg: Optional[float] = feat.get("surface_gravity")
+            if sg is not None:
+                self.__info_panel_row("Gravity", f"{sg:.2f} g")
+            me: Optional[float] = feat.get("mass_em")
+            if me is not None:
+                self.__info_panel_row("Earth mass", f"{me:.3f}")
+            atm: Optional[str] = feat.get("atmosphere") or feat.get("atmosphere_type")
+            if atm:
+                self.__info_panel_row("Atmosphere", atm)
+            sp: Optional[float] = feat.get("surface_pressure")
+            if sp:
+                self.__info_panel_row("Pressure", f"{sp / 100:.1f} hPa")
+            volc: Optional[str] = feat.get("volcanism")
+            if volc:
+                self.__info_panel_row("Volcanism", volc)
+            tf: Optional[str] = feat.get("terraform_state")
+            if tf and tf != "None":
+                self.__info_panel_row("Terraform", tf)
+            land: Optional[bool] = feat.get("landable")
+            if land is not None:
+                self.__info_panel_row("Landable", "Yes" if land else "No")
+
+        # Atmosphere composition
+        atm_comp: List[Dict] = feat.get("atmosphere_composition") or []
+        if atm_comp:
+            self.__info_panel_section_header("Atmosphere composition")
+            for comp in sorted(
+                atm_comp, key=lambda x: x.get("percentage", 0.0), reverse=True
+            ):
+                self.__info_panel_row(
+                    comp.get("gas", "?"),
+                    f"{comp.get('percentage', 0.0):.1f}%",
+                )
+
+        # Discovery status
+        was_disc_first: bool = feat.get("was_discovered_first") or False
+        was_map_first: bool = feat.get("was_mapped_first") or False
+        was_foot: Optional[bool] = feat.get("was_footfalled")
+        if was_disc_first or was_map_first or was_foot:
+            self.__info_panel_section_header("Discovery")
+            if was_disc_first:
+                self.__info_panel_row("First discovered", "✓")
+            if was_map_first:
+                self.__info_panel_row("First mapped", "✓")
+            if was_foot:
+                self.__info_panel_row("Footfall", "✓")
+
+        # Signals
+        signals: Dict = body_data.get("signals") or {}
+        sig_list: List[Dict] = signals.get("signals") or []
+        if sig_list:
+            self.__info_panel_section_header("Signals")
+            for sig in sig_list:
+                raw_type: str = sig.get("type") or ""
+                lbl: str = sig.get("type_localised") or raw_type
+                if lbl.startswith("$SAA_SignalType_"):
+                    lbl = lbl.replace("$SAA_SignalType_", "").replace(";", "")
+                self.__info_panel_row(lbl, str(sig.get("count") or 0))
+
+        # Biological genuses
+        genuses_data: Optional[Dict] = body_data.get("genuses")
+        if isinstance(genuses_data, dict):
+            genus_list: List[Dict] = genuses_data.get("genuses") or []
+            if genus_list:
+                self.__info_panel_section_header("Biology")
+                for genus in genus_list:
+                    genus_name: str = (
+                        genus.get("genus_localised") or genus.get("genus") or "?"
+                    )
+                    scans: List[Dict] = genus.get("scans") or []
+                    for scan in scans:
+                        species: str = (
+                            scan.get("species_localised")
+                            or scan.get("species")
+                            or ""
+                        )
+                        done: bool = scan.get("done") or False
+                        count_s: int = scan.get("count") or 0
+                        status: str = "✓" if done else f"{count_s}/3"
+                        self.__info_panel_row(genus_name, f"{species} [{status}]")
+
+        # Rings
+        rings: List[Dict] = body_data.get("rings") or []
+        if rings:
+            self.__info_panel_section_header("Rings")
+            for ring in rings:
+                ring_name: str = ring.get("name") or "Ring"
+                ring_class: str = ring.get("ring_class") or ""
+                self.__info_panel_row(ring_name, ring_class)
+
 
     def __info_panel_row(self, label_text: str, value_text: str) -> None:
         """Create a single row for the info panel.
