@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "edmc-disco2"
-version = "0.6.5"
+version = "0.6.6"
 description = "EDMC discoveries plugin"
 authors = ["Jacek 'Szumak' Kotlarski <szumak@virthost.pl>"]
 license = "MIT"

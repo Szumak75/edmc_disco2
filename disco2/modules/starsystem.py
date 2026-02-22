@@ -41,9 +41,13 @@ class _Keys(object, metaclass=ReadOnlyClass):
     GUI_REF: str = "__gui_ref__"
 
     # PANEL
-    SSS_PANEL: str = "__sss_panel__"
-    SSS_INFO_PANEL: str = "__sss_info_panel__"
+    CS_BUTTON: str = "__cs_button__"
     INFO_PANEL: str = "__info_panel__"
+    SSS_INFO_PANEL: str = "__sss_info_panel__"
+    SSS_PANEL: str = "__sss_panel__"
+    SS_BUTTON: str = "__ss_button__"
+    SS_ENTRY: str = "__ss_entry__"
+    SS_ENTRY_VAR: str = "__ss_entry_var__"
     STAR_SYSTEM_FRAME: str = "__star_system_name__"
 
 
@@ -259,6 +263,7 @@ class StarSystemGui(
         self._set_data(
             key=_SSGuiKeys.FRAME_REF, value=frame, set_default_type=StarSystemFrame
         )
+        self.__update_controls()  # Initial control state update
         return frame
 
     def process_message(self, msg: DiscoMessage) -> None:
@@ -287,6 +292,17 @@ class StarSystemGui(
                 self.logger.message_debug = (
                     f"Ignoring non-CurrentStarSystem: {type(css)}"
                 )
+
+    def search_star_system(self, system_name: str) -> None:
+        """Handle search request for a star system by name.
+
+        Called when the user clicks the ss_button after entering a system name
+        in ss_entry. Placeholder for actual search implementation.
+
+        ### Arguments:
+        * system_name: str - The star system name to search for.
+        """
+        self.logger.message_info = f"Search requested for star system: {system_name}"
 
     def start_worker(self) -> None:
         """Start the worker thread for processing star system queue.
@@ -445,6 +461,28 @@ class StarSystemGui(
         self.logger.message_info = "Worker thread stopped"
 
     # #[PRIVATE METHODS]#################################################################
+    def __update_controls(self) -> None:
+        """Update control states based on current star system data.
+
+        Sets ss_entry always active, updates cs_button based on current star system,
+        and updates ss_button based on whether ss_entry contains any text.
+        """
+        if self.__ss_frame:
+            # ss_entry is always active
+            self.__ss_frame.ss_entry.config(state=tk.NORMAL)
+
+            # cs_button active only when current star system has system_address
+            if self.current_star_system and self.current_star_system.system_address:
+                self.__ss_frame.cs_button.config(state=tk.NORMAL)
+            else:
+                self.__ss_frame.cs_button.config(state=tk.DISABLED)
+
+            # ss_button active only when ss_entry contains text
+            entry_text: str = self.__ss_frame.ss_entry.get().strip()
+            self.__ss_frame.ss_button.config(
+                state=tk.NORMAL if entry_text else tk.DISABLED
+            )
+
     def __update_frame(self, star_system: CurrentStarSystem) -> None:
         """Update the GUI frame with new star system data.
 
@@ -452,6 +490,7 @@ class StarSystemGui(
         * star_system: CurrentStarSystem - The star system data to display.
         """
         if self.__ss_frame:
+            self.__update_controls()
             self.__ss_frame.update_display(star_system)
             self.__update_star_system_panel(star_system)
             self.__update_info_panel(star_system)
@@ -724,25 +763,24 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         button_panel.rowconfigure(0, weight=1)
 
         button_pad: int = 1
-        cs_button = tk.Button(button_panel, textvariable=tk.StringVar(value="⚓"))
+
+        # Current star system button (placeholder)
+        cs_button = self.__cs_button_create(parent=button_panel)
         cs_button.grid(
             row=0, column=0, sticky=tk.NSEW, padx=button_pad, pady=button_pad
         )
-        CreateToolTip(cs_button, "Current Star System")
 
-        ss_search = tk.Entry(button_panel, textvariable=tk.StringVar(value=""))
+        # Star system search entry (placeholder)
+        ss_search = self.__ss_entry_create(parent=button_panel)
         ss_search.grid(
             row=0, column=1, sticky=tk.NSEW, padx=button_pad, pady=button_pad
         )
-        CreateToolTip(ss_search, "Enter Star System name to search")
 
-        ss_search_button = tk.Button(
-            button_panel, textvariable=tk.StringVar(value="🔍")
-        )
+        # Star system search button (placeholder)
+        ss_search_button = self.__ss_button_create(parent=button_panel)
         ss_search_button.grid(
             row=0, column=2, sticky=tk.NSEW, padx=button_pad, pady=button_pad
         )
-        CreateToolTip(ss_search_button, "Search Star System")
 
         # info panel (placeholder)
         info_panel = tk.LabelFrame(inner_frame, padx=5, pady=5)
@@ -818,6 +856,138 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
             )
         return panel
 
+    def __cs_button_create(self, parent: tk.Widget) -> tk.Button:
+        """Create the current star system button.
+
+        ### Arguments:
+        * parent: tk.Widget - Parent widget for the button.
+
+        ### Returns:
+        tk.Button - The created button.
+        """
+        button: Optional[tk.Button] = self._get_data(
+            key=_Keys.CS_BUTTON, default_value=None
+        )
+        if button is None:
+            button = tk.Button(parent, textvariable=tk.StringVar(value="⚓"))
+            self._set_data(
+                key=_Keys.CS_BUTTON,
+                value=button,
+                set_default_type=tk.Button,
+            )
+            CreateToolTip(button, "Current Star System")
+        return button
+
+    def __ss_button_create(self, parent: tk.Widget) -> tk.Button:
+        """Create the star system search button.
+
+        ### Arguments:
+        * parent: tk.Widget - Parent widget for the button.
+
+        ### Returns:
+        tk.Button - The created button.
+        """
+        button: Optional[tk.Button] = self._get_data(
+            key=_Keys.SS_BUTTON, default_value=None
+        )
+        if button is None:
+            button = tk.Button(
+                parent,
+                textvariable=tk.StringVar(value="🔍"),
+                state=tk.DISABLED,
+                command=self.__on_ss_button_click,
+            )
+            self._set_data(
+                key=_Keys.SS_BUTTON,
+                value=button,
+                set_default_type=tk.Button,
+            )
+            CreateToolTip(button, "Search Star System")
+        return button
+
+    def __ss_entry_create(self, parent: tk.Widget) -> tk.Entry:
+        """Create the star system search entry.
+
+        ### Arguments:
+        * parent: tk.Widget - Parent widget for the entry.
+
+        ### Returns:
+        tk.Entry - The created entry.
+        """
+        entry: Optional[tk.Entry] = self._get_data(
+            key=_Keys.SS_ENTRY, default_value=None
+        )
+        if entry is None:
+            var = tk.StringVar(value="")
+            self._set_data(
+                key=_Keys.SS_ENTRY_VAR,
+                value=var,
+                set_default_type=tk.StringVar,
+            )
+            var.trace_add("write", self.__on_ss_entry_changed)
+            entry = tk.Entry(parent, textvariable=var, state=tk.NORMAL)
+            entry.bind("<Key>", self.__on_ss_entry_key)
+            self._set_data(
+                key=_Keys.SS_ENTRY,
+                value=entry,
+                set_default_type=tk.Entry,
+            )
+            CreateToolTip(entry, "Enter Star System name to search")
+        return entry
+
+    def __on_ss_button_click(self) -> None:
+        """Handle star system search button click.
+
+        Retrieves the text from the search entry and passes it to the parent
+        StarSystemGui instance for search processing.
+        """
+        var: Optional[tk.StringVar] = self._get_data(key=_Keys.SS_ENTRY_VAR)
+        if var is None:
+            return
+        search_text: str = var.get().strip()
+        if not search_text:
+            return
+        gui: Optional[StarSystemGui] = self._get_data(key=_Keys.GUI_REF)
+        if gui is None:
+            return
+        gui.search_star_system(search_text)
+
+    def __on_ss_entry_changed(self, *args: Any) -> None:
+        """Handle changes in the star system search entry.
+
+        Updates the ss_button state based on whether the entry contains text.
+        Called automatically via StringVar trace.
+
+        ### Arguments:
+        * args: Any - Trace callback arguments (name, index, mode) - not used.
+        """
+        var: Optional[tk.StringVar] = self._get_data(key=_Keys.SS_ENTRY_VAR)
+        if var is None:
+            return
+        text: str = var.get().strip()
+        btn: Optional[tk.Button] = self._get_data(key=_Keys.SS_BUTTON)
+        if btn is None:
+            return
+        btn.config(state=tk.NORMAL if text else tk.DISABLED)
+
+    def __on_ss_entry_key(self, event: tk.Event) -> None:
+        """Handle key press in the star system search entry.
+
+        Replaces the current selection with the typed character when a printable
+        key is pressed. This implements the standard text-editor replace-selection
+        behavior that Tkinter does not provide by default.
+
+        ### Arguments:
+        * event: tk.Event - Key event from the entry widget.
+        """
+        if not event.char or len(event.char) != 1 or not event.char.isprintable():
+            return
+        entry: Optional[tk.Entry] = self._get_data(key=_Keys.SS_ENTRY)
+        if entry is None:
+            return
+        if entry.selection_present():
+            entry.delete(tk.SEL_FIRST, tk.SEL_LAST)
+
     # #[PRIVATE PROPERTIES]#################################################################
     # #[PUBLIC PROPERTIES]#################################################################
     @property
@@ -857,6 +1027,63 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
                 currentframe(),
             )
         return sss_info
+
+    @property
+    def cs_button(self) -> tk.Button:
+        """Get the current star system button reference.
+
+        ### Returns:
+        tk.Button - The current star system button instance.
+        """
+        cs_btn: Optional[tk.Button] = self._get_data(
+            key=_Keys.CS_BUTTON, default_value=None
+        )
+        if cs_btn is None:
+            raise Raise.error(
+                "Current Star System button not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return cs_btn
+
+    @property
+    def ss_button(self) -> tk.Button:
+        """Get the star system search button reference.
+
+        ### Returns:
+        tk.Button - The star system search button instance.
+        """
+        ss_btn: Optional[tk.Button] = self._get_data(
+            key=_Keys.SS_BUTTON, default_value=None
+        )
+        if ss_btn is None:
+            raise Raise.error(
+                "Star System Search button not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return ss_btn
+
+    @property
+    def ss_entry(self) -> tk.Entry:
+        """Get the star system search entry reference.
+
+        ### Returns:
+        tk.Entry - The star system search entry instance.
+        """
+        ss_entry: Optional[tk.Entry] = self._get_data(
+            key=_Keys.SS_ENTRY, default_value=None
+        )
+        if ss_entry is None:
+            raise Raise.error(
+                "Star System Search entry not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return ss_entry
 
 
 # #[EOF]#######################################################################
