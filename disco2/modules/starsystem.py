@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
 from tkinter import ttk
 from disco2.comm import MessageConsumerMixin
 from disco2.comm import DiscoMessage
-from disco2.comm.messages import LocationMessage
+from disco2.comm.messages import LocationMessage, ScanMessage
 from disco2.data import (
     CurrentStarSystem,
     CurrentStarSystemMixin,
@@ -120,6 +120,9 @@ class StarSystemProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMi
                     f"Converted LocationMessage to legacy format: {star_system_data}"
                 )
                 self.dialog_queue.put(msg)
+        elif isinstance(msg, ScanMessage):
+            # Forward scan notifications to StarSystemGui for live panel updates
+            self.dialog_queue.put(msg)
         else:
             self.logger.message_warning = f"Received unknown message type in StarSystemProcessor: {type(msg)} - Ignoring"
 
@@ -305,7 +308,6 @@ class StarSystemGui(
         ### Arguments:
         * msg: DiscoMessage - Message to process.
         """
-        from disco2.comm.messages import LocationMessage, ScanMessage
         from disco2.data import CurrentStarSystem
 
         self.logger.message_info = f"Received message in StarSystemGui: {type(msg)}"
