@@ -21,7 +21,13 @@ from tkinter import ttk
 from disco2.comm import MessageConsumerMixin
 from disco2.comm import DiscoMessage
 from disco2.comm.messages import LocationMessage
-from disco2.data import CurrentStarSystem, CurrentStarSystemMixin, SearchStarSystem, SearchStarSystemMixin, StarSystem
+from disco2.data import (
+    CurrentStarSystem,
+    CurrentStarSystemMixin,
+    SearchStarSystem,
+    SearchStarSystemMixin,
+    StarSystem,
+)
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.basetool import ThBaseObject
@@ -203,7 +209,10 @@ class _SSGuiKeys(object, metaclass=ReadOnlyClass):
 
 
 class StarSystemGui(
-    LoggingComponentMixin, MessageConsumerMixin, CurrentStarSystemMixin, SearchStarSystemMixin
+    LoggingComponentMixin,
+    MessageConsumerMixin,
+    CurrentStarSystemMixin,
+    SearchStarSystemMixin,
 ):
     """Runtime GUI manager for star system data display.
 
@@ -565,9 +574,7 @@ class StarSystemGui(
             if response and response.status == "OK" and response.data:
                 data: Optional[Union[Dict, List[Dict]]] = response.data
                 if not isinstance(data, Dict):
-                    self.logger.message_warning = (
-                        f"Unexpected response data type for '{system_name}': {type(data)}"
-                    )
+                    self.logger.message_warning = f"Unexpected response data type for '{system_name}': {type(data)}"
                     return
 
                 # Populate SearchStarSystem from DB response
@@ -607,9 +614,7 @@ class StarSystemGui(
                 )
 
         except QueueEmpty:
-            self.logger.message_warning = (
-                f"Search timeout for '{system_name}'"
-            )
+            self.logger.message_warning = f"Search timeout for '{system_name}'"
         except Exception as e:
             self.logger.message_error = f"Search error for '{system_name}': {e}"
 
@@ -736,11 +741,6 @@ class StarSystemGui(
             # Clear existing content
             for widget in panel.interior.winfo_children():
                 widget.destroy()
-
-            # Display new data (example)
-            # if star_system.star_system:
-            #     label = tk.Label(panel, text=f"Star System: {star_system.star_system}")
-            #     label.pack(anchor=tk.NW, padx=5, pady=5)
 
     def __update_info_panel(self, star_system: StarSystem) -> None:
         """Update the info panel with enriched star system data.
