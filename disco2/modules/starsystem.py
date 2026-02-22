@@ -29,6 +29,7 @@ from disco2.data import (
     SearchStarSystemMixin,
     StarSystem,
 )
+from disco2.gfx_data import get_body_icon_key, get_icon_data
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.basetool import ThBaseObject
@@ -208,6 +209,7 @@ class _SSGuiKeys(object, metaclass=ReadOnlyClass):
     AUTOCOMPLETE_THREAD: str = "__autocomplete_thread__"
     DIALOG_QUEUE: str = "__dialog_queue__"
     FRAME_REF: str = "__frame_ref__"
+    ICON_CACHE: str = "__icon_cache__"
     WORKER_RUNNING: str = "__worker_running__"
     WORKER_THREAD: str = "__worker_thread__"
 
@@ -993,6 +995,81 @@ class StarSystemGui(
 
         return result, children
 
+    def __get_body_icon(
+        self,
+        icon_key: str,
+        has_atm: bool = False,
+        has_ring: bool = False,
+    ) -> Optional[tk.PhotoImage]:
+        """Return a cached PhotoImage for the given icon key with optional overlays.
+
+        Overlays are composited using PIL on first access and cached by the
+        composite key ``icon_key|atm|ring`` to prevent garbage collection and
+        repeated recomposition.
+
+        ### Arguments:
+        * icon_key: str - Icon key as returned by get_body_icon_key().
+        * has_atm: bool - When True, draws a thin atmosphere ring around the planet.
+        * has_ring: bool - When True, draws a Saturn-like ellipse across the planet.
+
+        ### Returns:
+        Optional[tk.PhotoImage] - A PhotoImage instance, or None on error.
+        """
+        cache: Optional[Dict] = self._get_data(key=_SSGuiKeys.ICON_CACHE)
+        if cache is None:
+            cache = {}
+            self._set_data(
+                key=_SSGuiKeys.ICON_CACHE, value=cache, set_default_type=dict
+            )
+        cache_key: str = f"{icon_key}|{int(has_atm)}|{int(has_ring)}"
+        if cache_key not in cache:
+            raw_png: Optional[bytes] = get_icon_data(icon_key)
+            if raw_png is None:
+                cache[cache_key] = None
+            else:
+                try:
+                    import base64 as _b64
+                    import io as _io
+                    from PIL import Image as _Image, ImageDraw as _IDraw
+
+                    img = _Image.open(_io.BytesIO(raw_png)).convert("RGBA")
+                    if has_atm or has_ring:
+                        draw = _IDraw.Draw(img)
+                        cx, cy = 8, 8
+                        if has_atm:
+                            # Thin cyan-blue circle just inside icon border
+                            r = 7
+                            draw.ellipse(
+                                [cx - r, cy - r, cx + r, cy + r],
+                                outline=(140, 200, 255, 200),
+                                width=1,
+                            )
+                        if has_ring:
+                            # Saturn-like ellipse across the planet disk
+                            draw.arc(
+                                [1, 4, 15, 12],
+                                190,
+                                350,
+                                fill=(210, 200, 170, 230),
+                                width=1,
+                            )
+                            draw.arc(
+                                [1, 4, 15, 12],
+                                10,
+                                170,
+                                fill=(210, 200, 170, 110),
+                                width=1,
+                            )
+                    buf = _io.BytesIO()
+                    img.save(buf, format="PNG")
+                    cache[cache_key] = tk.PhotoImage(
+                        data=_b64.b64encode(buf.getvalue()).decode("ascii")
+                    )
+                except Exception:
+                    cache[cache_key] = None
+        value: Optional[tk.PhotoImage] = cache.get(cache_key)
+        return value
+
     def __sort_bodies(self, bodies: List[Dict]) -> List[Dict]:
         """Filter and sort celestial bodies for panel display.
 
@@ -1223,6 +1300,19 @@ class StarSystemGui(
                 font=("TkDefaultFont", 9),
             ).pack(side=tk.LEFT)
 
+        # Body type icon
+        icon_key: Optional[str] = get_body_icon_key(feat)
+        if icon_key:
+            atm_type: Optional[str] = feat.get("atmosphere_type")
+            has_atm: bool = bool(atm_type and atm_type not in ("", "None"))
+            has_ring: bool = bool(body_data.get("rings"))
+            icon_img = self.__get_body_icon(
+                icon_key, has_atm=has_atm, has_ring=has_ring
+            )
+            if icon_img:
+                icon_lbl = tk.Label(row_frame, image=icon_img, padx=1)
+                icon_lbl.pack(side=tk.LEFT)
+
         # Name label
         name_font = ("TkDefaultFont", 9, "bold") if star_type else ("TkDefaultFont", 9)
         name_lbl = tk.Label(
@@ -1415,6 +1505,15 @@ class StarSystemGui(
             for ring in rings:
                 ring_name: str = ring.get("name") or "Ring"
                 ring_class: str = ring.get("ring_class") or ""
+                # strip eRingClass_ prefix and parenthetical mass info for cleaner display
+                if ring_class.startswith("eRingClass_"):
+                    ring_class = (
+                        ring_class.replace("eRingClass_", "").split("(")[0].strip()
+                    )
+                # split ring_class MetalRich/Water/Ice into "Metal-rich", "Water", "Ice"
+                if ring_class in ("MetalRich", "Metal-rich"):
+                    ring_class = "Metal-rich"
+
                 self.__info_panel_row(ring_name, ring_class)
 
         # Belt Cluster children (shown when this body is a Ring/Belt body)

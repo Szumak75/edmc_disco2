@@ -2071,6 +2071,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
 
             entry_system = ESystem.get(system_address=system_address)
             if not entry_system:
+                self.logger.message_debug = f"CodexEntry: system not found in DB (address={system_address})"
                 return updated
 
             body = EBody.get(system=entry_system, body_id=body_id)
@@ -2156,6 +2157,10 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                     updated = True
 
             if updated:
+                self.logger.message_debug = (
+                    f"CodexEntry: saved entry_id={entry_id} name={name}"
+                    f" body_id={body_id} system_address={system_address}"
+                )
                 entry_system.timestamp = timestamp_formatter(timestamp)
                 commit()
 

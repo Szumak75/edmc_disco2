@@ -190,7 +190,25 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
             if self.parent:
                 self.parent.send_to_output(scan_msg)
 
-        # 5. Update Location (Disco2, Disco2MainDialog)
+        # 5. Logic: Live Feed (Signals/Codex) - trigger GUI refresh
+        if event_type in EDMCEventFilter.body_signals_event_filter:
+            system = (
+                raw_data.get(EDKeys.STAR_SYSTEM)
+                or raw_data.get(EDKeys.SYSTEM_NAME)
+                or raw_data.get(EDKeys.SYSTEM, "")
+            )
+            system_address = raw_data.get(EDKeys.SYSTEM_ADDRESS, 0)
+            if system and system_address:
+                sig_scan_msg = ScanMessage(
+                    star_system=system,
+                    system_address=system_address,
+                    star_pos=raw_data.get(EDKeys.STAR_POS, []),
+                    scan_data=raw_data,
+                )
+                if self.parent:
+                    self.parent.send_to_output(sig_scan_msg)
+
+        # 6. Update Location (Disco2, Disco2MainDialog)
         if event_type in EDMCEventFilter.location_event_filter:
 
             if event_type == EDEventNames.FSD_TARGET:
