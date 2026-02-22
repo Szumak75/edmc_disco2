@@ -16,7 +16,7 @@ import threading
 import time
 import tkinter as tk
 
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 from tkinter import ttk
 from disco2.comm import MessageConsumerMixin
 from disco2.comm import DiscoMessage
@@ -770,11 +770,10 @@ class StarSystemGui(
         bodies: List[Dict] = data_dict.get("bodies", []) or []
         system_name: str = data_dict.get("name") or star_system.star_system or ""
 
-        bodies_to_show: List[Dict] = self.__insert_missing_parent_placeholders(
-            self.__sort_bodies(bodies)
-        )
-        for body_data in bodies_to_show:
-            self.__ss_panel_row(panel, body_data, system_name)
+        display_list, children_map = self.__build_body_display_list(bodies)
+        for body_data in display_list:
+            body_children: List[Dict] = children_map.get(body_data["body_id"], [])
+            self.__ss_panel_row(panel, body_data, system_name, children=body_children)
 
     def __update_info_panel(self, star_system: StarSystem) -> None:
         """Update the info panel with enriched star system data.
@@ -875,77 +874,130 @@ class StarSystemGui(
     _DISPLAY_BODY_TYPES: tuple = ("Star", "Planet", "Ring")
     _SCOOPABLE_STARS: tuple = ("O", "B", "A", "F", "G", "K", "M")
 
-    def __insert_missing_parent_placeholders(
+    def __build_body_display_list(
         self, bodies: List[Dict]
-    ) -> List[Dict]:
-        """Insert placeholder rows for parent bodies not yet in the database.
+    ) -> Tuple[List[Dict], Dict[int, List[Dict]]]:
+        """Build hierarchically ordered body list using depth-first tree traversal.
 
-        During active system scanning, bodies arrive in arbitrary order. When a
-        body references a parent body_id that is not yet present in the display
-        list, a placeholder row (name '???') is inserted to preserve correct
-        tree indentation for bodies that have already been scanned.
+        Filters displayable bodies (Star/Planet/Ring), determines each body's
+        immediate display-parent using the highest non-Null parent_body_id in its
+        parent chain, inserts placeholder rows for parents not yet in the database,
+        and returns the list in DFS order so each body's subtree appears contiguously
+        (e.g. all children of Star A follow Star A before Star B is listed).
 
-        Only one level of placeholders is generated per call. Any remaining gaps
-        will be resolved on the next scan_update refresh cycle.
+        The immediate parent is identified as max(non-Null parent_body_ids): in
+        Elite Dangerous body_ids always increase with distance from the star, so
+        the Ring/Planet/Star closest to a body always has the largest body_id
+        among its ancestors.
 
         ### Arguments:
-        * bodies: List[Dict] - Sorted, filtered body list from __sort_bodies.
+        * bodies: List[Dict] - Raw body list from star_system_data_dict.
 
         ### Returns:
-        List[Dict] - Bodies list with placeholder entries for missing parents.
+        Tuple[List[Dict], Dict[int, List[Dict]]] - (DFS-ordered bodies with
+        placeholders, children map: parent_body_id → list of child body dicts).
         """
-        known_ids: set = {b["body_id"] for b in bodies}
-        placeholders: List[Dict] = []
-
+        # --- 1. Filter displayable bodies ---
+        displayable: List[Dict] = []
         for body in bodies:
+            feat: Dict = body.get("features") or {}
+            if (
+                feat.get("star_type") is not None
+                or feat.get("body_type") in self._DISPLAY_BODY_TYPES
+            ):
+                displayable.append(body)
+
+        body_map: Dict[int, Dict] = {b["body_id"]: b for b in displayable}
+        children: Dict[int, List[Dict]] = {}
+        roots: List[Dict] = []
+
+        # --- 2. Build parent→children tree with placeholder insertion ---
+        # Iterate over a snapshot; new placeholders are appended to displayable
+        # and picked up because we re-check body_map after each addition.
+        i: int = 0
+        while i < len(displayable):
+            body = displayable[i]
+            i += 1
             parents: List[Dict] = body.get("parents") or []
-            # Immediate parent: highest non-Null, non-zero parent_body_id
+
+            # Immediate display-parent: highest non-Null, non-zero parent_body_id
             non_null: List[Dict] = [
                 p
                 for p in parents
                 if p.get("parent_name") not in (None, "Null")
                 and p.get("parent_body_id", 0) > 0
             ]
-            if not non_null:
-                continue
-            immediate = max(non_null, key=lambda p: p["parent_body_id"])
-            parent_id: int = immediate["parent_body_id"]
-            parent_name: str = immediate.get("parent_name") or ""
 
-            if parent_id in known_ids:
-                continue
+            found_pid: Optional[int] = None
+            if non_null:
+                immediate = max(non_null, key=lambda p: p["parent_body_id"])
+                pid: int = immediate["parent_body_id"]
+                pname: str = immediate.get("parent_name") or ""
 
-            if parent_name == "Star":
-                feat: Dict = {"star_type": "?", "body_type": "Star"}
-            elif parent_name == "Planet":
-                feat = {"body_type": "Planet"}
+                if pid in body_map:
+                    found_pid = pid
+                else:
+                    # Missing parent – create placeholder so tree stays connected
+                    if pname == "Star":
+                        ph_feat: Dict = {"star_type": "?", "body_type": "Star"}
+                    elif pname == "Planet":
+                        ph_feat = {"body_type": "Planet"}
+                    elif pname == "Ring":
+                        ph_feat = {"body_type": "Ring"}
+                    else:
+                        ph_feat = {}  # Unknown – still create a generic placeholder
+                    placeholder: Dict = {
+                        "body_id": pid,
+                        "body_name": f"??? (id:{pid})",
+                        "features": ph_feat,
+                        "parents": [],
+                        "signals": None,
+                        "rings": [],
+                    }
+                    body_map[pid] = placeholder
+                    displayable.append(placeholder)
+                    found_pid = pid
+
+            if found_pid is not None:
+                if found_pid not in children:
+                    children[found_pid] = []
+                children[found_pid].append(body)
             else:
-                continue  # BaryCentre or unknown – skip
+                roots.append(body)
 
-            placeholders.append(
-                {
-                    "body_id": parent_id,
-                    "body_name": f"??? (id:{parent_id})",
-                    "features": feat,
-                    "parents": [],
-                    "signals": None,
-                    "rings": [],
-                }
-            )
-            known_ids.add(parent_id)
+        # --- 3. Sort roots and each child list by body_id ---
+        roots.sort(key=lambda b: b.get("body_id", 0))
+        for pid in children:
+            children[pid].sort(key=lambda b: b.get("body_id", 0))
 
-        if placeholders:
-            bodies = bodies + placeholders
-            bodies.sort(key=lambda b: b.get("body_id", 0))
-        return bodies
+        # --- 4. DFS traversal ---
+        result: List[Dict] = []
+        visited: set = set()
+
+        def _dfs(body_list: List[Dict]) -> None:
+            for body in body_list:
+                bid: int = body["body_id"]
+                if bid in visited:
+                    continue
+                visited.add(bid)
+                result.append(body)
+                if bid in children:
+                    _dfs(children[bid])
+
+        _dfs(roots)
+
+        # Safety net: append any bodies not reached by DFS
+        for body in displayable:
+            if body["body_id"] not in visited:
+                result.append(body)
+
+        return result, children
 
     def __sort_bodies(self, bodies: List[Dict]) -> List[Dict]:
         """Filter and sort celestial bodies for panel display.
 
-        Keeps only bodies of type Star, Planet, or Ring (skipping BaryCentre,
-        empty-type cluster objects, and other non-display types). Returns the
-        filtered list sorted ascending by body_id, which naturally preserves
-        the in-game hierarchical order.
+        Kept for backward compatibility. New code should use
+        __build_body_display_list which also handles hierarchy and placeholders.
 
         ### Arguments:
         * bodies: List[Dict] - Raw body list from star_system_data_dict.
@@ -968,6 +1020,7 @@ class StarSystemGui(
         panel: VerticalScrolledTkFrame,
         body_data: Dict,
         system_name: str,
+        children: Optional[List[Dict]] = None,
     ) -> None:
         """Create a single row frame for one celestial body in the system panel.
 
@@ -980,6 +1033,8 @@ class StarSystemGui(
         * panel: VerticalScrolledTkFrame - Parent scrolled panel to attach the row to.
         * body_data: Dict - Single body dict from star_system_data_dict["bodies"].
         * system_name: str - Name of the star system (used to shorten body names).
+        * children: Optional[List[Dict]] - Direct child bodies (used by Ring rows to
+          show Belt Cluster details in info_panel on click). Defaults to None.
         """
         feat: Dict = body_data.get("features") or {}
         body_name: str = body_data.get("body_name") or ""
@@ -994,18 +1049,21 @@ class StarSystemGui(
             short_name = f"{bt} (id:{body_id})"
 
         # Visual depth:
-        #   Stars are always at depth 0 regardless of parent chain (in multi-star
-        #   systems, stars may have Null/BaryCentre ancestors that must not add depth).
-        #   Other bodies: depth = 1 (minimum – planet level) plus one extra level for
-        #   each Planet ancestor (moons, moons-of-moons).
-        #   'Null' parents (virtual root id=0 and BaryCentres) are ignored.
+        #   Stars are always at depth 0 regardless of parent chain.
+        #   Other bodies: count non-Null, non-zero parents.
+        #     Planet/Ring orbiting a Star           → 1 non-Null parent  → depth 1
+        #     Belt Cluster (Ring parent + Star)      → 2 non-Null parents → depth 2
+        #     Moon (Planet parent + Star)            → 2 non-Null parents → depth 2
+        #     Planet orbiting BaryCentre only        → 0 non-Null parents → depth 0
         if star_type is not None:
             depth: int = 0
         else:
-            planet_parents: int = sum(
-                1 for p in parents if p.get("parent_name") == "Planet"
+            depth = sum(
+                1
+                for p in parents
+                if p.get("parent_name") not in (None, "Null")
+                and p.get("parent_body_id", 0) > 0
             )
-            depth = 1 + planet_parents
         indent_px: int = depth * 10
 
         # Parse signals
@@ -1014,6 +1072,8 @@ class StarSystemGui(
         bio_count: int = 0
         geo_count: int = 0
         human_count: int = 0
+        guardian_count: int = 0
+        other_count: int = 0
         for sig in sig_list:
             sig_type: str = sig.get("type") or ""
             sig_count: int = sig.get("count") or 0
@@ -1023,6 +1083,10 @@ class StarSystemGui(
                 geo_count = sig_count
             elif "Human" in sig_type:
                 human_count = sig_count
+            elif "Guardian" in sig_type:
+                guardian_count = sig_count
+            elif "Other" in sig_type:
+                other_count = sig_count
 
         # Row frame
         row_frame = tk.Frame(
@@ -1031,7 +1095,7 @@ class StarSystemGui(
             borderwidth=1,
             cursor="hand2",
         )
-        row_frame.pack(fill=tk.X, pady=1)
+        row_frame.pack(fill=tk.X, pady=0)
 
         # Right-side labels (pack first so name label fills remaining space)
         dist: Optional[float] = feat.get("distance_from_arrival_ls")
@@ -1080,6 +1144,26 @@ class StarSystemGui(
             hum_lbl.pack(side=tk.RIGHT, padx=2)
             CreateToolTip(hum_lbl, f"Human signals: {human_count}")
 
+        if guardian_count > 0:
+            guard_lbl = tk.Label(
+                row_frame,
+                text=f"👽{guardian_count}",
+                font=("TkDefaultFont", 8),
+                fg="#aa44aa",
+            )
+            guard_lbl.pack(side=tk.RIGHT, padx=2)
+            CreateToolTip(guard_lbl, f"Guardian signals: {guardian_count}")
+
+        if other_count > 0:
+            other_lbl = tk.Label(
+                row_frame,
+                text=f"❓{other_count}",
+                font=("TkDefaultFont", 8),
+                fg="#aaaaaa",
+            )
+            other_lbl.pack(side=tk.RIGHT, padx=2)
+            CreateToolTip(other_lbl, f"Other signals: {other_count}")
+
         if feat.get("landable"):
             land_lbl = tk.Label(
                 row_frame,
@@ -1126,7 +1210,7 @@ class StarSystemGui(
                 row_frame,
                 text="⛽",
                 font=("TkDefaultFont", 8),
-                fg="#ffcc00",
+                fg="#D22619",
             )
             sc_lbl.pack(side=tk.RIGHT, padx=2)
             CreateToolTip(sc_lbl, "Fuel scoopable")
@@ -1173,19 +1257,30 @@ class StarSystemGui(
             CreateToolTip(name_lbl, tip_lines)
 
         # Click binding: show body details in info_panel
-        click_cb = lambda _event, bd=body_data: self.__show_body_in_info_panel(bd)
+        click_cb = lambda _event, bd=body_data, ch=children, sn=system_name: self.__show_body_in_info_panel(
+            bd, ch, sn
+        )
         row_frame.bind("<Button-1>", click_cb)
         name_lbl.bind("<Button-1>", click_cb)
 
-    def __show_body_in_info_panel(self, body_data: Dict) -> None:
+    def __show_body_in_info_panel(
+        self,
+        body_data: Dict,
+        children: Optional[List[Dict]] = None,
+        system_name: str = "",
+    ) -> None:
         """Populate the info panel with details for the selected body.
 
         Replaces the current info_panel content with data specific to the clicked
         body. All fields are added conditionally – only if the value is present
-        in the body features dict.
+        in the body features dict. For Ring bodies with children, the Belt Cluster
+        list is appended at the bottom.
 
         ### Arguments:
         * body_data: Dict - Single body dict from star_system_data_dict["bodies"].
+        * children: Optional[List[Dict]] - Direct child bodies of this body (Belt
+          Clusters for Ring rows). Defaults to None.
+        * system_name: str - System name used to shorten child body names. Defaults to "".
         """
         if not self.__ss_frame:
             return
@@ -1321,6 +1416,21 @@ class StarSystemGui(
                 ring_name: str = ring.get("name") or "Ring"
                 ring_class: str = ring.get("ring_class") or ""
                 self.__info_panel_row(ring_name, ring_class)
+
+        # Belt Cluster children (shown when this body is a Ring/Belt body)
+        feat_bt: Optional[str] = (body_data.get("features") or {}).get("body_type")
+        if feat_bt == "Ring" and children:
+            self.__info_panel_section_header("Belt Clusters")
+            for cluster in sorted(children, key=lambda c: c.get("body_id", 0)):
+                c_name: str = (
+                    cluster.get("body_name")
+                    or f"Cluster (id:{cluster.get('body_id', '?')})"
+                )
+                short_c: str = c_name.replace(system_name, "").strip() or c_name
+                c_feat: Dict = cluster.get("features") or {}
+                c_dist: Optional[float] = c_feat.get("distance_from_arrival_ls")
+                dist_str: str = f"  {int(c_dist)} ls" if c_dist else ""
+                self.__info_panel_row(short_c, dist_str)
 
     def __info_panel_row(self, label_text: str, value_text: str) -> None:
         """Create a single row for the info panel.

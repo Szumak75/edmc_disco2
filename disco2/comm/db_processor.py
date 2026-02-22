@@ -1803,7 +1803,30 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         with db_session:
             body = self._get_body(system_address, body_id)
             if not body:
-                return updated
+                # Body not yet scanned – create a minimal TBody so signals can be stored.
+                # The missing features (star_type, planet_class, parents, etc.) will be
+                # populated when the corresponding Scan event arrives later.
+                star_system = self._get_star_system(system_address)
+                if star_system is None:
+                    self.logger.message_debug = (
+                        f"System {system_address} not found, cannot save signals"
+                        f" for body {body_id}"
+                    )
+                    return updated
+                body_name: str = event.get(EDKeys.BODY_NAME, f"Body {body_id}")
+                EBody = self.entities.EBody
+                ts = timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
+                body = EBody(
+                    system=star_system,
+                    body_id=body_id,
+                    body_name=body_name,
+                    timestamp=0,  # Use 0 so the timestamp check below always passes
+                    create_timestamp=ts,
+                )
+                self.logger.message_debug = (
+                    f"Created minimal body record for body_id={body_id}"
+                    f" in system {system_address} (signals arrived before Scan)"
+                )
 
             if EDKeys.TIMESTAMP in event and body.timestamp <= timestamp_formatter(
                 event.get(EDKeys.TIMESTAMP, 0)
@@ -2052,13 +2075,14 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
 
             body = EBody.get(system=entry_system, body_id=body_id)
             if not body:
-                # Create empty one? database.py.bak logic says yes
+                # Create minimal body so the codex entry can be stored.
+                # Use timestamp=0 so a subsequent Scan event always overwrites it.
                 body = EBody(
                     system=entry_system,
                     body_id=body_id,
                     body_name="Unknown",
                     create_timestamp=timestamp_formatter(timestamp),
-                    timestamp=timestamp_formatter(timestamp),
+                    timestamp=0,
                 )
 
             if name is not None and entry_id is not None:
