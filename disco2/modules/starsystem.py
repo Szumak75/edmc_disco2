@@ -24,6 +24,7 @@ from disco2.comm.messages import LocationMessage
 from disco2.data import (
     CurrentStarSystem,
     CurrentStarSystemMixin,
+    JumpToStarSystem,
     SearchStarSystem,
     SearchStarSystemMixin,
     StarSystem,
@@ -310,7 +311,7 @@ class StarSystemGui(
         self.logger.message_info = f"Received message in StarSystemGui: {type(msg)}"
 
         if isinstance(msg, LocationMessage):
-            css = msg.star_system
+            css: Union[CurrentStarSystem, JumpToStarSystem] = msg.star_system
             if isinstance(css, CurrentStarSystem):
                 self.logger.message_debug = (
                     f"Processing CurrentStarSystem: {css.star_system}"
@@ -600,7 +601,7 @@ class StarSystemGui(
                 )
 
                 # Schedule UI update on the main thread
-                frame = self.__ss_frame
+                frame: Optional[StarSystemFrame] = self.__ss_frame
                 if frame:
                     frame.after_idle(self.__update_frame, sss)
 
@@ -649,13 +650,15 @@ class StarSystemGui(
                         break
 
                 if not prefix.strip():
-                    frame = self.__ss_frame
+                    frame: Optional[StarSystemFrame] = self.__ss_frame
                     if frame:
                         frame.after_idle(frame.update_suggestions, [])
                     continue
 
                 # Get app reference for dispatcher access
-                app = self._get_data(key=_SSGuiKeys.APP, default_value=None)
+                app: Optional[App] = self._get_data(
+                    key=_SSGuiKeys.APP, default_value=None
+                )
                 if app is None:
                     continue
 
@@ -1052,9 +1055,7 @@ class StarSystemGui(
             ).pack(side=tk.LEFT)
 
         # Name label
-        name_font = (
-            ("TkDefaultFont", 9, "bold") if star_type else ("TkDefaultFont", 9)
-        )
+        name_font = ("TkDefaultFont", 9, "bold") if star_type else ("TkDefaultFont", 9)
         name_lbl = tk.Label(
             row_frame,
             text=short_name,
@@ -1109,7 +1110,9 @@ class StarSystemGui(
             widget.destroy()
 
         feat: Dict = body_data.get("features") or {}
-        body_name: str = body_data.get("body_name") or f"Body {body_data.get('body_id', '?')}"
+        body_name: str = (
+            body_data.get("body_name") or f"Body {body_data.get('body_id', '?')}"
+        )
 
         self.__info_panel_row("Body", body_name)
 
@@ -1218,9 +1221,7 @@ class StarSystemGui(
                     scans: List[Dict] = genus.get("scans") or []
                     for scan in scans:
                         species: str = (
-                            scan.get("species_localised")
-                            or scan.get("species")
-                            or ""
+                            scan.get("species_localised") or scan.get("species") or ""
                         )
                         done: bool = scan.get("done") or False
                         count_s: int = scan.get("count") or 0
@@ -1235,7 +1236,6 @@ class StarSystemGui(
                 ring_name: str = ring.get("name") or "Ring"
                 ring_class: str = ring.get("ring_class") or ""
                 self.__info_panel_row(ring_name, ring_class)
-
 
     def __info_panel_row(self, label_text: str, value_text: str) -> None:
         """Create a single row for the info panel.
