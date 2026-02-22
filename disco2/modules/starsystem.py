@@ -383,6 +383,20 @@ class StarSystemGui(
         )
         thread.start()
 
+    def show_current_star_system(self) -> None:
+        """Reload and display the current star system in the panel.
+
+        Called when the user clicks the cs_button. Switches active_source back
+        to "current" and re-enriches the panel from the database.
+        """
+        self._set_data(key=_SSGuiKeys.ACTIVE_SOURCE, value="current")
+        css = self.current_star_system
+        if css and css.system_address is not None:
+            self.logger.message_info = (
+                f"cs_button: loading current star system '{css.star_system}'"
+            )
+            self._enrich_star_system_from_db(css)
+
     def start_worker(self) -> None:
         """Start the worker and autocomplete threads.
 
@@ -1897,7 +1911,11 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
             key=_Keys.CS_BUTTON, default_value=None
         )
         if button is None:
-            button = tk.Button(parent, textvariable=tk.StringVar(value="⚓"))
+            button = tk.Button(
+                parent,
+                textvariable=tk.StringVar(value="⚓"),
+                command=self.__on_cs_button_click,
+            )
             self._set_data(
                 key=_Keys.CS_BUTTON,
                 value=button,
@@ -1968,6 +1986,17 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
             )
             CreateToolTip(entry, "Enter Star System name to search")
         return entry
+
+    def __on_cs_button_click(self) -> None:
+        """Handle current star system button click.
+
+        Delegates to StarSystemGui.show_current_star_system to reload
+        and display the live current star system in the panel.
+        """
+        gui: Optional[StarSystemGui] = self._get_data(key=_Keys.GUI_REF)
+        if gui is None:
+            return
+        gui.show_current_star_system()
 
     def __on_ss_button_click(self) -> None:
         """Handle star system search button click.
