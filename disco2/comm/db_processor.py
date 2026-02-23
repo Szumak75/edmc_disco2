@@ -1560,6 +1560,10 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                             if features.was_discovered != True:
                                 features.was_discovered = True
                         else:
+                            # WasDiscovered=False means we are the first discoverer.
+                            # Guard against overwriting True with False (once True, stays True).
+                            if features.was_discovered != True:
+                                features.was_discovered = False
                             features.was_discovered_first = True
                     if (
                         was_footfalled is not None
