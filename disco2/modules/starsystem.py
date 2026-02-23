@@ -553,7 +553,9 @@ class StarSystemGui(
         Continuously monitors the dialog queue with 0.5s timeout. When data
         is received, processes it according to star system logic.
 
-        Business logic placeholder - to be implemented.
+        ScanMessages are debounced: when a burst of ScanMessages arrives for
+        the same system (e.g. NavBeaconScan generates 70+ events at once),
+        only the last message triggers a DB query and panel refresh.
         """
         self.logger.message_info = "Worker thread running"
 
@@ -565,7 +567,10 @@ class StarSystemGui(
                 # Log received data
                 self.logger.message_debug = f"Received star system data: {data}"
 
-                # Placeholder for actual processing logic
+                # Debounce ScanMessage bursts (e.g. NavBeaconScan)
+                if isinstance(data, ScanMessage):
+                    data = self.__collect_latest_scan(data)
+
                 self.process_message(data)
 
             except Empty:
@@ -575,6 +580,49 @@ class StarSystemGui(
         self.logger.message_info = "Worker thread stopped"
 
     # #[PRIVATE METHODS]#################################################################
+    def __collect_latest_scan(self, first_msg: ScanMessage) -> ScanMessage:
+        """Debounce a burst of ScanMessages, returning the latest for the same system.
+
+        When NavBeaconScan is received, the game generates one Scan event per
+        celestial body (up to 70+) in rapid succession. This method absorbs
+        the burst by sleeping briefly then draining all pending ScanMessages
+        for the same system_address. Any non-ScanMessage encountered is
+        processed immediately to preserve ordering of other event types.
+
+        ### Arguments:
+        * first_msg: ScanMessage - The first ScanMessage that triggered the debounce.
+
+        ### Returns:
+        ScanMessage - The last ScanMessage received for the same system_address.
+        """
+        # Short sleep to let the rest of the burst arrive in the queue.
+        # NavBeaconScan events propagate through the dispatcher pipeline in
+        # milliseconds; 200ms is more than sufficient to absorb a full burst.
+        time.sleep(0.2)
+
+        latest: ScanMessage = first_msg
+        target_addr: int = first_msg.system_address
+        drained: int = 0
+
+        while True:
+            try:
+                msg: DiscoMessage = self.input_queue.get_nowait()
+                if isinstance(msg, ScanMessage) and msg.system_address == target_addr:
+                    latest = msg
+                    drained += 1
+                else:
+                    # Non-scan or different system – process immediately
+                    self.process_message(msg)
+            except Empty:
+                break
+
+        if drained:
+            self.logger.message_debug = (
+                f"Scan debounce: discarded {drained} duplicate ScanMessage(s) "
+                f"for system_address={target_addr}"
+            )
+        return latest
+
     def __search_thread_func(self, system_name: str) -> None:
         """Background thread for processing star system search by name.
 
