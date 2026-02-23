@@ -1555,12 +1555,11 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                         features.tidal_lock = tidal_lock
                     if volcanism is not None and features.volcanism != volcanism:
                         features.volcanism = volcanism
-                    if (
-                        was_discovered is not None
-                        and features.was_discovered != was_discovered
-                    ):
-                        features.was_discovered = was_discovered
-                        if not was_discovered:
+                    if was_discovered is not None:
+                        if was_discovered:
+                            if features.was_discovered != True:
+                                features.was_discovered = True
+                        else:
                             features.was_discovered_first = True
                     if (
                         was_footfalled is not None
