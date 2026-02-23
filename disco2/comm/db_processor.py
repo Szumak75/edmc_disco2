@@ -1239,10 +1239,10 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             updated |= self.__star_system_update_features(event, star_system)
 
         # update bodies (from FSDJump, Scan, ScanBaryCentre)
-        if (
-            event.get(EDKeys.BODY, None)
-            or event.get(EDKeys.EVENT, None) == EDEventNames.SCAN
-            or event.get(EDKeys.EVENT, None) == EDEventNames.SCAN_BARY_CENTRE
+        if event.get(EDKeys.BODY, None) or event.get(EDKeys.EVENT, None) in (
+            EDEventNames.SCAN,
+            EDEventNames.SAA_SCAN_COMPLETE,
+            EDEventNames.SCAN_BARY_CENTRE,
         ):
             updated |= self.__star_system_update_bodies(event, star_system)
 

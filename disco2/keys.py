@@ -1137,6 +1137,7 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.FSS_DISCOVERY_SCAN: True,
         EDEventNames.SCAN: True,
         EDEventNames.SCAN_BARY_CENTRE: True,
+        EDEventNames.SAA_SCAN_COMPLETE: True,
     }
 
     # Body Signals Event Filter
