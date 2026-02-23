@@ -1569,7 +1569,6 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                         features.was_footfalled = was_footfalled
                     if was_mapped is not None and features.was_mapped != was_mapped:
                         features.was_mapped = was_mapped
-                        # TODO: add was_mapped_first logic if needed (currently not tracked in EBody_Features)
 
                     # Atmosphere Composition
                     if atmosphere_composition:
@@ -1605,6 +1604,41 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                             )
 
                     commit()
+
+        elif event.get(EDKeys.EVENT, None) == EDEventNames.SAA_SCAN_COMPLETE:
+            # update body was_mapped_first if not already mapped
+            body_name = event.get(EDKeys.BODY_NAME, None)
+            body_id = event.get(EDKeys.BODY_ID, None)
+            if body_id is not None:
+                EBody = self.entities.EBody
+                body = EBody.get(system=star_system, body_id=body_id)
+                if body:
+                    if body.timestamp <= timestamp_formatter(
+                        event.get(EDKeys.TIMESTAMP, 0)
+                    ):
+                        body.timestamp = timestamp_formatter(
+                            event.get(EDKeys.TIMESTAMP, 0)
+                        )
+                        updated = True
+                else:
+                    body = EBody(
+                        system=star_system,
+                        body_id=body_id,
+                        body_name=body_name or "Unknown",
+                        timestamp=timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0)),
+                        create_timestamp=timestamp_formatter(
+                            event.get(EDKeys.TIMESTAMP, 0)
+                        ),
+                    )
+                    updated = True
+                # TBody_Features related properties
+                features = body.features
+                if not features:
+                    features = self.entities.EBody_Features(body=body)
+                if features.was_mapped != True:
+                    features.was_mapped_first = True
+                commit()
+
         if cluster_ring:
             # Handle cluster rings - create separate body entries with type "Ring"
             updated |= self.__star_system_update_cluster(cluster_ring, star_system)
