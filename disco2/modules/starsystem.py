@@ -862,6 +862,7 @@ class StarSystemGui(
                 # Display factions
                 if "factions" in data and isinstance(data["factions"], list):
                     factions: list = data["factions"]
+                    factions.sort(key=lambda f: f.get("influence", 0.0), reverse=True)
                     if factions:
                         self.__info_panel_section_header(header_text="Factions")
                         for faction in factions:
@@ -955,17 +956,17 @@ class StarSystemGui(
             if non_null:
                 immediate = max(non_null, key=lambda p: p["parent_body_id"])
                 pid: int = immediate["parent_body_id"]
-                pname: str = immediate.get("parent_name") or ""
+                p_name: str = immediate.get("parent_name") or ""
 
                 if pid in body_map:
                     found_pid = pid
                 else:
                     # Missing parent – create placeholder so tree stays connected
-                    if pname == "Star":
+                    if p_name == "Star":
                         ph_feat: Dict = {"star_type": "?", "body_type": "Star"}
-                    elif pname == "Planet":
+                    elif p_name == "Planet":
                         ph_feat = {"body_type": "Planet"}
-                    elif pname == "Ring":
+                    elif p_name == "Ring":
                         ph_feat = {"body_type": "Ring"}
                     else:
                         ph_feat = {}  # Unknown – still create a generic placeholder
