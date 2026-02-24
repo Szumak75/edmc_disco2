@@ -195,6 +195,12 @@ class RawJournalMessage(DiscoMessage):
                 currentframe(),
             )
         return out
+    
+    # #[PRIVATE METHODS]###################################################################
+    def __str__(self) -> str:
+        """String representation for debugging."""
+        event_type = self.get_event_type()
+        return f"RawJournalMessage(cmdr='{self.cmdr}', is_beta={self.is_beta}, event='{event_type}')"
 
 
 class DbArchivalMessage(DiscoMessage):
@@ -227,6 +233,11 @@ class DbArchivalMessage(DiscoMessage):
                 currentframe(),
             )
         return out
+
+    # #[PRIVATE METHODS]###################################################################
+    def __str__(self) -> str:
+        """String representation for debugging."""
+        return f"DbArchivalMessage(data=...)"
 
 
 class ScreenshotProcessingMessage(DiscoMessage):
@@ -457,6 +468,11 @@ class GuiUpdateMessage(DiscoMessage):
             )
         return out
 
+    # #[PRIVATE METHODS]###################################################################
+    def __str__(self) -> str:
+        """String representation for debugging."""
+        return f"GuiUpdateMessage(widget_id='{self.widget_id}', key='{self.key}', value={self.value})"
+
 
 class DbQueryMessage(DiscoMessage):
     """Message carrying a database query request."""
@@ -500,6 +516,11 @@ class DbQueryMessage(DiscoMessage):
                 currentframe(),
             )
         return out
+
+    # #[PRIVATE METHODS]###################################################################
+    def __str__(self) -> str:
+        """String representation for debugging."""
+        return f"DbQueryMessage(query_object={self.query_object})"
 
 
 class DbResponseMessage(DiscoMessage):
@@ -567,6 +588,13 @@ class DbResponseMessage(DiscoMessage):
                 currentframe(),
             )
         return out
+
+    # #[PRIVATE METHODS]###################################################################
+    def __str__(self) -> str:
+        """String representation for debugging."""
+        return (
+            f"DbResponseMessage(status='{self.status}', error_msg='{self.error_msg}')"
+        )
 
 
 class ScanMessage(DiscoMessage):
@@ -726,6 +754,11 @@ class StatusMessage(DiscoMessage):
             )
         return out
 
+    # #[PRIVATE METHODS]###################################################################
+    def __str__(self) -> str:
+        """String representation for debugging."""
+        return f"StatusMessage(message='{self.message}', timeout={self.timeout})"
+
 
 class LocationMessage(DiscoMessage):
     """Message carrying location updates for GUI."""
@@ -763,6 +796,11 @@ class LocationMessage(DiscoMessage):
                 currentframe(),
             )
         return out
+
+    # #[PRIVATE METHODS]###################################################################
+    def __str__(self) -> str:
+        """String representation for debugging."""
+        return f"LocationMessage(star_system={self.star_system})"
 
 
 # #[EOF]#############################################################################

@@ -77,5 +77,10 @@ class StatusMessage(BData):
             return 10
         return obj
 
+    # #[PRIVATE METHODS]###################################################################
+    def __str__(self) -> str:
+        """String representation of the StatusMessage for debugging purposes."""
+        return f"StatusMessage(message='{self.message}', timeout={self.timeout})"
+
 
 # #[EOF]#######################################################################
