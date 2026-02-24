@@ -1,0 +1,11 @@
+{ "timestamp":"2026-02-24T19:07:30Z", "event":"FSSSignalDiscovered", "SystemAddress":5071416141201, "SignalName":"San Point", "SignalType":"Installation" }
+{ "timestamp":"2026-02-24T19:07:30Z", "event":"FSSSignalDiscovered", "SystemAddress":5071416141201, "SignalName":"Wolfe Base", "SignalType":"Outpost" }
+{ "timestamp":"2026-02-24T19:07:30Z", "event":"FSSSignalDiscovered", "SystemAddress":5071416141201, "SignalName":"Starr Relay", "SignalType":"Installation" }
+{ "timestamp":"2026-02-24T19:07:30Z", "event":"FSSSignalDiscovered", "SystemAddress":5071416141201, "SignalName":"Hoerner Horizons", "SignalType":"Outpost" }
+{ "timestamp":"2026-02-24T19:07:30Z", "event":"FSSSignalDiscovered", "SystemAddress":5071416141201, "SignalName":"$MULTIPLAYER_SCENARIO42_TITLE;", "SignalName_Localised":"Nav Beacon", "SignalType":"NavBeacon" }
+{ "timestamp":"2026-02-24T19:07:30Z", "event":"FSSSignalDiscovered", "SystemAddress":5071416141201, "SignalName":"Valigursky Sanctuary", "SignalType":"Installation" }
+{ "timestamp":"2026-02-24T19:07:30Z", "event":"FSSSignalDiscovered", "SystemAddress":5071416141201, "SignalName":"Brorsen Horizons", "SignalType":"Installation" }
+{ "timestamp":"2026-02-24T19:07:30Z", "event":"FSSSignalDiscovered", "SystemAddress":5071416141201, "SignalName":"OMICRON LYRAE V1K-33K", "SignalType":"FleetCarrier", "IsStation":true }
+{ "timestamp":"2026-02-24T19:07:30Z", "event":"FSSSignalDiscovered", "SystemAddress":5071416141201, "SignalName":"Caleson City", "SignalType":"StationDodec", "IsStation":true }
+{ "timestamp":"2026-02-24T19:07:30Z", "event":"FSSDiscoveryScan", "Progress":1.000000, "BodyCount":10, "NonBodyCount":9, "SystemName":"Synuefe CX-Z b46-2", "SystemAddress":5071416141201 }
+
