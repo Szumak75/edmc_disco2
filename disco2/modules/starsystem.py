@@ -871,6 +871,11 @@ class StarSystemGui(
                         label_text="Body Count",
                         value_text=str(data["body_count"]),
                     )
+                if "scanned_body_count" in data:
+                    self.__info_panel_row(
+                        label_text="Scanned Bodies",
+                        value_text=str(data["scanned_body_count"]),
+                    )
 
                 # Display features data
                 if "features" in data and isinstance(data["features"], dict):

@@ -83,7 +83,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
     SSP: str = "__screenshot_processor__"
     SS_LABEL: str = "__star_system_label__"
     SSysP: str = "__starsystem_processor__"
-    STATP: str = "__status_processor__"
+    STATUS_PROC: str = "__status_processor__"
     STATUS_CLIENT_QUEUE: str = "__status_client_queue__"
     STATUS_DIALOG_QUEUE: str = "__status_dialog_queue__"
     WINDOW: str = "__main_window__"
@@ -609,7 +609,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
 
         # Initialize status processor
         self._set_data(
-            key=_Keys.STATP,
+            key=_Keys.STATUS_PROC,
             value=StatusProcessor(app),
             set_default_type=StatusProcessor,
         )
@@ -949,15 +949,15 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         ### Raises:
         * RuntimeError: Status processor not properly initialized.
         """
-        statp: Optional[StatusProcessor] = self._get_data(_Keys.STATP)
-        if statp is None:
+        stat_proc: Optional[StatusProcessor] = self._get_data(_Keys.STATUS_PROC)
+        if stat_proc is None:
             raise Raise.error(
                 "Status processor not properly initialized",
                 RuntimeError,
                 self._c_name,
                 currentframe(),
             )
-        return statp
+        return stat_proc
 
     # #[PRIVATE PROPERTIES]################################################################
     @property

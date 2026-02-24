@@ -769,8 +769,6 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             # Check if it's a star (has star_type) or planet (planet_class is not None)
             if features.star_type is not None:
                 scanned_count += 1
-            # elif features.body_type == EDKeys.PLANET:
-            #     scanned_count += 1
             elif features.planet_class is not None:
                 scanned_count += 1
 
@@ -904,6 +902,9 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 }
             )
 
+        # Count bodies with features that are either stars or planets
+        scanned_count = 0
+
         # Add bodies with all related data
         for body in star_system.bodies:
             body_data: Dict[str, Any] = {
@@ -923,6 +924,8 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             # Add body features with composition and materials
             if body.features:
                 feat = body.features
+                if feat.star_type is not None or feat.planet_class is not None:
+                    scanned_count += 1
                 body_data["features"] = {
                     "star_type": feat.star_type,
                     "body_type": feat.body_type,
@@ -1066,6 +1069,9 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 )
 
             result["bodies"].append(body_data)
+
+        # Update scanned_body_count in result (for convenience, even though it's redundant with body features)
+        result["scanned_body_count"] = scanned_count
 
         self.logger.message_debug = (
             f"Full system query for {star_system.name}: "
