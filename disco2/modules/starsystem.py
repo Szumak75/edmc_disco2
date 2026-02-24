@@ -527,7 +527,7 @@ class StarSystemGui(
                     self.logger.message_warning = f"Unexpected list data for system_address {star_system.system_address}"
                     return
 
-                self.logger.message_debug = f"DB enrichment data for system_address {star_system.system_address}: {data}"
+                # self.logger.message_debug = f"DB enrichment data for system_address {star_system.system_address}: {data}"
                 if star_system.system_address == data.get("system_address", None):
                     star_system.star_system_data_dict = data
                     self.__update_frame(star_system)
