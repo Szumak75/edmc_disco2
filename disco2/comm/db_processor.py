@@ -1555,6 +1555,8 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                         features.tidal_lock = tidal_lock
                     if volcanism is not None and features.volcanism != volcanism:
                         features.volcanism = volcanism
+                    if was_mapped is not None and features.was_mapped != was_mapped:
+                        features.was_mapped = was_mapped
                     if was_discovered is not None:
                         if was_discovered:
                             if features.was_discovered != True:
@@ -1564,14 +1566,14 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                             # Guard against overwriting True with False (once True, stays True).
                             if features.was_discovered != True:
                                 features.was_discovered = False
-                            features.was_discovered_first = True
+                            if features.was_mapped != True:
+                                # If we are the first discoverer, we are also the first mapper until proven otherwise.
+                                features.was_discovered_first = True
                     if (
                         was_footfalled is not None
                         and features.was_footfalled != was_footfalled
                     ):
                         features.was_footfalled = was_footfalled
-                    if was_mapped is not None and features.was_mapped != was_mapped:
-                        features.was_mapped = was_mapped
 
                     # Atmosphere Composition
                     if atmosphere_composition:
