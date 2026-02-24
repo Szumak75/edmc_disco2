@@ -13,8 +13,6 @@ from typing import Optional, Any
 from queue import Queue
 
 import queue
-import threading
-import uuid
 
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.attribtool import ReadOnlyClass

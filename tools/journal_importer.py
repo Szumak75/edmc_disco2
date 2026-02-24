@@ -22,7 +22,7 @@ if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
-from disco2.keys import EDKeys, EDEventNames, EDMCEventFilter
+from disco2.keys import EDKeys, EDMCEventFilter
 from disco2.core import App
 from disco2.comm.db_processor import DbProcessor
 from disco2.comm.messages import DbArchivalMessage

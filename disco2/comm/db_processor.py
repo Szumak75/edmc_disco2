@@ -11,7 +11,7 @@ Handles database operations via Pony ORM in a dedicated thread.
 from inspect import currentframe
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union, TYPE_CHECKING
+from typing import Any, Dict, List, Optional, TYPE_CHECKING
 import queue
 import threading
 
@@ -21,7 +21,6 @@ project_root = Path(__file__).parent.parent.parent
 if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
-from disco2.jsktoolbox.edmctool.edsm_keys import EdsmKeys
 import disco2.pony312
 
 sys.modules["pony"] = disco2.pony312

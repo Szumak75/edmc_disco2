@@ -15,15 +15,13 @@ from pathlib import Path
 from PIL import Image
 from queue import Queue
 import queue
-import re
 import shutil
 import subprocess
 import sys
 import threading
 import time
 import tkinter as tk
-from tkinter import filedialog
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Any, Dict, Optional
 from tkinter import ttk
 
 from disco2.comm import MessageConsumerMixin, DiscoMessage, ScreenshotProcessingMessage

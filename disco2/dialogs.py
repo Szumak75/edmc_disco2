@@ -15,28 +15,24 @@ import time
 from tkinter import ttk
 from disco2 import __author__, __author_email__, __plugin_name__, __version_string__
 from disco2.data import Configuration
-from disco2.comm.db_processor import DbProcessor
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.edmctool.logs2 import (
-    LoggerEngineConfig,
     LoggingComponentMixin,
-    LoggingServer,
 )
 from disco2.jsktoolbox.raisetool import Raise
 
 
 from inspect import currentframe
-from typing import Any, Dict, Optional, Tuple, Union, cast, TYPE_CHECKING
+from typing import Optional, Tuple, Union, TYPE_CHECKING
 import tkinter as tk
 from queue import Queue, Empty
 import threading
-from disco2.jsktoolbox.tktool import CreateToolTip, TkBase, StatusBarTkFrame
+from disco2.jsktoolbox.tktool import TkBase, StatusBarTkFrame
 
-from disco2.jsktoolbox.systemtool import Path, PathChecker
 
 from disco2.modules.screenshot import PicConverter
-from disco2.widgets import LabeledEntry, TabbedForm, RotatingLabel
+from disco2.widgets import TabbedForm
 
 from disco2.modules import StatusClientMixin
 from disco2.comm.messages import StatusMessage

@@ -11,12 +11,10 @@ parsing structures, discovery data models, and exploration statistics.
 """
 
 from inspect import currentframe
-from token import STAR
-from typing import Any, Dict, List, Optional
+from typing import Dict, List, Optional
 
-import tkinter as tk
 
-from disco2.jsktoolbox.basetool import BData, data
+from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.keys import EDKeys, EDEventNames

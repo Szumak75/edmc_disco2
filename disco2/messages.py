@@ -7,9 +7,8 @@ Created: 2026-02-08
 Purpose: Standardized message classes for inter-component communication.
 """
 
-from typing import Optional, List, Dict, Any
+from typing import Optional
 
-from disco2.keys import EDKeys
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 

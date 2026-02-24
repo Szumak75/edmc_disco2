@@ -29,12 +29,9 @@ except ImportError:
     nb = None  # type: ignore
     theme = None  # type: ignore
 
-from disco2.keys import EDMCEventFilter, EDKeys
-from disco2.data import Configuration
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.tktool import TkBase
-from disco2.jsktoolbox.tktool import Grid, Pack, Place
-from disco2.jsktoolbox.tktool import CreateToolTip
+from disco2.jsktoolbox.tktool import Pack
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 
 
