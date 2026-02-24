@@ -663,7 +663,7 @@ class RotatingLabel(tk.Frame, TkBase, BData):
     """
 
     # #[CONSTANTS]#########################################################################
-    class Direction:
+    class Direction(object, metaclass=ReadOnlyClass):
         """Rotation direction constants."""
 
         NEWEST_FIRST: str = "newest_first"  # FIFO - new items at start
@@ -672,9 +672,9 @@ class RotatingLabel(tk.Frame, TkBase, BData):
     # #[CONSTRUCTOR]#######################################################################
     def __init__(
         self,
-        parent: Union[tk.Frame, tk.Tk],
+        parent: Union[tk.Frame, tk.Tk, tk.Widget, tk.Toplevel],
         capacity: int = 5,
-        direction: str = "newest_first",
+        direction: str = Direction.NEWEST_FIRST,
         textvariable: Optional[tk.StringVar] = None,
         *args: Any,
         **kwargs: Any,

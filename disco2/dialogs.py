@@ -32,7 +32,7 @@ from disco2.jsktoolbox.tktool import TkBase, StatusBarTkFrame
 
 
 from disco2.modules.screenshot import PicConverter
-from disco2.widgets import TabbedForm
+from disco2.widgets import RotatingLabel, TabbedForm
 
 from disco2.modules import StatusClientMixin
 from disco2.comm.messages import StatusMessage
@@ -413,6 +413,24 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
                 set_default_type=FormContainer,
             )
 
+        # Rotating label for status messages
+        rotating = RotatingLabel(
+            self, capacity=5, direction=RotatingLabel.Direction.NEWEST_FIRST
+        )
+        rotating.label.config(
+            relief=tk.GROOVE,
+            borderwidth=2,
+            font=("TkDefaultFont", 10),
+            anchor=tk.W,
+        )
+        rotating.pack(side=tk.TOP, fill=tk.X)
+        rotating._update_display()
+        for i in range(5):
+            rotating.set(" ")
+        self._set_data(
+            key=_Keys.ROT_LABEL, value=rotating, set_default_type=RotatingLabel
+        )
+
         # Create status bar
         status_bar = StatusBarTkFrame(self)
         status_bar.pack(side=tk.BOTTOM, fill=tk.X)
@@ -421,6 +439,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
         )
         self.__status_bar.clear()
         self.__status_bar.set("Ready")
+        self.update()
 
     # #[PRIVATE METHODS]###################################################################
     def __start_status_listener(self) -> None:
