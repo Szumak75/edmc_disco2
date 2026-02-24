@@ -381,6 +381,14 @@ class StarSystem(BData):
             self.body_id = None
             self.body_name = None
 
+    # #[PRIVATE METHODS]###################################################################
+    def __str__(self) -> str:
+        """String representation of the StarSystem data structure."""
+        return (
+            f"{self._c_name}(star_system={self.star_system}, star_class={self.star_class}, "
+            f"system_address={self.system_address}, star_position={self.star_position}"
+        )
+
 
 class CurrentStarSystem(StarSystem):
     """Data structure representing the current star system, extending StarSystem."""
