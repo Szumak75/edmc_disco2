@@ -1555,6 +1555,21 @@ class StarSystemGui(
             land: Optional[bool] = feat.get("landable")
             if land is not None:
                 self.__info_panel_row("Landable", "Yes" if land else "No")
+            res_lvl: Optional[str] = feat.get("reserve_level")
+            if res_lvl and res_lvl != "None":
+                self.__info_panel_row("Reserve level", res_lvl)
+
+        # Materials
+        mats: List[Dict] = feat.get("materials") or []
+        if mats:
+            self.__info_panel_section_header("Materials")
+            for mat in sorted(
+                mats, key=lambda x: x.get("percentage", 0.0), reverse=True
+            ):
+                self.__info_panel_row(
+                    mat.get("material") or "?",
+                    f"{mat.get('percentage', 0.0):.1f}%",
+                )
 
         # Atmosphere composition
         atm_comp: List[Dict] = feat.get("atmosphere_composition") or []
@@ -1627,7 +1642,7 @@ class StarSystemGui(
                     )
                 # split ring_class MetalRich/Water/Ice into "Metal-rich", "Water", "Ice"
                 if ring_class in ("MetalRich", "Metal-rich"):
-                    ring_class = "Metal-rich"
+                    ring_class = "Metal Rich"
 
                 self.__info_panel_row(ring_name, ring_class)
 

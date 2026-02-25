@@ -9,12 +9,14 @@ Implements dual-thread routing logic (Input/Output Dispatchers) and Smart Routin
 """
 
 from inspect import currentframe
+from math import e
 import threading
 import queue
 import time
 
 from queue import Queue
 from typing import Dict, Any, Optional, List
+from tkinter import font as tkFont
 
 from disco2.core import App
 from disco2.keys import EDEventNames, EDMCEventFilter, EDKeys
@@ -25,6 +27,7 @@ from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 
 from disco2.comm.messages import (
     DiscoMessage,
+    InfoMessage,
     LocationMessage,
     RawJournalMessage,
     DbArchivalMessage,
@@ -230,6 +233,81 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
             # Send to Output Dispatcher for GUI
             if self.parent:
                 self.parent.send_to_output(loc_msg)
+
+        # 7. Generate GUI Info Messages based on filters
+        if event_type in EDMCEventFilter.info_event_filter:
+            info_msg = None
+            if event_type == EDEventNames.FRIENDS:
+                info_msg = InfoMessage(
+                    message=f"Commander {raw_data.get(EDKeys.NAME, 'Unknown')} is {str(raw_data.get(EDKeys.STATUS, 'unknown')).lower()} now.",
+                    foreground_color=(
+                        "green" if raw_data.get(EDKeys.STATUS) == "Online" else "gray"
+                    ),
+                )
+            if event_type == EDEventNames.RECEIVE_TEXT:
+                tmp_msg: str = raw_data.get(EDKeys.MESSAGE, "")
+                if tmp_msg.startswith("$Pirate_HunterHostile"):
+                    info_msg = InfoMessage(
+                        message=f"💀 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} message received: {raw_data.get(EDKeys.MESSAGE_LOCALISED, '')}",
+                    )
+                elif tmp_msg.startswith("$Pirate_StartInterdiction"):
+                    info_msg = InfoMessage(
+                        message=f"⚠️ Interdiction by {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} started!",
+                    )
+                elif tmp_msg.startswith("$Pirate_OnDeclarePiracyAttack"):
+                    info_msg = InfoMessage(
+                        message=f"⚔️ Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} declared piracy against you!",
+                    )
+                elif tmp_msg.startswith("$Pirate_Arrival"):
+                    info_msg = InfoMessage(
+                        message=f"🚨 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} has arrived!",
+                    )
+                elif tmp_msg.startswith("$Pirate_OnEnemyShipDetection"):
+                    info_msg = InfoMessage(
+                        message=f"👀 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} detected your ship!",
+                    )
+                elif tmp_msg.startswith("$Pirate_OnStartScanCargo"):
+                    info_msg = InfoMessage(
+                        message=f"📦 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} started scanning your cargo!",
+                    )
+                elif tmp_msg.startswith("$Pirate_OnCargoFound"):
+                    info_msg = InfoMessage(
+                        message=f"📦 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} found your cargo!",
+                    )
+                elif tmp_msg.startswith("$Pirate_UnprovokedAttack"):
+                    info_msg = InfoMessage(
+                        message=f"⚔️ Unprovoked attack by {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')}!",
+                    )
+                elif tmp_msg.startswith("$Pirate_LargeCargoIgnoreThreat"):
+                    info_msg = InfoMessage(
+                        message=f"⚠️ Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} found your large cargo!",
+                    )
+                elif tmp_msg.startswith("$Pirate_OnTargetFleeing"):
+                    info_msg = InfoMessage(
+                        message=f"🏃 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} is fleeing!",
+                    )
+            if event_type == EDEventNames.UNDER_ATTACK:
+                info_msg = InfoMessage(
+                    message="🚨 Under attack! Stay alert!",
+                    foreground_color="red",
+                    font=tkFont.Font(weight="bold"),
+                )
+            if event_type == EDEventNames.DOCKING_DENIED:
+                info_msg = InfoMessage(
+                    message="⛔ Docking denied! Check your ship status and surroundings.",
+                    foreground_color="orange",
+                )
+            if event_type == EDEventNames.FSS_SIGNAL_DISCOVERED:
+                tmp_msg = raw_data.get(EDKeys.SIGNAL_NAME, "")
+                if tmp_msg.startswith("$Fixed_Event_Life_Cloud"):
+                    info_msg = InfoMessage(
+                        message=f"🔍 {raw_data.get(EDKeys.SIGNAL_NAME_LOCALISED)}",
+                        foreground_color="blue",
+                        font=tkFont.Font(weight="bold"),
+                    )
+
+            if info_msg and self.parent:
+                self.parent.send_to_output(info_msg)
 
     def _run(self) -> None:
         """Thread loop."""

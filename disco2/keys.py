@@ -1148,10 +1148,18 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.SCAN_ORGANIC: True,
     }
 
+    # Info Event Filter
+    info_event_filter: Dict[str, bool] = {
+        EDEventNames.FRIENDS: True,
+        EDEventNames.RECEIVE_TEXT: True,
+        EDEventNames.UNDER_ATTACK: True,
+        EDEventNames.DOCKING_DENIED: True,
+        EDEventNames.FSS_SIGNAL_DISCOVERED: True,
+    }
+
     # Unwanted Event Filter
     unwanted_event_filter: Dict[str, bool] = {
         EDEventNames.DOCKED: True,
-        EDEventNames.DOCKING_DENIED: True,
         EDEventNames.DOCKING_GRANTED: True,
         EDEventNames.DOCKING_REQUESTED: True,
         EDEventNames.DOCKING_CANCELLED: True,
@@ -1172,7 +1180,6 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.MODULE_SWAP: True,
         EDEventNames.MUSIC: True,
         EDEventNames.NPC_CREW_PAID_WAGE: True,
-        EDEventNames.RECEIVE_TEXT: True,
         EDEventNames.REFUEL_ALL: True,
         EDEventNames.REPAIR: True,
         EDEventNames.REPAIR_ALL: True,
