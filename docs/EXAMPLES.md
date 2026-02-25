@@ -664,6 +664,11 @@ def journal_entry(...):
             foreground="cyan",
             background="black",
         )
+    elif status_rows and entry['event'] == 'Docked':
+        status_rows.set(
+            f"Docked at {entry['StationName']}",
+            foreground="yellow",
+        )
 ```
 
 ### Button with Callback

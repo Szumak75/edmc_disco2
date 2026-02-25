@@ -9,12 +9,15 @@ Based on COMM.md specifications.
 """
 
 from inspect import currentframe
+from logging import INFO
 from typing import Any, Dict, List, Optional, Union
 from queue import Queue
 
+import tkinter as tk
+from tkinter import font as tkFont
+
 import time
 import uuid
-
 
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
@@ -69,6 +72,12 @@ class _Keys(object, metaclass=ReadOnlyClass):
     # StatusMessage
     MESSAGE: str = "__message__"
     TIMEOUT: str = "__timeout__"
+
+    # InfoMessage
+    INFO_MSG: str = "__info_msg__"
+    INFO_BG: str = "__info_bg__"
+    INFO_FG: str = "__info_fg__"
+    INFO_FONT: str = "__info_font__"
 
 
 class DiscoMessage(BData):
@@ -195,7 +204,7 @@ class RawJournalMessage(DiscoMessage):
                 currentframe(),
             )
         return out
-    
+
     # #[PRIVATE METHODS]###################################################################
     def __str__(self) -> str:
         """String representation for debugging."""
@@ -702,6 +711,92 @@ class ScanMessage(DiscoMessage):
                 currentframe(),
             )
         return out
+
+
+class InfoMessage(DiscoMessage):
+    """Message carrying informational updates for GUI."""
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(
+        self,
+        message: Union[str, tk.StringVar],
+        font: Optional[Union[str, tkFont.Font]] = None,
+        foreground_color: Optional[str] = None,
+        background_color: Optional[str] = None,
+    ) -> None:
+        """Initialize InfoMessage.
+
+        ### Arguments:
+        * message: Union[str, tk.StringVar] - The informational message to display.
+        * font: Optional[Union[str, tkFont.Font]] - Optional font for the message.
+        * foreground_color: Optional[str] - Optional foreground color (e.g. "#RRGGBB").
+        * background_color: Optional[str] - Optional background color (e.g. "#RRGGBB").
+        """
+        super().__init__()
+        self._set_data(
+            key=_Keys.INFO_MSG, value=message, set_default_type=Union[str, tk.StringVar]
+        )
+        self._set_data(
+            key=_Keys.INFO_BG, value=background_color, set_default_type=Optional[str]
+        )
+        self._set_data(
+            key=_Keys.INFO_FG, value=foreground_color, set_default_type=Optional[str]
+        )
+        self._set_data(
+            key=_Keys.INFO_FONT,
+            value=font,
+            set_default_type=Optional[Union[str, tkFont.Font]],
+        )
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def message(self) -> Union[str, tk.StringVar]:
+        """Get informational message text.
+
+        ### Returns:
+        Union[str, tk.StringVar] - The message.
+        """
+        out: Optional[Union[str, tk.StringVar]] = self._get_data(key=_Keys.INFO_MSG)
+        if out is None:
+            raise Raise.error(
+                "Info message is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    @property
+    def background_color(self) -> Optional[str]:
+        """Get background color.
+
+        ### Returns:
+        Optional[str] - Background color or None.
+        """
+        return self._get_data(key=_Keys.INFO_BG)
+
+    @property
+    def foreground_color(self) -> Optional[str]:
+        """Get foreground color.
+
+        ### Returns:
+        Optional[str] - Foreground color or None.
+        """
+        return self._get_data(key=_Keys.INFO_FG)
+
+    @property
+    def font(self) -> Optional[Union[str, tkFont.Font]]:
+        """Get font.
+
+        ### Returns:
+        Optional[Union[str, tkFont.Font]] - Font or None.
+        """
+        return self._get_data(key=_Keys.INFO_FONT)
+
+    # #[PRIVATE METHODS]###################################################################
+    def __str__(self) -> str:
+        """String representation for debugging."""
+        return f"InfoMessage(message='{self.message}', background_color='{self.background_color}', foreground_color='{self.foreground_color}', font='{self.font}')"
 
 
 class StatusMessage(DiscoMessage):

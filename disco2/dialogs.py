@@ -11,6 +11,7 @@ classes for managing tabbed forms and UI components. Implements lazy window
 initialization to prevent interference with EDMC's main window positioning.
 """
 
+from logging import INFO
 import time
 from tkinter import ttk
 from disco2 import __author__, __author_email__, __plugin_name__, __version_string__
@@ -35,7 +36,7 @@ from disco2.modules.screenshot import PicConverter
 from disco2.widgets import RotatingLabel, RotatingMultiLabel, TabbedForm
 
 from disco2.modules import StatusClientMixin
-from disco2.comm.messages import StatusMessage
+from disco2.comm.messages import StatusMessage, InfoMessage
 
 if TYPE_CHECKING:
     from disco2.comm.dispatcher import Dispatcher
@@ -48,6 +49,9 @@ class _Keys(object, metaclass=ReadOnlyClass):
 
     CONFIGURATION: str = "__configuration__"
     GEOMETRY_INITIALIZED: str = "__geometry_initialized__"
+    INFO_MSG_QUEUE: str = "__info_msg_queue__"
+    INFO_MSG_STOP: str = "__info_msg_stop__"
+    INFO_MSG_THREAD: str = "__info_msg_thread__"
     MAXSIZE_SET: str = "__maxsize_set__"
     PIC_CONVERTER: str = "__pic_converter__"
     ROT_LABEL: str = "__rotating_label__"
@@ -56,8 +60,8 @@ class _Keys(object, metaclass=ReadOnlyClass):
     TAB_FORM: str = "__tabbed_form__"
 
     # tabbed forms
-    STAR_SYSTEM_TAB: str = "__star_system_tab__"
     SCREENSHOT_TAB: str = "__screenshot_tab__"
+    STAR_SYSTEM_TAB: str = "__star_system_tab__"
 
     # FormContainer keys
     IDX: str = "__idx__"
@@ -205,13 +209,19 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
                 set_default_type=StarSystemGui,
             )
 
+        # Set up UI components
         self._setup_ui()
 
         # Setup status client
         self.attach_status_queue(self.__app.status_client_queue)
 
+        # Start status listener thread
         self.__start_status_listener()
 
+        # Info Msg Worker thread
+        self.__start_info_listener()
+
+        # Start hidden to avoid interfering with EDMC's main window positioning
         self.withdraw()
 
     # #[PUBLIC METHODS]####################################################################
@@ -235,6 +245,16 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
         )
         if starsystem_gui:
             starsystem_gui.stop()
+
+        # Stop info message worker thread
+        try:
+            self.__info_msg_stop_event.set()
+        except RuntimeError:
+            # Ignore if not initialized
+            pass
+        info_thread: threading.Thread = self.__info_msg_thread
+        if info_thread and info_thread.is_alive():
+            info_thread.join(timeout=1.0)
 
         # Stop status listener
         try:
@@ -441,6 +461,56 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
         self.update()
 
     # #[PRIVATE METHODS]###################################################################
+    def __info_msg_worker(self) -> None:
+        """Worker thread for processing info messages."""
+        stop_event: threading.Event = self.__info_msg_stop_event
+        queue_obj: Queue = self.__info_msg_queue
+
+        self.logger.message_info = "Info message worker started"
+
+        while not stop_event.is_set():
+            try:
+                msg: InfoMessage = queue_obj.get(timeout=0.5)
+                # Display message in rotating label
+                if isinstance(msg, InfoMessage):
+                    self.after(
+                        0,
+                        lambda m=msg: self.__rotating_label.set(
+                            m.message,
+                            font=m.font,
+                            foreground=m.foreground_color,
+                            background=m.background_color,
+                        ),
+                    )
+            except Empty:
+                pass
+
+        self.logger.message_info = "Info message worker stopped"
+
+    def __start_info_listener(self) -> None:
+        """Initialize and start the info message listener thread."""
+        # Info Msg Queue for sending info messages to the status tab
+        self._set_data(
+            key=_Keys.INFO_MSG_QUEUE,
+            value=Queue(),
+            set_default_type=Queue,
+        )
+
+        # Register the info message queue with the app's dispatcher so other components can send messages to it
+        self.__app.dispatcher.register_gui_queue(self.__info_msg_queue)
+
+        stop_event = threading.Event()
+        self._set_data(
+            key=_Keys.INFO_MSG_STOP, value=stop_event, set_default_type=threading.Event
+        )
+        thread = threading.Thread(
+            target=self.__info_msg_worker, name="InfoMsgWorker", daemon=True
+        )
+        self._set_data(
+            key=_Keys.INFO_MSG_THREAD, value=thread, set_default_type=threading.Thread
+        )
+        thread.start()
+
     def __start_status_listener(self) -> None:
         """Initialize and start the status listener thread."""
         stop_event = threading.Event()
@@ -538,6 +608,66 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
         return app
 
     @property
+    def __info_msg_queue(self) -> Queue:
+        """Get info message queue.
+
+        ### Returns:
+        Queue - The info message queue.
+
+        ### Raises:
+        * RuntimeError: If info message queue is not initialized.
+        """
+        queue: Optional[Queue] = self._get_data(key=_Keys.INFO_MSG_QUEUE)
+        if queue is None:
+            raise Raise.error(
+                "Info message queue not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return queue
+
+    @property
+    def __info_msg_stop_event(self) -> threading.Event:
+        """Get info message stop event.
+
+        ### Returns:
+        threading.Event - The info message stop event.
+
+        ### Raises:
+        * RuntimeError: If info message stop event is not initialized.
+        """
+        event: Optional[threading.Event] = self._get_data(key=_Keys.INFO_MSG_STOP)
+        if event is None:
+            raise Raise.error(
+                "Info message stop event not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return event
+
+    @property
+    def __info_msg_thread(self) -> threading.Thread:
+        """Get info message worker thread.
+
+        ### Returns:
+        threading.Thread - The info message worker thread.
+
+        ### Raises:
+        * RuntimeError: If info message worker thread is not initialized.
+        """
+        thread: Optional[threading.Thread] = self._get_data(key=_Keys.INFO_MSG_THREAD)
+        if thread is None:
+            raise Raise.error(
+                "Info message worker thread not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return thread
+
+    @property
     def __status_bar(self) -> StatusBarTkFrame:
         """Get the status bar widget.
 
@@ -595,6 +725,28 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
         if data is None:
             raise Raise.error(
                 f"Main dialog __tabbed_form is None, expected TabbedForm.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return data
+
+    @property
+    def __rotating_label(self) -> RotatingMultiLabel:
+        """Get the rotating label widget.
+
+        ### Returns:
+        RotatingMultiLabel - The rotating label widget.
+
+        ### Raises:
+        * RuntimeError: If rotating label is None.
+        """
+        data: Optional[RotatingMultiLabel] = self._get_data(
+            key=_Keys.ROT_LABEL, default_value=None
+        )
+        if data is None:
+            raise Raise.error(
+                f"Main dialog __rotating_label is None, expected RotatingMultiLabel.",
                 RuntimeError,
                 self._c_name,
                 currentframe=currentframe(),
