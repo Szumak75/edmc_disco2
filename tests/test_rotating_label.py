@@ -17,7 +17,7 @@ from unittest.mock import MagicMock
 sys.modules["myNotebook"] = MagicMock()
 sys.modules["theme"] = MagicMock()
 
-from disco2.widgets import RotatingLabel
+from disco2.widgets import RotatingLabel  # noqa: E402
 
 
 class TestRotatingLabel(unittest.TestCase):
@@ -229,6 +229,17 @@ class TestRotatingLabel(unittest.TestCase):
         history = rotating.get_history()
         self.assertEqual(history, ["2", "1", "3"])
 
+    def test_direction_change_does_not_reorder_existing(self) -> None:
+        """Test direction change does not reorder existing history."""
+        rotating = RotatingLabel(self.root, capacity=5, direction="newest_first")
+        rotating.set("1")
+        rotating.set("2")
+
+        rotating.direction = "oldest_first"
+
+        history = rotating.get_history()
+        self.assertEqual(history, ["2", "1"])
+
     def test_direction_invalid_value(self) -> None:
         """Test setting invalid direction raises error."""
         rotating = RotatingLabel(self.root)
@@ -270,6 +281,16 @@ class TestRotatingLabel(unittest.TestCase):
         history = rotating.get_history()
         self.assertEqual(len(history), 3)
 
+    def test_stringvar_empty_string_ignored(self) -> None:
+        """Test empty StringVar values are ignored."""
+        var = tk.StringVar()
+        rotating = RotatingLabel(self.root, capacity=3, textvariable=var)
+
+        var.set("")
+        self.root.update()
+
+        self.assertEqual(rotating.get_history(), [])
+
     def test_set_with_stringvar_argument(self) -> None:
         """Test calling set() with StringVar argument."""
         var = tk.StringVar(value="Test message")
@@ -281,6 +302,13 @@ class TestRotatingLabel(unittest.TestCase):
         self.assertIn("Test message", history)
 
     # Display tests
+    def test_display_empty_history(self) -> None:
+        """Test display text is empty when history is empty."""
+        rotating = RotatingLabel(self.root, capacity=3)
+
+        text = rotating.get_current_text()
+        self.assertEqual(text, "")
+
     def test_display_update_single_string(self) -> None:
         """Test display updates with single string."""
         rotating = RotatingLabel(self.root, capacity=3)

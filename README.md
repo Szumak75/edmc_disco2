@@ -11,6 +11,7 @@ Elite Dangerous Market Connector (EDMC) plugin for tracking discoveries and expl
 ## Recent Changes (v0.5.0)
 
 **Architecture Refactoring:**
+
 - Removed `comm.wrappers` module - functionality integrated into processor classes
 - Message-driven architecture with typed message classes
 - Improved separation of concerns between processors and converters
@@ -44,7 +45,7 @@ Elite Dangerous Market Connector (EDMC) plugin for tracking discoveries and expl
 ### For Plugin Users
 
 - [Installation Guide](#installation) - How to install and configure
-- [User Manual](docs/USER_GUIDE.md) - How to use the plugin *(coming soon)*
+- [User Manual](docs/USER_GUIDE.md) - How to use the plugin _(coming soon)_
 
 ### For Plugin Developers
 
@@ -81,7 +82,6 @@ Complete documentation for developing and extending the plugin:
   - Internal disco2 modules
   - JskToolBox library reference
   - Development dependencies
-  
 - **[Plugin API Reference](docs/PLUGIN_API.md)** - Fast reference for EDMC plugin API
   - Plugin lifecycle hooks
   - Configuration API
@@ -89,7 +89,6 @@ Complete documentation for developing and extending the plugin:
   - State dictionary
   - UI integration
   - Common patterns
-  
 - **[Code Examples](docs/EXAMPLES.md)** - Practical examples for rapid development
   - Complete plugin templates
   - Journal event handlers
@@ -168,14 +167,17 @@ See [EXAMPLES.md](docs/EXAMPLES.md) for complete templates and patterns.
 ### Core Components (v2 Message-Driven Architecture)
 
 **Entry Point:**
+
 - **`load.py`** - EDMC plugin entry point
 
 **Core Application:**
+
 - **`disco2/core.py`** - Core application logic
   - `App` - Application lifecycle manager with logging infrastructure
   - `Disco2` - Main plugin controller coordinating event processing
 
 **Communication Layer:**
+
 - **`disco2/comm/`** - Message-driven communication infrastructure
   - `dispatcher.py` - Central message routing (Dispatcher, InputDispatcher, OutputDispatcher)
   - `messages.py` - Typed message classes (DiscoMessage, DbQueryMessage, ScreenshotProcessingMessage, etc.)
@@ -184,22 +186,26 @@ See [EXAMPLES.md](docs/EXAMPLES.md) for complete templates and patterns.
   - `db_processor.py` - Database operations processor with Pony ORM
 
 **Processing Modules:**
+
 - **`disco2/modules/`** - Specialized event processors
   - `screenshot.py` - Screenshot processing (ScreenshotProcessor, PicConverter)
   - `starsystem.py` - Star system data processing (StarSystemProcessor)
   - `status.py` - Status message handling
 
 **Data & Models:**
+
 - **`disco2/data.py`** - Data models (StarSystem, CurrentStarSystem, JumpToStarSystem)
 - **`disco2/models.py`** - Database entity models (Pony ORM)
 - **`disco2/keys.py`** - Constants and key definitions
 
 **UI Components:**
-- **`disco2/widgets.py`** - Custom UI widgets (TabbedForm, RotatingLabel, etc.)
+
+- **`disco2/widgets.py`** - Custom UI widgets (TabbedForm, RotatingLabel, RotatingMultiLabel, etc.)
 - **`disco2/config_panels.py`** - EDMC configuration panels
 - **`disco2/dialogs.py`** - Application dialogs
 
 **External Libraries (READ ONLY):**
+
 - **`disco2/jsktoolbox/`** - Utility library (synchronized from external repository)
   - `basetool` - Base classes (BData, ThBaseObject)
   - `edmctool` - Elite Dangerous specific tools and logging system
@@ -237,6 +243,7 @@ InputDispatcher (message routing)
 ```
 
 **Key Patterns:**
+
 - **Message-Based:** Typed messages (DiscoMessage hierarchy) for all inter-component communication
 - **Queue-Driven:** Thread-safe queues for asynchronous processing
 - **Processor Pattern:** Background worker threads consuming messages from queues
@@ -262,6 +269,7 @@ config.set('disco2.enabled', True)
 Logs are stored in `logs/Disco2.log` within the plugin directory.
 
 **Log Levels:**
+
 - `DEBUG` - Detailed diagnostic information
 - `INFO` - General information messages
 - `WARNING` - Warning messages
@@ -289,6 +297,7 @@ poetry run pytest --cov=disco2
 
 # Run specific test file
 poetry run pytest tests/test_engines.py
+poetry run pytest tests/test_rotating_multi_label.py
 
 # Run with verbose output
 poetry run pytest -v
@@ -305,6 +314,7 @@ poetry run pytest -v
 5. Submit a pull request
 
 **Code Style:**
+
 - Follow PEP 8
 - Use `black` for formatting
 - Add docstrings (English)
