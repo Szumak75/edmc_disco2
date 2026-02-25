@@ -151,7 +151,15 @@ class LabeledEntry(tk.Frame, TkBase, BData):
         ### Returns:
         tk.Entry - The entry widget instance.
         """
-        return self._get_data(key=_Keys.ENTRY)  # type: ignore
+        value: Optional[tk.Entry] = self._get_data(key=_Keys.ENTRY)
+        if value is None:
+            raise Raise.error(
+                "Internal 'entry' widget is unexpectedly None.",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return value
 
     @property
     def label(self) -> tk.Label:
@@ -160,7 +168,15 @@ class LabeledEntry(tk.Frame, TkBase, BData):
         ### Returns:
         tk.Label - The label widget instance.
         """
-        return self._get_data(key=_Keys.LABEL)  # type: ignore
+        value: Optional[tk.Label] = self._get_data(key=_Keys.LABEL)
+        if value is None:
+            raise Raise.error(
+                "Internal 'label' widget is unexpectedly None.",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return value
 
 
 class TabbedForm(ttk.Notebook, TkBase, BData):
@@ -905,7 +921,15 @@ class RotatingLabel(tk.Frame, TkBase, BData):
         ### Returns:
         int - The current capacity value.
         """
-        return self._get_data(key=_Keys.CAPACITY)  # type: ignore
+        value: Optional[int] = self._get_data(key=_Keys.CAPACITY)
+        if value is None:
+            raise Raise.error(
+                "Internal 'capacity' value is unexpectedly None.",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return value
 
     @capacity.setter
     def capacity(self, value: int) -> None:
@@ -936,7 +960,15 @@ class RotatingLabel(tk.Frame, TkBase, BData):
         ### Returns:
         str - Current direction: "newest_first" or "oldest_first".
         """
-        return self._get_data(key=_Keys.DIRECTION)  # type: ignore
+        value: Optional[str] = self._get_data(key=_Keys.DIRECTION)
+        if value is None:
+            raise Raise.error(
+                "Internal 'direction' value is unexpectedly None.",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return value
 
     @direction.setter
     def direction(self, value: str) -> None:
@@ -967,7 +999,15 @@ class RotatingLabel(tk.Frame, TkBase, BData):
         ### Returns:
         tk.Label - The label widget displaying the history.
         """
-        return self._get_data(key=_Keys.DISPLAY_LABEL)  # type: ignore
+        value: Optional[tk.Label] = self._get_data(key=_Keys.DISPLAY_LABEL)
+        if value is None:
+            raise Raise.error(
+                "Internal 'label' widget is unexpectedly None.",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return value
 
 
 # #[EOF]#######################################################################
