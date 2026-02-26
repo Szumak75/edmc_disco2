@@ -37,6 +37,7 @@ from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.tktool import TkBase
 from disco2.jsktoolbox.tktool.widgets import CreateToolTip, VerticalScrolledTkFrame
+from disco2.models import date_formatter
 
 if TYPE_CHECKING:
     from disco2.core import App
@@ -861,6 +862,26 @@ class StarSystemGui(
                         label_text="System",
                         value_text=header_text,
                     )
+                # Discovered date in game date format
+                if "create_timestamp" in data:
+                    ct = self.__info_panel_row(
+                        label_text="Discovered Date",
+                        # convert timestamp to readable format if needed, for now just display raw string
+                        value_text=date_formatter(
+                            data["create_timestamp"], game_mode=True
+                        ),
+                    )
+                    if ct:
+                        CreateToolTip(ct, date_formatter(data["create_timestamp"]))
+
+                # last updated date
+                if "timestamp" in data:
+                    lu = self.__info_panel_row(
+                        label_text="Last Updated Date",
+                        value_text=date_formatter(data["timestamp"], game_mode=True),
+                    )
+                    if lu:
+                        CreateToolTip(lu, date_formatter(data["timestamp"]))
                 if "star_class" in data:
                     self.__info_panel_row(
                         label_text="Star Class",
@@ -1501,6 +1522,27 @@ class StarSystemGui(
 
         self.__info_panel_row("Body", body_name)
 
+        # Discovered date in game date format
+        if "create_timestamp" in body_data:
+            ct = self.__info_panel_row(
+                label_text="Discovered Date",
+                # convert timestamp to readable format if needed, for now just display raw string
+                value_text=date_formatter(
+                    body_data["create_timestamp"], game_mode=True
+                ),
+            )
+            if ct:
+                CreateToolTip(ct, date_formatter(body_data["create_timestamp"]))
+
+        # last updated date
+        if "timestamp" in body_data:
+            lu = self.__info_panel_row(
+                label_text="Last Updated Date",
+                value_text=date_formatter(body_data["timestamp"], game_mode=True),
+            )
+            if lu:
+                CreateToolTip(lu, date_formatter(body_data["timestamp"]))
+
         star_type: Optional[str] = feat.get("star_type")
         if star_type is not None:
             # Star-specific fields
@@ -1693,7 +1735,7 @@ class StarSystemGui(
                     parts.append("  ".join(flags))
                 self.__info_panel_row(short_c, "  ".join(parts))
 
-    def __info_panel_row(self, label_text: str, value_text: str) -> None:
+    def __info_panel_row(self, label_text: str, value_text: str) -> Optional[tk.Label]:
         """Create a single row for the info panel.
 
         ### Arguments:
@@ -1710,6 +1752,7 @@ class StarSystemGui(
             label.pack(side=tk.LEFT)
             value = tk.Label(row_frame, text=value_text, font=("TkDefaultFont", 9))
             value.pack(side=tk.LEFT)
+            return value
 
     def __info_panel_section_header(self, header_text: str) -> None:
         """Create a section header in the info panel.

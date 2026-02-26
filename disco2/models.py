@@ -21,6 +21,7 @@ Entity relationships:
 
 import datetime
 from email.policy import default
+from inspect import currentframe
 from os import name
 from pyexpat import features
 import sys
@@ -34,6 +35,7 @@ if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
 # Setup pony312 module aliases
+from disco2.jsktoolbox.raisetool import Raise
 import disco2.pony312
 
 sys.modules["pony"] = disco2.pony312
@@ -68,6 +70,50 @@ def timestamp_formatter(ts: Union[int, str]) -> int:
     str_time: time.struct_time = time.strptime(ts, "%Y-%m-%dT%H:%M:%SZ")
     dt_obj = datetime.datetime(*str_time[:6])
     return int(dt_obj.timestamp())
+
+
+def date_formatter(ts: Union[int, str], game_mode: bool = False) -> str:
+    """Convert Elite Dangerous timestamp to human-readable date string.
+
+    Handles both integer timestamps (Unix epoch) and ISO 8601 string timestamps.
+    Returns a formatted date string in "YYYY-MM-DD HH:MM:SS" format.
+
+    ### Arguments:
+    * ts: Union[int, str] - Timestamp as integer or ISO 8601 string format.
+
+    ### Returns:
+    str - Formatted date string.
+    """
+    year_offset: int = 1286
+    if isinstance(ts, int):
+        dt_obj: datetime.datetime = datetime.datetime.fromtimestamp(ts)
+        if game_mode:
+            try:
+                dt_obj2: datetime.datetime = dt_obj.replace(year=dt_obj.year + year_offset)
+                dt_obj = dt_obj2
+            except ValueError as exc:
+                raise Raise.error(
+                    f"Invalid timestamp after year shift: {ts}",
+                    ValueError,
+                    "date_formatter",
+                    currentframe(),
+                ) from exc
+        return dt_obj.strftime("%Y-%m-%d %H:%M:%S")
+    else:
+        str_time: time.struct_time = time.strptime(ts, "%Y-%m-%dT%H:%M:%SZ")
+        dt_obj: datetime.datetime = datetime.datetime(*str_time[:6])
+        if game_mode:
+            try:
+                dt_obj2: datetime.datetime = dt_obj.replace(year=dt_obj.year + year_offset)
+                dt_obj = dt_obj2
+            except ValueError as exc:
+                raise Raise.error(
+                    f"Invalid timestamp after year shift: {ts}",
+                    ValueError,
+                    "date_formatter",
+                    currentframe(),
+                ) from exc
+        return dt_obj.strftime("%Y-%m-%d %H:%M:%S")
 
 
 # #[Entity Definitions]########################################################
