@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 """
-starsystem.py
 Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2026-02-07
 
@@ -213,6 +212,7 @@ class _SSGuiKeys(object, metaclass=ReadOnlyClass):
     ICON_CACHE: str = "__icon_cache__"
     WORKER_RUNNING: str = "__worker_running__"
     WORKER_THREAD: str = "__worker_thread__"
+    MATERIALS_TOGGLE: str = "__materials_toggle__"
 
 
 class StarSystemGui(
@@ -283,6 +283,11 @@ class StarSystemGui(
         # Track which source is currently displayed: "current" or "search"
         self._set_data(
             key=_SSGuiKeys.ACTIVE_SOURCE, value="current", set_default_type=str
+        )
+
+        # Materials toggle state
+        self._set_data(
+            key=_SSGuiKeys.MATERIALS_TOGGLE, value=False, set_default_type=bool
         )
 
         self.logger.message_info = "StarSystemGui initialized"
@@ -1604,13 +1609,24 @@ class StarSystemGui(
         # Materials
         mats: List[Dict] = feat.get("materials") or []
         if mats:
-            self.__info_panel_section_header("Materials")
-            for mat in sorted(
-                mats, key=lambda x: x.get("percentage", 0.0), reverse=True
-            ):
-                self.__info_panel_row(
-                    mat.get("material") or "?",
-                    f"{mat.get('percentage', 0.0):.1f}%",
+            materials_pic: str = "⊞" if not self.__materials_toggle_state else "⊟"
+            materials_list: Optional[tk.Label] = self.__info_panel_section_header(
+                f"{materials_pic} Materials"
+            )
+            if self.__materials_toggle_state:
+                for mat in sorted(
+                    mats, key=lambda x: x.get("percentage", 0.0), reverse=True
+                ):
+                    self.__info_panel_row(
+                        mat.get("material") or "?",
+                        f"{mat.get('percentage', 0.0):.1f}%",
+                    )
+            if materials_list:
+                materials_list.bind(
+                    "<Button-1>",
+                    lambda _e, bd=body_data, ch=children, sn=system_name: self.__materials_button_cb(
+                        bd, ch, sn
+                    ),
                 )
 
         # Atmosphere composition
@@ -1741,6 +1757,9 @@ class StarSystemGui(
         ### Arguments:
         * label_text: str - The text for the label.
         * value_text: str - The text for the value.
+
+        ### Returns:
+        Optional[tk.Label] - The value Label widget, or None if the frame is not set.
         """
         if self.__ss_frame:
             info_panel: VerticalScrolledTkFrame = self.__ss_frame.sss_info_panel
@@ -1754,11 +1773,14 @@ class StarSystemGui(
             value.pack(side=tk.LEFT)
             return value
 
-    def __info_panel_section_header(self, header_text: str) -> None:
+    def __info_panel_section_header(self, header_text: str) -> Optional[tk.Label]:
         """Create a section header in the info panel.
 
         ### Arguments:
         * header_text: str - The text for the section header.
+
+        ### Returns:
+        Optional[tk.Label] - The header Label widget, or None if the frame is not set.
         """
         if self.__ss_frame:
             info_panel: VerticalScrolledTkFrame = self.__ss_frame.sss_info_panel
@@ -1774,6 +1796,25 @@ class StarSystemGui(
             # Optional: Add separator line
             separator = ttk.Separator(info_panel.interior, orient=tk.HORIZONTAL)
             separator.pack(fill=tk.X, pady=(0, 4))
+            return header
+
+    def __materials_button_cb(
+        self, bd: Dict, ch: Optional[List[Dict]], sn: str
+    ) -> None:
+        """Callback for the Materials toggle button.
+
+        Toggles the materials display state and triggers a refresh of the current
+        star system display to show/hide materials accordingly.
+
+        ### Arguments:
+        * bd: Dict - Body data dict for the currently selected body.
+        * ch: Optional[List[Dict]] - Direct child bodies (Belt Clusters for Ring rows).
+        * sn: str - System name used to shorten child body names.
+        """
+        current_state: bool = self.__materials_toggle_state
+        self.__materials_toggle_state = not current_state  # Toggle the state
+        # Trigger refresh of current star system display to show/hide materials
+        self.__show_body_in_info_panel(bd, ch, sn)
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
@@ -1786,6 +1827,29 @@ class StarSystemGui(
         return self._get_data(key=_SSGuiKeys.ACTIVE_SOURCE, default_value="current")  # type: ignore[return-value]
 
     # #[PRIVATE PROPERTIES]################################################################
+    @property
+    def __materials_toggle_state(self) -> bool:
+        """Get the current toggle state of the materials display.
+
+        ### Returns:
+        bool - True if materials display is enabled, False otherwise.
+        """
+        toggle: Optional[bool] = self._get_data(
+            key=_SSGuiKeys.MATERIALS_TOGGLE, default_value=False
+        )
+        if toggle is None:
+            return False
+        return toggle
+
+    @__materials_toggle_state.setter
+    def __materials_toggle_state(self, value: bool) -> None:
+        """Set the toggle state of the materials display.
+
+        ### Arguments:
+        * value: bool - The new toggle state to set.
+        """
+        self._set_data(key=_SSGuiKeys.MATERIALS_TOGGLE, value=value)
+
     @property
     def __ss_frame(self) -> Optional["StarSystemFrame"]:
         """Get reference to the StarSystemFrame instance.
