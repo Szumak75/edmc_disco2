@@ -337,16 +337,16 @@ class StarSystem(BData):
             EDEventNames.FSD_JUMP,
             EDEventNames.LOCATION,
             EDEventNames.FSD_TARGET,
+            EDEventNames.CARRIER_JUMP_REQUEST,
         ):
             self.clear()
 
-        star_system = event.get(EDKeys.STAR_SYSTEM, None)
+        star_system = event.get(
+            EDKeys.STAR_SYSTEM,
+            event.get(EDKeys.NAME, event.get(EDKeys.SYSTEM_NAME, None)),
+        )
         if star_system is not None:
             self.star_system = star_system
-        else:
-            star_system = event.get(EDKeys.NAME, None)
-            if star_system is not None:
-                self.star_system = star_system
 
         system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)
         if system_address is not None:
@@ -368,9 +368,7 @@ class StarSystem(BData):
         if body_id is not None:
             self.body_id = body_id
 
-        body_name = event.get(EDKeys.BODY_NAME, None)
-        if body_name is None:
-            body_name = event.get(EDKeys.BODY, None)
+        body_name = event.get(EDKeys.BODY_NAME, event.get(EDKeys.BODY, None))
         if body_name is not None:
             self.body_name = body_name
 

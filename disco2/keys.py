@@ -1106,6 +1106,10 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.FSD_TARGET: True,
         EDEventNames.FSD_JUMP: True,
         EDEventNames.NAV_ROUTE_CLEAR: True,
+        EDEventNames.CARRIER_JUMP_REQUEST: True,
+        EDEventNames.CARRIER_JUMP: True,
+        EDEventNames.CARRIER_JUMP_CANCELLED: True,
+        EDEventNames.SCAN: True,
     }
 
     # ScreenShot Event Filter

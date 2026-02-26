@@ -218,10 +218,17 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         # 6. Update Location (Disco2, Disco2MainDialog)
         if event_type in EDMCEventFilter.location_event_filter:
 
-            if event_type == EDEventNames.FSD_TARGET:
+            if event_type in (
+                EDEventNames.FSD_TARGET,
+                EDEventNames.CARRIER_JUMP_REQUEST,
+            ):
                 lss_obj = JumpToStarSystem()
                 lss_obj.update_from_event(raw_data)
-            elif event_type == EDEventNames.NAV_ROUTE_CLEAR:
+            elif event_type in (
+                EDEventNames.NAV_ROUTE_CLEAR,
+                EDEventNames.CARRIER_JUMP_CANCELLED,
+                EDEventNames.SCAN,
+            ):
                 # Clear current star system on route clear
                 lss_obj = JumpToStarSystem()
             else:
