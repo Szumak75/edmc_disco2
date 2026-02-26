@@ -1525,7 +1525,11 @@ class StarSystemGui(
             body_data.get("body_name") or f"Body {body_data.get('body_id', '?')}"
         )
 
-        self.__info_panel_row("Body", body_name)
+        star_type: Optional[str] = feat.get("star_type")
+        if star_type is not None:
+            self.__info_panel_row("Star", body_name)
+        else:
+            self.__info_panel_row("Body", body_name)
 
         # Discovered date in game date format
         if "create_timestamp" in body_data:
@@ -1548,7 +1552,6 @@ class StarSystemGui(
             if lu:
                 CreateToolTip(lu, date_formatter(body_data["timestamp"]))
 
-        star_type: Optional[str] = feat.get("star_type")
         if star_type is not None:
             # Star-specific fields
             sc: Optional[int] = feat.get("sub_class")
@@ -1578,7 +1581,7 @@ class StarSystemGui(
 
         radius: Optional[float] = feat.get("radius")
         if radius is not None:
-            self.__info_panel_row("Radius", f"{int(radius)} km")
+            self.__info_panel_row("Radius", f"{int(radius) / 1000:.1f} km")
 
         if star_type is None:
             sg: Optional[float] = feat.get("surface_gravity")
@@ -1592,7 +1595,7 @@ class StarSystemGui(
                 self.__info_panel_row("Atmosphere", atm)
             sp: Optional[float] = feat.get("surface_pressure")
             if sp:
-                self.__info_panel_row("Pressure", f"{sp / 100:.1f} hPa")
+                self.__info_panel_row("Pressure", f"{sp / 101325:.2f} atm")
             volc: Optional[str] = feat.get("volcanism")
             if volc:
                 self.__info_panel_row("Volcanism", volc)
