@@ -227,7 +227,7 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
             elif event_type in (
                 EDEventNames.NAV_ROUTE_CLEAR,
                 EDEventNames.CARRIER_JUMP_CANCELLED,
-                EDEventNames.SCAN,
+                EDEventNames.CARRIER_LOCATION,
             ):
                 # Clear current star system on route clear
                 lss_obj = JumpToStarSystem()

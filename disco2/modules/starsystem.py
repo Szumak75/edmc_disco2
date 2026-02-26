@@ -1423,6 +1423,22 @@ class StarSystemGui(
             map_lbl.pack(side=tk.RIGHT, padx=1)
             CreateToolTip(map_lbl, "First mapped")
 
+        was_mapped: Optional[bool] = feat.get("was_mapped")
+        if (
+            was_mapped is not None
+            and not was_mapped
+            and not feat.get("was_mapped_first")
+            and not star_type
+        ):
+            map_lbl = tk.Label(
+                row_frame,
+                text="🗺",
+                font=("TkDefaultFont", 8),
+                fg="#266f01",
+            )
+            map_lbl.pack(side=tk.RIGHT, padx=1)
+            CreateToolTip(map_lbl, "Need to be mapped")
+
         if star_type and star_type[:1] in self._SCOOPABLE_STARS:
             sc_lbl = tk.Label(
                 row_frame,

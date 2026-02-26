@@ -1109,7 +1109,7 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.CARRIER_JUMP_REQUEST: True,
         EDEventNames.CARRIER_JUMP: True,
         EDEventNames.CARRIER_JUMP_CANCELLED: True,
-        EDEventNames.SCAN: True,
+        EDEventNames.CARRIER_LOCATION: True,
     }
 
     # ScreenShot Event Filter
