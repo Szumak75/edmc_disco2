@@ -251,8 +251,12 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
         # Attach logger
         self.attach_logger(server=app.logging_server, name=self._c_name)
 
-        # Attach status client
-        self.attach_status_queue(queue=app.status_client_queue)
+        # Attach status client to Dispatcher output input queue.
+        # Fallback to local queue for isolated unit-test contexts without Dispatcher.
+        try:
+            self.attach_status_queue(queue=app.dispatcher.output_dispatcher.input_queue)
+        except RuntimeError:
+            self.attach_status_queue(queue=Queue())
 
         # Store dialog queue for communication (loose coupling - no direct ScreenshotProcessor dependency)
         self._set_data(

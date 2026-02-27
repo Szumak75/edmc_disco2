@@ -84,8 +84,6 @@ class _Keys(object, metaclass=ReadOnlyClass):
     SS_LABEL: str = "__star_system_label__"
     SSysP: str = "__starsystem_processor__"
     STATUS_PROC: str = "__status_processor__"
-    STATUS_CLIENT_QUEUE: str = "__status_client_queue__"
-    STATUS_DIALOG_QUEUE: str = "__status_dialog_queue__"
     WINDOW: str = "__main_window__"
 
 
@@ -334,64 +332,6 @@ class App(BData):
         """
         return __version_string__
 
-    @property
-    def status_client_queue(self) -> Queue:
-        """Get status client queue.
-
-        This queue is used for sending messages from the client to the StatusProcessor (loose coupling).
-
-        ### Returns:
-        Queue - The status client queue instance.
-        """
-        stat_queue: Optional[Queue] = self._get_data(
-            key=_Keys.STATUS_CLIENT_QUEUE, default_value=None
-        )
-        if stat_queue is None:
-            return Queue()  # Return an empty queue if not set
-        return stat_queue
-
-    @status_client_queue.setter
-    def status_client_queue(self, value: Queue) -> None:
-        """Set status client queue.
-
-        ### Arguments:
-        * value: Queue - The status client queue instance.
-        """
-        self._set_data(
-            key=_Keys.STATUS_CLIENT_QUEUE,
-            value=value,
-            set_default_type=Queue,
-        )
-
-    @property
-    def status_dialog_queue(self) -> Queue:
-        """Get status dialog queue.
-
-        This queue is used for sending messages from the StatusProcessor to the client dialog (loose coupling).
-
-        ### Returns:
-        Queue - The status dialog queue instance.
-        """
-        stat_queue: Optional[Queue] = self._get_data(
-            key=_Keys.STATUS_DIALOG_QUEUE, default_value=None
-        )
-        if stat_queue is None:
-            return Queue()  # Return an empty queue if not initialized
-        return stat_queue
-
-    @status_dialog_queue.setter
-    def status_dialog_queue(self, value: Queue) -> None:
-        """Set status dialog queue.
-
-        ### Arguments:
-        * value: Queue - The status dialog queue instance.
-        """
-        self._set_data(
-            key=_Keys.STATUS_DIALOG_QUEUE,
-            value=value,
-            set_default_type=Queue,
-        )
-
     # #[PROTECTED METHODS]#################################################################
     def _attach_dispatcher(self, value: "Dispatcher") -> None:
         """Set the journal dispatcher instance.
@@ -613,6 +553,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
             value=StatusProcessor(app),
             set_default_type=StatusProcessor,
         )
+        dispatcher.register_gui_queue(self._status_processor.input_queue)
 
         # Start Processors
         self._db_processor.start()
@@ -765,6 +706,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
             key=_Keys.WINDOW, default_value=None
         )
         if dialog:
+            self._status_processor.detach_dialog()
             dialog.hide()
             dialog.close()
 
@@ -893,6 +835,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
                 value=dialog,
                 set_default_type=Disco2MainDialog,
             )
+            self._status_processor.attach_dialog(dialog)
 
         return dialog
 

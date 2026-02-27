@@ -803,7 +803,7 @@ class StatusMessage(DiscoMessage):
     """Message carrying status bar updates."""
 
     # #[CONSTRUCTOR]#######################################################################
-    def __init__(self, message: str, timeout: float = 3.0) -> None:
+    def __init__(self, message: str, timeout: float = 5.0) -> None:
         """Initialize StatusMessage.
 
         ### Arguments:

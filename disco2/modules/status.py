@@ -19,7 +19,7 @@ import queue
 import threading
 import time
 
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Callable, Optional
 from disco2.comm.messages import StatusMessage
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
@@ -29,14 +29,15 @@ from disco2.jsktoolbox.raisetool import Raise
 
 if TYPE_CHECKING:
     from disco2.core import App
+    from disco2.dialogs import Disco2MainDialog
 
 
 class _Keys(object, metaclass=ReadOnlyClass):
     """Keys for StatusProcessor internal storage."""
 
-    # Queue keys
-    STATUS_CLIENT_QUEUE: str = "__status_client_queue__"
-    STATUS_DIALOG_QUEUE: str = "__status_dialog_queue__"
+    DIALOG_HANDLER: str = "__dialog_handler__"
+    STATUS_INPUT_QUEUE: str = "__status_input_queue__"
+    STATUS_OUTPUT_QUEUE: str = "__status_output_queue__"
 
 
 class StatusProcessor(ThBaseObject, LoggingComponentMixin):
@@ -65,24 +66,35 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
         if app.debug:
             self._debug = True
 
-        # Store the event queue in the processor's data storage for access in the worker thread
+        # StatusProcessor consumes broadcast messages from Dispatcher and
+        # filters only StatusMessage objects.
         self._set_data(
-            key=_Keys.STATUS_CLIENT_QUEUE,
+            key=_Keys.STATUS_INPUT_QUEUE,
             value=Queue(),
             set_default_type=Queue,
         )
-
-        # Note: The actual processing logic will be implemented in the worker thread
-        # method, which will be started separately after initialization.
         self._set_data(
-            key=_Keys.STATUS_DIALOG_QUEUE,
-            value=Queue(),
-            set_default_type=Queue,
+            key=_Keys.DIALOG_HANDLER,
+            value=None,
         )
 
-        # Expose the queues to the app for loose coupling
-        app.status_client_queue = self.client_queue
-        app.status_dialog_queue = self.dialog_queue
+    def attach_dialog(self, dialog: "Disco2MainDialog") -> None:
+        """Attach main dialog status handler.
+
+        ### Arguments:
+        * dialog: Disco2MainDialog - Dialog instance that receives StatusMessage objects.
+        """
+        self._set_data(
+            key=_Keys.DIALOG_HANDLER,
+            value=dialog.send_status_message,
+        )
+
+    def detach_dialog(self) -> None:
+        """Detach dialog status handler."""
+        self._set_data(
+            key=_Keys.DIALOG_HANDLER,
+            value=None,
+        )
 
     # #[PUBLIC METHODS]####################################################################
     def start(self) -> None:
@@ -125,7 +137,9 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
             f"Processing status event with message: {message.message} "
             f"and timeout: {message.timeout} seconds"
         )
-        self.dialog_queue.put(message)
+        handler: Optional[Callable[[StatusMessage], None]] = self.__dialog_handler
+        if handler is not None:
+            handler(message)
 
     def _run(self) -> None:
         """Worker thread method for processing status events.
@@ -136,66 +150,43 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
         self.logger.message_info = "Status Processor thread started"
         while not self.stopped:
             try:
-                message = self.client_queue.get(timeout=0.2)
+                message = self.input_queue.get(timeout=0.2)
             except queue.Empty:
                 continue
             if isinstance(message, StatusMessage):
                 self._process_entry(message)
-            else:
-                self.logger.message_warning = (
-                    f"Received unknown message type: {type(message)}"
-                )
         self.logger.message_info = "Status Processor thread stopped"
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
-    def client_queue(self) -> Queue:
-        """Get the client communication queue.
+    def input_queue(self) -> Queue:
+        """Get processor input queue.
 
-        This queue is used for sending messages from the client to the StatusProcessor (loose coupling).
+        This queue should be registered in Dispatcher as one of GUI broadcast consumers.
 
         ### Returns:
-        Queue - The client communication queue.
+        Queue - The input queue.
 
         ### Raises:
-        * RuntimeError: If client queue is not initialized.
+        * RuntimeError: If queue is not initialized.
         """
         queue: Optional[Queue] = self._get_data(
-            key=_Keys.STATUS_CLIENT_QUEUE, default_value=None
+            key=_Keys.STATUS_INPUT_QUEUE, default_value=None
         )
         if queue is None:
             raise Raise.error(
-                f"Client queue not properly initialized: {type(queue)}",
+                f"Input queue not properly initialized: {type(queue)}",
                 RuntimeError,
                 self._c_name,
                 currentframe(),
             )
         return queue
 
+    # #[PRIVATE PROPERTIES]################################################################
     @property
-    def dialog_queue(self) -> Queue:
-        """Get the dialog communication queue.
-
-        This queue is used for sending messages from StatusProcessor
-        to other components (loose coupling).
-
-        ### Returns:
-        Queue - The dialog communication queue.
-
-        ### Raises:
-        * RuntimeError: If dialog queue is not initialized.
-        """
-        queue: Optional[Queue] = self._get_data(
-            key=_Keys.STATUS_DIALOG_QUEUE, default_value=None
-        )
-        if queue is None:
-            raise Raise.error(
-                f"Dialog queue not properly initialized: {type(queue)}",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return queue
+    def __dialog_handler(self) -> Optional[Callable[[StatusMessage], None]]:
+        """Get dialog handler callback."""
+        return self._get_data(key=_Keys.DIALOG_HANDLER, default_value=None)
 
 
 class StatusClientMixin(BData):
@@ -211,7 +202,7 @@ class StatusClientMixin(BData):
         * queue: Queue - The queue to which status messages will be sent.
         """
         self._set_data(
-            key=_Keys.STATUS_CLIENT_QUEUE,
+            key=_Keys.STATUS_OUTPUT_QUEUE,
             value=queue,
             set_default_type=Queue,
         )
@@ -224,27 +215,28 @@ class StatusClientMixin(BData):
         * timeout: float - Duration in seconds for which the message should be displayed (default: 10.0 seconds).
         """
         status_message = StatusMessage(message=message, timeout=float(timeout))
-        self.__status_client_queue.put(status_message)
+        self.__status_output_queue.put(status_message)
 
     # #[PRIVATE PROPERTIES]################################################################
     @property
-    def __status_client_queue(self) -> Queue:
-        """Get the client communication queue.
+    def __status_output_queue(self) -> Queue:
+        """Get the output queue.
 
-        This queue is used for sending messages from the client to the StatusProcessor (loose coupling).
+        This queue is used by status-capable components to push StatusMessage
+        into Dispatcher broadcast.
 
         ### Returns:
-        Queue - The client communication queue.
+        Queue - The output queue.
 
         ### Raises:
-        * RuntimeError: If client queue is not initialized.
+        * RuntimeError: If queue is not initialized.
         """
         queue: Optional[Queue] = self._get_data(
-            key=_Keys.STATUS_CLIENT_QUEUE, default_value=None
+            key=_Keys.STATUS_OUTPUT_QUEUE, default_value=None
         )
         if queue is None:
             raise Raise.error(
-                f"Client queue not properly initialized: {type(queue)}",
+                f"Output queue not properly initialized: {type(queue)}",
                 RuntimeError,
                 self._c_name,
                 currentframe(),

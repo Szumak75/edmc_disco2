@@ -470,8 +470,8 @@ msg = StatusMessage("Screenshot processed", timeout=2.0)
 # Longer message
 msg = StatusMessage("Database synchronization complete", timeout=5.0)
 
-# Send to status processor
-status_queue.put(msg)
+# Send through Dispatcher output queue (broadcast)
+dispatcher.output_dispatcher.input_queue.put(msg)
 ```
 
 **Note:** Default timeout changed from 10 seconds to 3.0 seconds in v2 architecture.

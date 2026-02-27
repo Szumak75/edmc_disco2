@@ -130,8 +130,7 @@ class TestStatusProcessor(TestModulesBase):
         processor = StatusProcessor(self.app)
 
         # Check queues
-        self.assertIsInstance(processor.client_queue, Queue)
-        self.assertIsInstance(processor.dialog_queue, Queue)
+        self.assertIsInstance(processor.input_queue, Queue)
 
         # Check logger
         self.assertIsNotNone(processor.logger)
@@ -179,7 +178,7 @@ class TestStatusProcessor(TestModulesBase):
 
         # Prepare test message
         msg = StatusMessage("Test", 1.0)
-        processor.client_queue.put(msg)
+        processor.input_queue.put(msg)
 
         # Mock _process_entry to verify it's called
         with patch.object(processor, "_process_entry") as mock_process:

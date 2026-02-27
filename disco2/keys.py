@@ -1201,7 +1201,6 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.SHIPYARD_SWAP: True,
         EDEventNames.SHIPYARD_TRANSFER: True,
         EDEventNames.STATISTICS: True,
-        EDEventNames.UNDOCKED: True,
         EDEventNames.SHUTDOWN: True,
     }
 

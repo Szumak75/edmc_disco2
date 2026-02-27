@@ -324,7 +324,7 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
                 station_name = raw_data.get(EDKeys.STATION_NAME, "Unknown Station")
                 station_type = raw_data.get(EDKeys.STATION_TYPE, "Unknown Type")
                 event = "Docked" if event_type == EDEventNames.DOCKED else "Undocked"
-                message = f"⛴️ {event} at {station_name} ({station_type})"
+                message: str = f"⛴️ {event} at {station_name} ({station_type})"
 
                 status_msg = StatusMessage(
                     message=message,

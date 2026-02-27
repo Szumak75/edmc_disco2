@@ -397,7 +397,9 @@ frame.pack(fill='both', expand=True)
 
 ### Purpose
 
-Background processor for distributing status messages to GUI widgets. Enables decoupled communication between backend components and UI status displays.
+Background processor dedicated to `StatusMessage` handling. It consumes broadcast
+messages from `OutputDispatcher`, filters only `StatusMessage` objects, and forwards
+them directly to `Disco2MainDialog.send_status_message()`.
 
 ### Class Structure
 
@@ -414,8 +416,7 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
 
 | Property | Type | Description |
 |----------|------|-------------|
-| `client_queue` | `Queue` | Input queue for status messages |
-| `dialog_queue` | `Queue` | Output queue for GUI updates |
+| `input_queue` | `Queue` | Broadcast consumer queue registered in `Dispatcher` |
 
 ### Methods
 
@@ -432,9 +433,9 @@ from disco2.comm.messages import StatusMessage
 processor = StatusProcessor(app)
 processor.start()
 
-# Send status message
+# Send status message (from Dispatcher broadcast)
 status_msg = StatusMessage("Processing complete", timeout=5)
-processor.client_queue.put(status_msg)
+processor.input_queue.put(status_msg)
 
 # Later: Stop
 processor.stop()

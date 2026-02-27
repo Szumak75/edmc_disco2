@@ -35,7 +35,6 @@ from disco2.jsktoolbox.tktool import TkBase, StatusBarTkFrame
 from disco2.modules.screenshot import PicConverter
 from disco2.widgets import RotatingLabel, RotatingMultiLabel, TabbedForm
 
-from disco2.modules import StatusClientMixin
 from disco2.comm.messages import StatusMessage, InfoMessage
 
 if TYPE_CHECKING:
@@ -69,6 +68,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
 
     # App keys
     APP: str = "__app__"
+    STATUS_MSG_QUEUE: str = "__status_msg_queue__"
     STATUS_STOP: str = "__status_stop__"
     STATUS_THREAD: str = "__status_thread__"
 
@@ -134,10 +134,10 @@ class FormContainer(BData):
         return data
 
 
-class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientMixin):
+class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
     """Main dialog for the Disco2 plugin.
 
-    Inherits from StatusClientMixin to send status messages to the StatusProcessor.
+    Receives status messages from StatusProcessor and displays them in status bar.
     """
 
     # #[CONSTRUCTOR]#######################################################################
@@ -212,9 +212,6 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
         # Set up UI components
         self._setup_ui()
 
-        # Setup status client
-        self.attach_status_queue(self.__app.status_client_queue)
-
         # Start status listener thread
         self.__start_status_listener()
 
@@ -278,6 +275,14 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
         self.withdraw()
         self.logger.message_info = "Main dialog hidden"
 
+    def send_status_message(self, message: StatusMessage) -> None:
+        """Send status message to private status worker queue.
+
+        ### Arguments:
+        * message: StatusMessage - The message object to display.
+        """
+        self.__status_msg_queue.put(message)
+
     def show(self) -> None:
         """Show the dialog window."""
         # Set maxsize on first show (querying screen size during __init__ can affect parent)
@@ -304,7 +309,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
         self.lift()
         self.focus_force()
         self.logger.message_info = "Main dialog shown"
-        self.send_status_message("Main dialog opened")
+        self.send_status_message(StatusMessage("Main dialog opened"))
 
     # #[PROTECTED METHODS]#################################################################
     def _on_configure(self, event: tk.Event) -> None:
@@ -513,6 +518,11 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
 
     def __start_status_listener(self) -> None:
         """Initialize and start the status listener thread."""
+        self._set_data(
+            key=_Keys.STATUS_MSG_QUEUE,
+            value=Queue(),
+            set_default_type=Queue,
+        )
         stop_event = threading.Event()
         self._set_data(
             key=_Keys.STATUS_STOP, value=stop_event, set_default_type=threading.Event
@@ -528,7 +538,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
     def __status_listener(self) -> None:
         """Worker thread for status messages."""
         stop_event: threading.Event = self.__status_stop_event
-        queue_obj: Queue = self.__app.status_dialog_queue
+        queue_obj: Queue = self.__status_msg_queue
 
         current_msg: Optional[StatusMessage] = None
         current_start: float = 0.0
@@ -688,6 +698,28 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin, StatusClientM
                 currentframe=currentframe(),
             )
         return data
+
+    @property
+    def __status_msg_queue(self) -> Queue:
+        """Get status message queue.
+
+        ### Returns:
+        Queue - The internal status message queue.
+
+        ### Raises:
+        * RuntimeError: If status message queue is not initialized.
+        """
+        queue_obj: Optional[Queue] = self._get_data(
+            key=_Keys.STATUS_MSG_QUEUE, default_value=None
+        )
+        if queue_obj is None:
+            raise Raise.error(
+                "Status message queue not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return queue_obj
 
     @property
     def __status_stop_event(self) -> threading.Event:
