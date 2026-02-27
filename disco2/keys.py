@@ -1161,13 +1161,18 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.FSS_SIGNAL_DISCOVERED: True,
     }
 
-    # Unwanted Event Filter
-    unwanted_event_filter: Dict[str, bool] = {
+    # Status Event Filter
+    status_event_filter: Dict[str, bool] = {
         EDEventNames.DOCKED: True,
+        EDEventNames.UNDOCKED: True,
         EDEventNames.DOCKING_GRANTED: True,
         EDEventNames.DOCKING_REQUESTED: True,
         EDEventNames.DOCKING_CANCELLED: True,
         EDEventNames.DOCKING_TIMEOUT: True,
+    }
+
+    # Unwanted Event Filter
+    unwanted_event_filter: Dict[str, bool] = {
         EDEventNames.FILEHEADER: True,
         EDEventNames.LOAD_GAME: True,
         EDEventNames.MISSION_ABANDONED: True,

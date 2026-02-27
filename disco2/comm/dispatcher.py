@@ -36,6 +36,7 @@ from disco2.comm.messages import (
     DbQueryMessage,
     DbResponseMessage,
     ScanMessage,
+    StatusMessage,
 )
 from disco2.comm.mixins import MessageConsumerMixin, MessageProducerMixin
 
@@ -315,6 +316,46 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
 
             if info_msg and self.parent:
                 self.parent.send_to_output(info_msg)
+
+        # 8. Status Messages
+        if event_type in EDMCEventFilter.status_event_filter:
+            status_msg = None
+            if event_type in (EDEventNames.DOCKED, EDEventNames.UNDOCKED):
+                station_name = raw_data.get(EDKeys.STATION_NAME, "Unknown Station")
+                station_type = raw_data.get(EDKeys.STATION_TYPE, "Unknown Type")
+                event = "Docked" if event_type == EDEventNames.DOCKED else "Undocked"
+                message = f"⛴️ {event} at {station_name} ({station_type})"
+
+                status_msg = StatusMessage(
+                    message=message,
+                    timeout=5.0,
+                )
+            if event_type in (
+                EDEventNames.DOCKING_GRANTED,
+                EDEventNames.DOCKING_REQUESTED,
+                EDEventNames.DOCKING_CANCELLED,
+                EDEventNames.DOCKING_TIMEOUT,
+            ):
+                station_name = raw_data.get(EDKeys.STATION_NAME, "Unknown Station")
+                station_type = raw_data.get(EDKeys.STATION_TYPE, "Unknown Type")
+                event = ""
+                if event_type == EDEventNames.DOCKING_GRANTED:
+                    event = "Docking Granted"
+                elif event_type == EDEventNames.DOCKING_REQUESTED:
+                    event = "Docking Requested"
+                elif event_type == EDEventNames.DOCKING_CANCELLED:
+                    event = "Docking Cancelled"
+                elif event_type == EDEventNames.DOCKING_TIMEOUT:
+                    event = "Docking Timeout"
+
+                message = f"⛴️ {event} at {station_name} ({station_type})"
+
+                status_msg = StatusMessage(
+                    message=message,
+                    timeout=5.0,
+                )
+            if status_msg and self.parent:
+                self.parent.send_to_output(status_msg)
 
     def _run(self) -> None:
         """Thread loop."""
