@@ -202,7 +202,7 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
             system = (
                 raw_data.get(EDKeys.STAR_SYSTEM)
                 or raw_data.get(EDKeys.SYSTEM_NAME)
-                or raw_data.get(EDKeys.SYSTEM, "")
+                or raw_data.get(EDKeys.SYSTEM, "Unknown Name")
             )
             system_address = raw_data.get(EDKeys.SYSTEM_ADDRESS, 0)
             if system and system_address:

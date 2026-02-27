@@ -18,8 +18,11 @@
 
 
 
-# PwerPlay
+# PowerPlay
 { "timestamp":"2026-02-26T18:33:53Z", "event":"Powerplay", "Power":"A. Lavigny-Duval", "Rank":0, "Merits":19849, "TimePledged":29800944 }
 
 # CarrierLocation
 { "timestamp":"2026-02-26T19:00:10Z", "event":"CarrierLocation", "CarrierType":"FleetCarrier", "CarrierID":3705949184, "StarSystem":"Synuefe AP-K c23-2", "SystemAddress":633943298762, "BodyID":1 }
+
+# ScanOrganic
+{ "timestamp":"2026-02-26T22:13:57Z", "event":"ScanOrganic", "ScanType":"Log", "Genus":"$Codex_Ent_Stratum_Genus_Name;", "Genus_Localised":"Stratum", "Species":"$Codex_Ent_Stratum_07_Name;", "Species_Localised":"Stratum Tectonicas", "Variant":"$Codex_Ent_Stratum_07_L_Name;", "Variant_Localised":"Stratum Tectonicas - Turquoise", "WasLogged":false, "SystemAddress":673638196633, "Body":19 }
