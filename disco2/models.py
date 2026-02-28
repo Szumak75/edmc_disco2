@@ -164,7 +164,7 @@ def define_entities_star_system(db) -> Tuple:
         pos_x = OptionalField(float, nullable=True, index=True)
         pos_y = OptionalField(float, nullable=True, index=True)
         pos_z = OptionalField(float, nullable=True, index=True)
-        body_count = OptionalField(int, nullable=True)
+        body_count = OptionalField(int, nullable=True, index=True)
         non_body_count = OptionalField(int, nullable=True)
         timestamp = Required(int, default=0)
         create_timestamp = Required(int)
@@ -263,9 +263,9 @@ def define_entities_star_system(db) -> Tuple:
                 if not include_center and item.system_address == center_system_address:
                     continue
 
-                delta_x: float = item.pos_x - center_x # type: ignore
-                delta_y: float = item.pos_y - center_y # type: ignore
-                delta_z: float = item.pos_z - center_z # type: ignore
+                delta_x: float = item.pos_x - center_x  # type: ignore
+                delta_y: float = item.pos_y - center_y  # type: ignore
+                delta_z: float = item.pos_z - center_z  # type: ignore
                 if (
                     delta_x * delta_x + delta_y * delta_y + delta_z * delta_z
                     <= radius_sq
