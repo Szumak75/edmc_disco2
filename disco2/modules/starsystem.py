@@ -208,9 +208,13 @@ class _SSGuiKeys(object, metaclass=ReadOnlyClass):
     DIALOG_QUEUE: str = "__dialog_queue__"
     FRAME_REF: str = "__frame_ref__"
     ICON_CACHE: str = "__icon_cache__"
+    ATMOSPHERE_COMPOSITION_TOGGLE: str = "__atmosphere_composition_toggle__"
+    BIOLOGICAL_GENUSES_TOGGLE: str = "__biological_genuses_toggle__"
+    DISCOVERY_STATUS_TOGGLE: str = "__discovery_status_toggle__"
+    MATERIALS_TOGGLE: str = "__materials_toggle__"
+    SIGNALS_TOGGLE: str = "__signals_toggle__"
     WORKER_RUNNING: str = "__worker_running__"
     WORKER_THREAD: str = "__worker_thread__"
-    MATERIALS_TOGGLE: str = "__materials_toggle__"
 
 
 class StarSystemGui(
@@ -286,6 +290,20 @@ class StarSystemGui(
         # Materials toggle state
         self._set_data(
             key=_SSGuiKeys.MATERIALS_TOGGLE, value=False, set_default_type=bool
+        )
+        self._set_data(
+            key=_SSGuiKeys.ATMOSPHERE_COMPOSITION_TOGGLE,
+            value=False,
+            set_default_type=bool,
+        )
+        self._set_data(
+            key=_SSGuiKeys.DISCOVERY_STATUS_TOGGLE, value=False, set_default_type=bool
+        )
+        self._set_data(
+            key=_SSGuiKeys.SIGNALS_TOGGLE, value=False, set_default_type=bool
+        )
+        self._set_data(
+            key=_SSGuiKeys.BIOLOGICAL_GENUSES_TOGGLE, value=False, set_default_type=bool
         )
 
         self.logger.message_info = "StarSystemGui initialized"
@@ -1649,13 +1667,26 @@ class StarSystemGui(
         # Atmosphere composition
         atm_comp: List[Dict] = feat.get("atmosphere_composition") or []
         if atm_comp:
-            self.__info_panel_section_header("Atmosphere composition")
-            for comp in sorted(
-                atm_comp, key=lambda x: x.get("percentage", 0.0), reverse=True
-            ):
-                self.__info_panel_row(
-                    comp.get("gas", "?"),
-                    f"{comp.get('percentage', 0.0):.1f}%",
+            atm_pic: str = (
+                "⊞" if not self.__atmosphere_composition_toggle_state else "⊟"
+            )
+            atmosphere_composition_list: Optional[tk.Label] = (
+                self.__info_panel_section_header(f"{atm_pic} Atmosphere composition")
+            )
+            if self.__atmosphere_composition_toggle_state:
+                for comp in sorted(
+                    atm_comp, key=lambda x: x.get("percentage", 0.0), reverse=True
+                ):
+                    self.__info_panel_row(
+                        comp.get("gas", "?"),
+                        f"{comp.get('percentage', 0.0):.1f}%",
+                    )
+            if atmosphere_composition_list:
+                atmosphere_composition_list.bind(
+                    "<Button-1>",
+                    lambda _e, bd=body_data, ch=children, sn=system_name: self.__atmosphere_composition_button_cb(
+                        bd, ch, sn
+                    ),
                 )
 
         # Discovery status
@@ -1663,45 +1694,86 @@ class StarSystemGui(
         was_map_first: bool = feat.get("was_mapped_first") or False
         was_foot: Optional[bool] = feat.get("was_footfalled")
         if was_disc_first or was_map_first or was_foot:
-            self.__info_panel_section_header("Discovery")
-            if was_disc_first:
-                self.__info_panel_row("First discovered", "✓")
-            if was_map_first:
-                self.__info_panel_row("First mapped", "✓")
-            if was_foot:
-                self.__info_panel_row("Footfall", "✓")
+            discovery_pic: str = (
+                "⊞" if not self.__discovery_status_toggle_state else "⊟"
+            )
+            discovery_status_list: Optional[tk.Label] = (
+                self.__info_panel_section_header(f"{discovery_pic} Discovery status")
+            )
+            if self.__discovery_status_toggle_state:
+                if was_disc_first:
+                    self.__info_panel_row("First discovered", "✓")
+                if was_map_first:
+                    self.__info_panel_row("First mapped", "✓")
+                if was_foot:
+                    self.__info_panel_row("Footfall", "✓")
+            if discovery_status_list:
+                discovery_status_list.bind(
+                    "<Button-1>",
+                    lambda _e, bd=body_data, ch=children, sn=system_name: self.__discovery_status_button_cb(
+                        bd, ch, sn
+                    ),
+                )
 
         # Signals
         signals: Dict = body_data.get("signals") or {}
         sig_list: List[Dict] = signals.get("signals") or []
         if sig_list:
-            self.__info_panel_section_header("Signals")
-            for sig in sig_list:
-                raw_type: str = sig.get("type") or ""
-                lbl: str = sig.get("type_localised") or raw_type
-                if lbl.startswith("$SAA_SignalType_"):
-                    lbl = lbl.replace("$SAA_SignalType_", "").replace(";", "")
-                self.__info_panel_row(lbl, str(sig.get("count") or 0))
+            signals_pic: str = "⊞" if not self.__signals_toggle_state else "⊟"
+            signals_section: Optional[tk.Label] = self.__info_panel_section_header(
+                f"{signals_pic} Signals"
+            )
+            if self.__signals_toggle_state:
+                for sig in sig_list:
+                    raw_type: str = sig.get("type") or ""
+                    lbl: str = sig.get("type_localised") or raw_type
+                    if lbl.startswith("$SAA_SignalType_"):
+                        lbl = lbl.replace("$SAA_SignalType_", "").replace(";", "")
+                    self.__info_panel_row(lbl, str(sig.get("count") or 0))
+            if signals_section:
+                signals_section.bind(
+                    "<Button-1>",
+                    lambda _e, bd=body_data, ch=children, sn=system_name: self.__signals_button_cb(
+                        bd, ch, sn
+                    ),
+                )
 
         # Biological genuses
         genuses_data: Optional[Dict] = body_data.get("genuses")
         if isinstance(genuses_data, dict):
             genus_list: List[Dict] = genuses_data.get("genuses") or []
             if genus_list:
-                self.__info_panel_section_header("Biology")
-                for genus in genus_list:
-                    genus_name: str = (
-                        genus.get("genus_localised") or genus.get("genus") or "?"
+                biological_genuses_pic: str = (
+                    "⊞" if not self.__biological_genuses_toggle_state else "⊟"
+                )
+                biological_genuses_section: Optional[tk.Label] = (
+                    self.__info_panel_section_header(
+                        f"{biological_genuses_pic} Biological genuses"
                     )
-                    scans: List[Dict] = genus.get("scans") or []
-                    for scan in scans:
-                        species: str = (
-                            scan.get("species_localised") or scan.get("species") or ""
+                )
+                if self.__biological_genuses_toggle_state:
+                    for genus in genus_list:
+                        genus_name: str = (
+                            genus.get("genus_localised") or genus.get("genus") or "?"
                         )
-                        done: bool = scan.get("done") or False
-                        count_s: int = scan.get("count") or 0
-                        status: str = "✓" if done else f"{count_s}/3"
-                        self.__info_panel_row(genus_name, f"{species} [{status}]")
+                        scans: List[Dict] = genus.get("scans") or []
+                        for scan in scans:
+                            species: str = (
+                                scan.get("species_localised")
+                                or scan.get("species")
+                                or ""
+                            )
+                            done: bool = scan.get("done") or False
+                            count_s: int = scan.get("count") or 0
+                            status: str = "✓" if done else f"{count_s}/3"
+                            self.__info_panel_row(genus_name, f"{species} [{status}]")
+                if biological_genuses_section:
+                    biological_genuses_section.bind(
+                        "<Button-1>",
+                        lambda _e, bd=body_data, ch=children, sn=system_name: self.__biological_genuses_button_cb(
+                            bd, ch, sn
+                        ),
+                    )
 
         # Rings
         rings: List[Dict] = body_data.get("rings") or []
@@ -1815,6 +1887,57 @@ class StarSystemGui(
             separator.pack(fill=tk.X, pady=(0, 4))
             return header
 
+    def __atmosphere_composition_button_cb(
+        self, bd: Dict, ch: Optional[List[Dict]], sn: str
+    ) -> None:
+        """Callback for the Atmosphere composition toggle button.
+
+        Toggles the atmosphere composition display state and triggers a refresh
+        of the current body info panel content.
+
+        ### Arguments:
+        * bd: Dict - Body data dict for the currently selected body.
+        * ch: Optional[List[Dict]] - Direct child bodies (Belt Clusters for Ring rows).
+        * sn: str - System name used to shorten child body names.
+        """
+        current_state: bool = self.__atmosphere_composition_toggle_state
+        self.__atmosphere_composition_toggle_state = not current_state
+        self.__show_body_in_info_panel(bd, ch, sn)
+
+    def __biological_genuses_button_cb(
+        self, bd: Dict, ch: Optional[List[Dict]], sn: str
+    ) -> None:
+        """Callback for the Biological genuses toggle button.
+
+        Toggles the biological genuses display state and triggers a refresh
+        of the current body info panel content.
+
+        ### Arguments:
+        * bd: Dict - Body data dict for the currently selected body.
+        * ch: Optional[List[Dict]] - Direct child bodies (Belt Clusters for Ring rows).
+        * sn: str - System name used to shorten child body names.
+        """
+        current_state: bool = self.__biological_genuses_toggle_state
+        self.__biological_genuses_toggle_state = not current_state
+        self.__show_body_in_info_panel(bd, ch, sn)
+
+    def __discovery_status_button_cb(
+        self, bd: Dict, ch: Optional[List[Dict]], sn: str
+    ) -> None:
+        """Callback for the Discovery status toggle button.
+
+        Toggles the discovery status display state and triggers a refresh
+        of the current body info panel content.
+
+        ### Arguments:
+        * bd: Dict - Body data dict for the currently selected body.
+        * ch: Optional[List[Dict]] - Direct child bodies (Belt Clusters for Ring rows).
+        * sn: str - System name used to shorten child body names.
+        """
+        current_state: bool = self.__discovery_status_toggle_state
+        self.__discovery_status_toggle_state = not current_state
+        self.__show_body_in_info_panel(bd, ch, sn)
+
     def __materials_button_cb(
         self, bd: Dict, ch: Optional[List[Dict]], sn: str
     ) -> None:
@@ -1833,6 +1956,21 @@ class StarSystemGui(
         # Trigger refresh of current star system display to show/hide materials
         self.__show_body_in_info_panel(bd, ch, sn)
 
+    def __signals_button_cb(self, bd: Dict, ch: Optional[List[Dict]], sn: str) -> None:
+        """Callback for the Signals toggle button.
+
+        Toggles the signals display state and triggers a refresh
+        of the current body info panel content.
+
+        ### Arguments:
+        * bd: Dict - Body data dict for the currently selected body.
+        * ch: Optional[List[Dict]] - Direct child bodies (Belt Clusters for Ring rows).
+        * sn: str - System name used to shorten child body names.
+        """
+        current_state: bool = self.__signals_toggle_state
+        self.__signals_toggle_state = not current_state
+        self.__show_body_in_info_panel(bd, ch, sn)
+
     # #[PUBLIC PROPERTIES]#################################################################
     @property
     def active_source(self) -> str:
@@ -1844,6 +1982,75 @@ class StarSystemGui(
         return self._get_data(key=_SSGuiKeys.ACTIVE_SOURCE, default_value="current")  # type: ignore[return-value]
 
     # #[PRIVATE PROPERTIES]################################################################
+    @property
+    def __atmosphere_composition_toggle_state(self) -> bool:
+        """Get the current toggle state of the atmosphere composition display.
+
+        ### Returns:
+        bool - True if atmosphere composition display is enabled, False otherwise.
+        """
+        toggle: Optional[bool] = self._get_data(
+            key=_SSGuiKeys.ATMOSPHERE_COMPOSITION_TOGGLE, default_value=False
+        )
+        if toggle is None:
+            return False
+        return toggle
+
+    @__atmosphere_composition_toggle_state.setter
+    def __atmosphere_composition_toggle_state(self, value: bool) -> None:
+        """Set the toggle state of the atmosphere composition display.
+
+        ### Arguments:
+        * value: bool - The new toggle state to set.
+        """
+        self._set_data(key=_SSGuiKeys.ATMOSPHERE_COMPOSITION_TOGGLE, value=value)
+
+    @property
+    def __biological_genuses_toggle_state(self) -> bool:
+        """Get the current toggle state of the biological genuses display.
+
+        ### Returns:
+        bool - True if biological genuses display is enabled, False otherwise.
+        """
+        toggle: Optional[bool] = self._get_data(
+            key=_SSGuiKeys.BIOLOGICAL_GENUSES_TOGGLE, default_value=False
+        )
+        if toggle is None:
+            return False
+        return toggle
+
+    @__biological_genuses_toggle_state.setter
+    def __biological_genuses_toggle_state(self, value: bool) -> None:
+        """Set the toggle state of the biological genuses display.
+
+        ### Arguments:
+        * value: bool - The new toggle state to set.
+        """
+        self._set_data(key=_SSGuiKeys.BIOLOGICAL_GENUSES_TOGGLE, value=value)
+
+    @property
+    def __discovery_status_toggle_state(self) -> bool:
+        """Get the current toggle state of the discovery status display.
+
+        ### Returns:
+        bool - True if discovery status display is enabled, False otherwise.
+        """
+        toggle: Optional[bool] = self._get_data(
+            key=_SSGuiKeys.DISCOVERY_STATUS_TOGGLE, default_value=False
+        )
+        if toggle is None:
+            return False
+        return toggle
+
+    @__discovery_status_toggle_state.setter
+    def __discovery_status_toggle_state(self, value: bool) -> None:
+        """Set the toggle state of the discovery status display.
+
+        ### Arguments:
+        * value: bool - The new toggle state to set.
+        """
+        self._set_data(key=_SSGuiKeys.DISCOVERY_STATUS_TOGGLE, value=value)
+
     @property
     def __materials_toggle_state(self) -> bool:
         """Get the current toggle state of the materials display.
@@ -1866,6 +2073,29 @@ class StarSystemGui(
         * value: bool - The new toggle state to set.
         """
         self._set_data(key=_SSGuiKeys.MATERIALS_TOGGLE, value=value)
+
+    @property
+    def __signals_toggle_state(self) -> bool:
+        """Get the current toggle state of the signals display.
+
+        ### Returns:
+        bool - True if signals display is enabled, False otherwise.
+        """
+        toggle: Optional[bool] = self._get_data(
+            key=_SSGuiKeys.SIGNALS_TOGGLE, default_value=False
+        )
+        if toggle is None:
+            return False
+        return toggle
+
+    @__signals_toggle_state.setter
+    def __signals_toggle_state(self, value: bool) -> None:
+        """Set the toggle state of the signals display.
+
+        ### Arguments:
+        * value: bool - The new toggle state to set.
+        """
+        self._set_data(key=_SSGuiKeys.SIGNALS_TOGGLE, value=value)
 
     @property
     def __ss_frame(self) -> Optional["StarSystemFrame"]:

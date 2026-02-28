@@ -363,6 +363,13 @@ class StarSystemGui(LoggingComponentMixin):
 
 - `create_frame(parent: tk.Widget) -> StarSystemFrame` - Create GUI frame
 
+### Info Panel Behavior
+
+- Body info sections are rendered as clickable collapsible headers.
+- Default state is collapsed for: `Materials`, `Atmosphere composition`,
+  `Discovery status`, `Signals`, and `Biological genuses`.
+- Clicking a section header toggles only that section and refreshes panel content.
+
 ---
 
 ## StarSystemFrame
