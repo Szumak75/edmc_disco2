@@ -608,6 +608,12 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
 
             # Bind to SQLite
             db_path = self._get_data(key=_Keys.DB_PATH)
+
+            @db.on_connect(provider="sqlite")
+            def _set_sqlite_journal_mode(_: Any, connection: Any) -> None:
+                """Set SQLite PRAGMA journal_mode for each new connection."""
+                connection.execute("PRAGMA journal_mode = PERSIST")
+
             db.bind(provider="sqlite", filename=db_path, create_db=True)
             db.generate_mapping(create_tables=True)
 

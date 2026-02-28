@@ -1,6 +1,6 @@
 # Database Module Documentation
 
-**Author:**  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>  
+**Author:** Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>  
 **Created:** 2025-10-19  
 **Module:** `disco2/database.py`
 
@@ -89,12 +89,14 @@ Get the path to the database file.
 **Returns:** `str` - Full path to SQLite database file
 
 **Example:**
+
 ```python
 path = db_manager.db_path
 # Returns: "/plugin/directory/data/disco2_database.db"
 ```
 
 **Raises:**
+
 - `RuntimeError` - If database path is not set or empty
 
 ---
@@ -155,6 +157,7 @@ Start the database processor background thread.
 **Returns:** None
 
 **Notes:**
+
 - Idempotent - safe to call multiple times
 - Returns immediately if thread already running
 - Thread runs as non-daemon (ensures clean shutdown)
@@ -166,6 +169,7 @@ Stop the database processor background thread.
 **Returns:** None
 
 **Notes:**
+
 - Blocks until thread completes
 - Includes 0.2 second grace period after join
 - Safe to call even if thread not running
@@ -175,12 +179,14 @@ Stop the database processor background thread.
 Process a single journal entry for database storage.
 
 **Arguments:**
+
 - `cmdr: str` - Commander name
 - `journal: Any` - Journal event data
 
 **Returns:** None
 
 **Notes:**
+
 - Override in subclasses for custom processing
 - Runs in background thread (safe for blocking operations)
 - Current implementation is placeholder (pass)
@@ -192,6 +198,7 @@ Background thread run loop - processes queued database operations.
 **Returns:** None
 
 **Notes:**
+
 - Called automatically by threading.Thread.start()
 - Never call directly
 - Blocks on queue.get() with 0.2 second timeout
@@ -206,9 +213,11 @@ Get or set the database operation queue.
 **Getter Returns:** `Queue` - The database operation queue
 
 **Setter Arguments:**
+
 - `value: Queue` - Database operation queue
 
 **Raises:**
+
 - `RuntimeError` - Queue not properly initialized
 - `ValueError` - Invalid queue value or type
 
@@ -259,7 +268,7 @@ db = Database()
 class System(db.Entity):
     """Star system entity."""
     _table_ = "systems"
-    
+
     id = PrimaryKey(int, auto=True)
     name = Required(str, unique=True)
     x = Required(float)
@@ -270,7 +279,7 @@ class System(db.Entity):
 class Discovery(db.Entity):
     """Discovery tracking entity."""
     _table_ = "discoveries"
-    
+
     id = PrimaryKey(int, auto=True)
     system = Required(System)
     body_name = Required(str)
@@ -294,6 +303,7 @@ The database includes two specialized entities for Elite Dangerous Codex discove
 **Table:** `system_codex`
 
 **Key Fields:**
+
 - `entry_id` (Required, indexed) - Unique Codex entry identifier
 - `name` (Required) - Codex entry name
 - `name_localised` (Optional) - Localized name
@@ -307,9 +317,11 @@ The database includes two specialized entities for Elite Dangerous Codex discove
 - `nearest_destination` (Optional) - Nearby landmark
 
 **Relationships:**
+
 - `system` (Required) - Many-to-one relationship with `TSystem`
 
 **Example:**
+
 ```python
 from disco2.models import TSystemCodex
 
@@ -332,6 +344,7 @@ with db_session:
 **Table:** `body_codex`
 
 **Key Fields:**
+
 - `entry_id` (Required, indexed) - Unique Codex entry identifier
 - `name` (Required) - Codex entry name
 - `name_localised` (Optional) - Localized name
@@ -343,9 +356,11 @@ with db_session:
 - `region` (Optional) - Galactic region
 
 **Relationships:**
+
 - `body` (Required) - Many-to-one relationship with `TBody`
 
 **Example:**
+
 ```python
 from disco2.models import TBodyCodex
 
@@ -378,7 +393,7 @@ def add_discovery(cmdr: str, system_name: str, body_name: str):
     system = System.get(name=system_name)
     if not system:
         system = System(name=system_name, x=0, y=0, z=0)
-    
+
     discovery = Discovery(
         system=system,
         body_name=body_name,
@@ -415,14 +430,14 @@ class Disco2:
     def __init__(self, app: App) -> None:
         # Initialize dispatcher
         self.dispatcher = Dispatcher(app)
-        
+
         # Create database processor with queue
         db_queue = Queue()
         self.db_processor = DbProcessor(app, db_queue)
-        
+
         # Register database queue with dispatcher
         self.dispatcher.register_db_queue(db_queue)
-        
+
         # Start components
         self.db_processor.start()
         self.dispatcher.start()
@@ -515,11 +530,13 @@ def safe_database_operation():
 ### Thread Safety
 
 **DO:**
+
 - Use `@db_session` decorator for all database operations
 - Process database operations in DbProcessor thread
 - Use queue for cross-thread communication
 
 **DON'T:**
+
 - Access database directly from EDMC main thread
 - Share database connections between threads
 - Block journal processing with database operations
@@ -527,11 +544,13 @@ def safe_database_operation():
 ### Queue Management
 
 **DO:**
+
 - Monitor queue size for performance issues
 - Implement queue size limits for memory management
 - Handle queue.Empty exceptions gracefully
 
 **DON'T:**
+
 - Put large objects in queue (serialize first)
 - Block on queue operations in main thread
 - Ignore queue.Full exceptions
@@ -539,12 +558,14 @@ def safe_database_operation():
 ### Database Design
 
 **DO:**
+
 - Use proper indexes for frequently queried fields
 - Implement cascade deletes for relationships
 - Validate data before database insertion
 - Use transactions for related operations
 
 **DON'T:**
+
 - Store large binary data in database (use file references)
 - Create circular references in schema
 - Ignore unique constraints
@@ -563,6 +584,7 @@ def safe_database_operation():
 ### Database Operations
 
 - SQLite limitations: Single writer, multiple readers
+- DbProcessor sets `PRAGMA journal_mode = PERSIST` on each SQLite connection
 - Use batch inserts for better performance
 - Consider periodic VACUUM for database maintenance
 - Monitor database file size growth
@@ -636,17 +658,17 @@ class CustomDbProcessor(DbProcessor):
     def _process_entry(self, cmdr: str, journal: Any) -> None:
         """Custom database processing logic."""
         event = journal.get('event')
-        
+
         if event == 'FSDJump':
             self._process_jump(cmdr, journal)
         elif event == 'Scan':
             self._process_scan(cmdr, journal)
-    
+
     def _process_jump(self, cmdr: str, journal: Any):
         """Process FSD jump event."""
         # Custom logic here
         pass
-    
+
     def _process_scan(self, cmdr: str, journal: Any):
         """Process scan event."""
         # Custom logic here
