@@ -67,8 +67,6 @@ class StarSystemProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMi
     from the event queue and performs necessary actions based on the events received.
     """
 
-    _thread: Optional[threading.Thread] = None
-
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, app: "App", queue: Optional[Queue] = None) -> None:
         """Initialize the StarSystemProcessor.

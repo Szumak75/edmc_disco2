@@ -32,7 +32,6 @@ class LogsBackgroundWorker(ThBaseObject, LoggingComponentMixin):
     """
 
     _worker_id: int = 0
-    _thread: Optional[threading.Thread] = None
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(

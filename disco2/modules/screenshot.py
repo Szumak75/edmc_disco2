@@ -75,7 +75,6 @@ class _IntKeys(object, metaclass=ReadOnlyClass):
 class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMixin):
     """Processor for handling Screenshot journal events."""
 
-    _thread: Optional[threading.Thread] = None
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, app: "App", queue: Optional[Queue] = None) -> None:
