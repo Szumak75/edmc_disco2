@@ -89,7 +89,9 @@ def date_formatter(ts: Union[int, str], game_mode: bool = False) -> str:
         dt_obj: datetime.datetime = datetime.datetime.fromtimestamp(ts)
         if game_mode:
             try:
-                dt_obj2: datetime.datetime = dt_obj.replace(year=dt_obj.year + year_offset)
+                dt_obj2: datetime.datetime = dt_obj.replace(
+                    year=dt_obj.year + year_offset
+                )
                 dt_obj = dt_obj2
             except ValueError as exc:
                 raise Raise.error(
@@ -104,7 +106,9 @@ def date_formatter(ts: Union[int, str], game_mode: bool = False) -> str:
         dt_obj: datetime.datetime = datetime.datetime(*str_time[:6])
         if game_mode:
             try:
-                dt_obj2: datetime.datetime = dt_obj.replace(year=dt_obj.year + year_offset)
+                dt_obj2: datetime.datetime = dt_obj.replace(
+                    year=dt_obj.year + year_offset
+                )
                 dt_obj = dt_obj2
             except ValueError as exc:
                 raise Raise.error(
@@ -157,9 +161,9 @@ def define_entities_star_system(db) -> Tuple:
         name = Required(str, index=True)
         star_class = OptionalField(str, default="")
         # Coordinates (x, y, z) - optional
-        pos_x = OptionalField(float, nullable=True)
-        pos_y = OptionalField(float, nullable=True)
-        pos_z = OptionalField(float, nullable=True)
+        pos_x = OptionalField(float, nullable=True, index=True)
+        pos_y = OptionalField(float, nullable=True, index=True)
+        pos_z = OptionalField(float, nullable=True, index=True)
         body_count = OptionalField(int, nullable=True)
         non_body_count = OptionalField(int, nullable=True)
         timestamp = Required(int, default=0)
@@ -184,6 +188,91 @@ def define_entities_star_system(db) -> Tuple:
                 if body.body_id == body_id:
                     return body
             return None
+
+        @classmethod
+        def get_systems_in_cube(
+            cls,
+            point_a: Tuple[float, float, float],
+            point_b: Tuple[float, float, float],
+        ) -> List["TSystem"]:
+            """Get systems located inside a 3D Cartesian cube.
+
+            The cube is defined by two opposite vertices. Coordinate bounds are
+            normalized internally, so argument order does not matter.
+
+            ### Arguments:
+            * point_a: Tuple[float, float, float] - First cube vertex as (x, y, z).
+            * point_b: Tuple[float, float, float] - Opposite cube vertex as (x, y, z).
+
+            ### Returns:
+            List[TSystem] - List of systems with coordinates inside the cube.
+            """
+            x_min, x_max = sorted((point_a[0], point_b[0]))
+            y_min, y_max = sorted((point_a[1], point_b[1]))
+            z_min, z_max = sorted((point_a[2], point_b[2]))
+            systems = cls.select(
+                lambda s: s.pos_x is not None
+                and s.pos_y is not None
+                and s.pos_z is not None
+            )
+            systems = systems.filter(lambda s: s.pos_x >= x_min and s.pos_x <= x_max)
+            systems = systems.filter(lambda s: s.pos_y >= y_min and s.pos_y <= y_max)
+            systems = systems.filter(lambda s: s.pos_z >= z_min and s.pos_z <= z_max)
+            return list(systems)
+
+        @classmethod
+        def get_systems_in_sphere(
+            cls, center_system_address: int, radius: float, include_center: bool = False
+        ) -> List["TSystem"]:
+            """Get systems located inside a 3D Cartesian sphere.
+
+            Uses a two-step approach for performance:
+            1. Bounding-cube prefilter in SQL,
+            2. Exact Euclidean distance check in Python.
+
+            ### Arguments:
+            * center_system_address: int - SystemAddress of the sphere center.
+            * radius: float - Sphere radius in LY.
+            * include_center: bool - Include center system in results. Defaults to False.
+
+            ### Returns:
+            List[TSystem] - List of systems with coordinates inside the sphere.
+            """
+            center: Optional[TSystem] = cls.get(system_address=center_system_address)
+            if center is None:
+                return []
+            if center.pos_x is None or center.pos_y is None or center.pos_z is None:
+                return []
+            if radius < 0.0:
+                return []
+
+            center_x: float = center.pos_x  # type: ignore
+            center_y: float = center.pos_y  # type: ignore
+            center_z: float = center.pos_z  # type: ignore
+
+            candidates: List[TSystem] = cls.get_systems_in_cube(
+                point_a=(center_x - radius, center_y - radius, center_z - radius),
+                point_b=(center_x + radius, center_y + radius, center_z + radius),
+            )
+
+            out: List[TSystem] = []
+            radius_sq: float = radius * radius
+            for item in candidates:
+                if item.pos_x is None or item.pos_y is None or item.pos_z is None:
+                    continue
+                if not include_center and item.system_address == center_system_address:
+                    continue
+
+                delta_x: float = item.pos_x - center_x # type: ignore
+                delta_y: float = item.pos_y - center_y # type: ignore
+                delta_z: float = item.pos_z - center_z # type: ignore
+                if (
+                    delta_x * delta_x + delta_y * delta_y + delta_z * delta_z
+                    <= radius_sq
+                ):
+                    out.append(item)
+
+            return out
 
         def __repr__(self) -> str:
             """String representation of System entity.

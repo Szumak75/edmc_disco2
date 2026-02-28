@@ -43,9 +43,11 @@ db.generate_mapping(create_tables=True)
 Represents a star system in Elite Dangerous.
 
 **Primary Key:**
+
 - `id` - Auto-incrementing integer
 
 **Attributes:**
+
 - `systemaddress` (int, unique, indexed) - Unique system identifier from journal
 - `name` (str) - System name
 - `pos_x`, `pos_y`, `pos_z` (float) - Galactic coordinates
@@ -54,14 +56,19 @@ Represents a star system in Elite Dangerous.
 - `timestamp` (int) - Last update timestamp (Unix epoch)
 
 **Relationships:**
+
 - `features` - One-to-one with TSystemFeatures
 - `bodies` - One-to-many with TBody
 
 **Methods:**
+
 - `update_from_event(event: Dict) -> bool` - Update from journal event
 - `get_body(body_id: int) -> Optional[TBody]` - Find body by ID
+- `get_systems_in_cube(point_a, point_b) -> List[TSystem]` - Find systems in 3D cube
+- `get_systems_in_sphere(center_system_address, radius) -> List[TSystem]` - Find systems in 3D sphere
 
 **Properties:**
+
 - `star_pos` - Get coordinates as [x, y, z] list
 - `scanned_body_count` - Count of discovered/scanned bodies
 - `progress` - Progress string "scanned/total"
@@ -83,6 +90,22 @@ with db_session:
         )
     else:
         system.update_from_event(journal_event)
+
+with db_session:
+    nearby_systems = TSystem.get_systems_in_cube(
+        point_a=(-50.0, -50.0, -50.0),
+        point_b=(50.0, 50.0, 50.0),
+    )
+    for item in nearby_systems:
+        print(item.name, item.star_pos)
+
+with db_session:
+    sphere_systems = TSystem.get_systems_in_sphere(
+        center_system_address=10477373803,
+        radius=20.0,
+    )
+    for item in sphere_systems:
+        print(item.name, item.star_pos)
 ```
 
 ---
@@ -94,17 +117,21 @@ with db_session:
 Stores system-level features and properties.
 
 **Primary Key:**
+
 - `id` - Auto-incrementing integer
 
 **Attributes:**
+
 - `allegiance` (str, nullable) - System allegiance (Federation, Empire, etc.)
 - `security` (str, nullable) - Security level (High, Medium, Low, Anarchy)
 - `population` (int) - System population
 
 **Relationships:**
+
 - `system` - Many-to-one with TSystem
 
 **Methods:**
+
 - `update_from_event(event: Dict)` - Update from journal event
 
 **Usage Example:**
@@ -132,14 +159,17 @@ with db_session:
 Represents celestial bodies (planets, stars, moons, etc.).
 
 **Primary Key:**
+
 - `id` - Auto-incrementing integer
 
 **Attributes:**
+
 - `name` (str) - Body name
 - `bodyid` (int, indexed) - Body ID within system
 - `parentid` (int, indexed) - Parent body ID (for orbiting bodies)
 
 **Relationships:**
+
 - `system` - Many-to-one with TSystem
 - `features` - One-to-one with TBodyFeatures
 - `signals` - One-to-one with TBodySignals
@@ -147,6 +177,7 @@ Represents celestial bodies (planets, stars, moons, etc.).
 - `codexes` - One-to-one with TBodyCodexes
 
 **Methods:**
+
 - `update_from_event(event: Dict)` - Update from journal event
 
 **Usage Example:**
@@ -155,7 +186,7 @@ Represents celestial bodies (planets, stars, moons, etc.).
 with db_session:
     system = TSystem.get(systemaddress=system_address)
     body = system.get_body(event['BodyID'])
-    
+
     if not body:
         body = TBody(
             system=system,
@@ -163,7 +194,7 @@ with db_session:
             bodyid=event['BodyID'],
             parentid=0
         )
-    
+
     body.update_from_event(event)
 ```
 
@@ -176,11 +207,13 @@ with db_session:
 Stores detailed physical and orbital characteristics of celestial bodies.
 
 **Primary Key:**
+
 - `id` - Auto-incrementing integer
 
 **Attributes (all optional/nullable):**
 
 **Physical Properties:**
+
 - `body_type` (str) - Type: Star, Planet, etc.
 - `star_type` (str) - Star classification (G, K, M, etc.)
 - `planet_class` (str) - Planet type (Earth-like, Rocky, etc.)
@@ -192,6 +225,7 @@ Stores detailed physical and orbital characteristics of celestial bodies.
 - `subclass` (int) - Subclass (0-9)
 
 **Orbital Properties:**
+
 - `distance` (float) - Distance from arrival point (LS)
 - `semimajoraxis` (float) - Semi-major axis (AU)
 - `eccentricity` (float) - Orbital eccentricity
@@ -200,6 +234,7 @@ Stores detailed physical and orbital characteristics of celestial bodies.
 - `periapsis` (float) - Argument of periapsis (degrees)
 
 **Surface Properties:**
+
 - `surfacetemperature` (float) - Surface temperature (K)
 - `surfacegravity` (float) - Surface gravity (m/s²)
 - `surfacepressure` (float) - Surface pressure (atmospheres)
@@ -207,10 +242,12 @@ Stores detailed physical and orbital characteristics of celestial bodies.
 - `rotationperiod` (float) - Rotation period (days)
 
 **Atmosphere:**
+
 - `atmosphere` (str) - Atmosphere composition
 - `atmospheretype` (str) - Atmosphere type
 
 **Other:**
+
 - `terraformstate` (str) - Terraforming status
 - `volcanism` (str) - Volcanism type
 - `landable` (bool) - Whether body is landable
@@ -220,9 +257,11 @@ Stores detailed physical and orbital characteristics of celestial bodies.
 - `mapped_first` (bool) - First to map
 
 **Relationships:**
+
 - `body` - Many-to-one with TBody
 
 **Methods:**
+
 - `update_from_event(event: Dict)` - Update from journal event
 
 ---
@@ -234,14 +273,17 @@ Stores detailed physical and orbital characteristics of celestial bodies.
 Track surface signals detected on bodies.
 
 **TSignal Attributes:**
+
 - `signal_type` (str) - Signal type identifier
 - `type_localised` (str, nullable) - Localized type name
 - `count` (int) - Number of signals
 
 **TBodySignals Methods:**
+
 - `update_from_event(event: Dict) -> bool` - Update signals from journal
 
 **TBodySignals Properties:**
+
 - `count_bio_signals` - Count of biological signals
 - `count_geo_signals` - Count of geological signals
 - `count_human_signals` - Count of human signals
@@ -253,9 +295,9 @@ with db_session:
     body = TBody.get(id=body_id)
     if not body.signals:
         body.signals = TBodySignals(body=body)
-    
+
     body.signals.update_from_event(event)
-    
+
     print(f"Biological signals: {body.signals.count_bio_signals}")
 ```
 
@@ -268,10 +310,12 @@ with db_session:
 Track biological discoveries and scanning progress.
 
 **TGenus Attributes:**
+
 - `genus` (str) - Genus identifier
 - `genus_localised` (str) - Localized genus name
 
 **TGenusScan Attributes:**
+
 - `species` (str) - Species identifier
 - `species_localised` (str) - Localized species name
 - `variant` (str) - Variant identifier (if applicable)
@@ -280,6 +324,7 @@ Track biological discoveries and scanning progress.
 - `done` (bool) - Whether analysis is complete
 
 **TBodyGenuses Methods:**
+
 - `update_from_event(event: Dict) -> bool` - Update from journal event
 
 **Usage Example:**
@@ -289,10 +334,10 @@ with db_session:
     body = TBody.get(id=body_id)
     if not body.genuses:
         body.genuses = TBodyGenuses(body=body)
-    
+
     # Update from ScanOrganic event
     body.genuses.update_from_event(scan_organic_event)
-    
+
     # Check progress
     for genus in body.genuses.genuses:
         print(f"Genus: {genus.genus_localised}")
@@ -310,6 +355,7 @@ with db_session:
 Store codex discoveries.
 
 **TCodex Attributes:**
+
 - `name` (str) - Codex entry identifier
 - `name_localised` (str) - Localized name
 - `category` (str) - Category identifier
@@ -320,6 +366,7 @@ Store codex discoveries.
 - `longitude` (float, nullable) - Discovery longitude
 
 **TBodyCodexes Methods:**
+
 - `update_from_event(event: Dict) -> bool` - Update from journal event
 
 **Usage Example:**
@@ -329,7 +376,7 @@ with db_session:
     body = TBody.get(id=body_id)
     if not body.codexes:
         body.codexes = TBodyCodexes(body=body)
-    
+
     # Update from CodexEntry event
     body.codexes.update_from_event(codex_event)
 ```
@@ -360,7 +407,7 @@ from disco2.jsktoolbox.edmctool.ed_keys import EDKeys
 with db_session:
     # Get or create system
     system = TSystem.get(systemaddress=event[EDKeys.SYSTEM_ADDRESS])
-    
+
     if not system:
         system = TSystem(
             systemaddress=event[EDKeys.SYSTEM_ADDRESS],
@@ -369,9 +416,9 @@ with db_session:
             pos_y=event[EDKeys.STAR_POS][1],
             pos_z=event[EDKeys.STAR_POS][2]
         )
-    
+
     system.update_from_event(event)
-    
+
     # Update system features
     if not system.features:
         system.features = TSystemFeatures(system=system)
@@ -384,27 +431,27 @@ with db_session:
 with db_session:
     system = TSystem.get(systemaddress=current_system_address)
     body = system.get_body(event[EDKeys.BODY_ID])
-    
+
     if not body:
         body = TBody(
             system=system,
             bodyid=event[EDKeys.BODY_ID],
             name=event[EDKeys.BODY_NAME]
         )
-    
+
     body.update_from_event(event)
-    
+
     # Update body features
     if not body.features:
         body.features = TBodyFeatures(body=body)
     body.features.update_from_event(event)
-    
+
     # Update signals if present
     if EDKeys.SIGNALS in event:
         if not body.signals:
             body.signals = TBodySignals(body=body)
         body.signals.update_from_event(event)
-    
+
     # Update genuses if present
     if EDKeys.GENUSES in event:
         if not body.genuses:
@@ -418,7 +465,7 @@ with db_session:
 with db_session:
     system = TSystem.get(systemaddress=current_system_address)
     body = system.get_body(event[EDKeys.BODY_ID])
-    
+
     if body and body.genuses:
         body.genuses.update_from_event(event)
 ```
@@ -429,7 +476,7 @@ with db_session:
 with db_session:
     system = TSystem.get(systemaddress=current_system_address)
     body = system.get_body(event[EDKeys.BODY_ID])
-    
+
     if body:
         if not body.codexes:
             body.codexes = TBodyCodexes(body=body)
@@ -476,19 +523,19 @@ All functionality from the SQLAlchemy version is preserved:
 
 Table names are preserved for data compatibility:
 
-| Entity | Table Name |
-|--------|------------|
-| TSystem | systems |
+| Entity          | Table Name      |
+| --------------- | --------------- |
+| TSystem         | systems         |
 | TSystemFeatures | system_features |
-| TBody | bodies |
-| TBodyFeatures | body_features |
-| TSignal | signals |
-| TBodySignals | body_signals |
-| TGenus | genuses |
-| TGenusScan | genus_scan |
-| TBodyGenuses | body_genuses |
-| TCodex | codex |
-| TBodyCodexes | body_codexes |
+| TBody           | bodies          |
+| TBodyFeatures   | body_features   |
+| TSignal         | signals         |
+| TBodySignals    | body_signals    |
+| TGenus          | genuses         |
+| TGenusScan      | genus_scan      |
+| TBodyGenuses    | body_genuses    |
+| TCodex          | codex           |
+| TBodyCodexes    | body_codexes    |
 
 ---
 
@@ -523,11 +570,11 @@ with db_session:
 ```python
 with db_session:
     body = TBody.get(id=body_id)
-    
+
     # Always check and create related entities
     if not body.features:
         body.features = TBodyFeatures(body=body)
-    
+
     body.features.update_from_event(event)
 ```
 
@@ -574,7 +621,7 @@ from disco2.pony312.orm import db_session, select
 with db_session:
     # Get all systems in range
     systems = select(
-        s for s in TSystem 
+        s for s in TSystem
         if s.pos_x > x1 and s.pos_x < x2
     )[:]
 ```

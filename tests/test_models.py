@@ -198,6 +198,125 @@ class TestDatabaseModels(unittest.TestCase):
             not_found = system.get_body(999)
             self.assertIsNone(not_found)
 
+    def test_system_get_systems_in_cube(self):
+        """Test selecting systems by cube bounds."""
+        with db_session:
+            self.TSystem(
+                system_address=900001,
+                name="Cube Inside A",
+                pos_x=1.0,
+                pos_y=1.0,
+                pos_z=1.0,
+                create_timestamp=1234567890,
+            )
+            self.TSystem(
+                system_address=900002,
+                name="Cube Inside B",
+                pos_x=10.0,
+                pos_y=10.0,
+                pos_z=10.0,
+                create_timestamp=1234567890,
+            )
+            self.TSystem(
+                system_address=900003,
+                name="Cube Outside",
+                pos_x=11.0,
+                pos_y=11.0,
+                pos_z=11.0,
+                create_timestamp=1234567890,
+            )
+            self.TSystem(
+                system_address=900004,
+                name="Cube Missing Coords",
+                create_timestamp=1234567890,
+            )
+
+            systems = self.TSystem.get_systems_in_cube(
+                point_a=(10.0, 10.0, 10.0),
+                point_b=(0.0, 0.0, 0.0),
+            )
+            names = {system.name for system in systems}
+
+            self.assertIn("Cube Inside A", names)
+            self.assertIn("Cube Inside B", names)
+            self.assertNotIn("Cube Outside", names)
+            self.assertNotIn("Cube Missing Coords", names)
+
+    def test_system_get_systems_in_sphere(self):
+        """Test selecting systems by sphere radius from center system."""
+        with db_session:
+            self.TSystem(
+                system_address=910001,
+                name="Sphere Center",
+                pos_x=0.0,
+                pos_y=0.0,
+                pos_z=0.0,
+                create_timestamp=1234567890,
+            )
+            self.TSystem(
+                system_address=910002,
+                name="Sphere Inside",
+                pos_x=3.0,
+                pos_y=4.0,
+                pos_z=0.0,
+                create_timestamp=1234567890,
+            )
+            self.TSystem(
+                system_address=910003,
+                name="Sphere Outside",
+                pos_x=6.0,
+                pos_y=0.0,
+                pos_z=0.0,
+                create_timestamp=1234567890,
+            )
+            self.TSystem(
+                system_address=910004,
+                name="Sphere Missing Coords",
+                create_timestamp=1234567890,
+            )
+
+            systems = self.TSystem.get_systems_in_sphere(
+                center_system_address=910001,
+                radius=5.0,
+            )
+            names = {system.name for system in systems}
+
+            self.assertIn("Sphere Inside", names)
+            self.assertNotIn("Sphere Outside", names)
+            self.assertNotIn("Sphere Center", names)
+            self.assertNotIn("Sphere Missing Coords", names)
+
+            systems_with_center = self.TSystem.get_systems_in_sphere(
+                center_system_address=910001,
+                radius=5.0,
+                include_center=True,
+            )
+            names_with_center = {system.name for system in systems_with_center}
+            self.assertIn("Sphere Center", names_with_center)
+
+    def test_system_get_systems_in_sphere_center_without_coords(self):
+        """Test sphere query with center system missing coordinates."""
+        with db_session:
+            self.TSystem(
+                system_address=920001,
+                name="Sphere Null Center",
+                create_timestamp=1234567890,
+            )
+            self.TSystem(
+                system_address=920002,
+                name="Sphere Nearby",
+                pos_x=1.0,
+                pos_y=1.0,
+                pos_z=1.0,
+                create_timestamp=1234567890,
+            )
+
+            systems = self.TSystem.get_systems_in_sphere(
+                center_system_address=920001,
+                radius=10.0,
+            )
+            self.assertEqual(systems, [])
+
     def test_body_features(self):
         """Test body features entity."""
         with db_session:
