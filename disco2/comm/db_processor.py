@@ -802,7 +802,8 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         ### Arguments:
         * query: Dict - Query parameters. Must contain either:
           - system_address: int - The unique system address (preferred), or
-          - system_name: str - The system name (first match used; see TODO for disambiguation).
+          - system_name: str - The system name (case-insensitive; first match used,
+            see TODO for disambiguation).
 
         ### Returns:
         Optional[Dict] - Complete system data structure or None if system not found.
@@ -827,8 +828,14 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             if not system_name:
                 self.logger.message_warning = "system_enrichment_full query missing system_address and system_name"
                 return None
+            normalized_system_name: str = system_name.strip().lower()
+            if not normalized_system_name:
+                self.logger.message_warning = (
+                    "system_enrichment_full query has empty system_name after trim"
+                )
+                return None
             # Name-based lookup: use first match (duplicates handled in future disambiguation)
-            matches = ESystem.select(lambda s: s.name == system_name)
+            matches = ESystem.select(lambda s: s.name.lower() == normalized_system_name)
             match_count = matches.count()
             if match_count == 0:
                 self.logger.message_debug = f"System not found for name: {system_name}"
@@ -1162,11 +1169,14 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
 
         if not prefix:
             return {"names": []}
+        normalized_prefix: str = prefix.strip().lower()
+        if not normalized_prefix:
+            return {"names": []}
 
         ESystem = self.entities.ESystem
-        results = ESystem.select(lambda s: s.name.startswith(prefix)).order_by(
-            lambda s: s.name
-        )[:limit]
+        results = ESystem.select(
+            lambda s: s.name.lower().startswith(normalized_prefix)
+        ).order_by(lambda s: s.name)[:limit]
         names = [s.name for s in results]
         return {"names": names}
 

@@ -1,0 +1,112 @@
+# -*- coding: utf-8 -*-
+"""
+test_db_processor.py
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Created: 2026-02-28
+
+Purpose: Unit tests for DbProcessor query behavior.
+"""
+
+import os
+import shutil
+import unittest
+from pathlib import Path
+from typing import Dict, List
+
+from disco2.comm.db_processor import DbProcessor, db_session
+from disco2.core import App
+
+
+class TestDbProcessorQueries(unittest.TestCase):
+    """Tests for DbProcessor query behavior."""
+
+    # #[CONSTRUCTOR]#######################################################################
+    def setUp(self) -> None:
+        """Set up test fixtures."""
+        self.temp_dir: str = "/tmp/disco2_test_db_processor"
+        self.plugin_dir: str = str(Path(self.temp_dir) / "test_plugin")
+        Path(self.plugin_dir).mkdir(parents=True, exist_ok=True)
+        Path(self.plugin_dir, "data").mkdir(parents=True, exist_ok=True)
+
+        self.app = App()
+        logs_dir = Path(os.path.join(self.plugin_dir, "logs"))
+        logs_dir.mkdir(parents=True, exist_ok=True)
+        filename = Path(os.path.join(logs_dir, f"{self.app.plugin_name}.log"))
+        filename.touch(exist_ok=True)
+
+        self.app.plugin_dir = self.plugin_dir
+        self.app.logger_engine_config.console.levels = "INFO"
+        self.app.logger_engine_config.debug = False
+        self.app.debug = False
+        self.app.commit()
+        self.app.start()
+
+        self.db_path: str = str(Path(self.plugin_dir) / "data" / "test_db.sqlite")
+        self.processor: DbProcessor = DbProcessor(app=self.app, db_path=self.db_path)
+
+        with db_session:
+            ESystem = self.processor.entities.ESystem
+            ESystem(
+                system_address=1,
+                name="Sol",
+                pos_x=0.0,
+                pos_y=0.0,
+                pos_z=0.0,
+                create_timestamp=1000,
+            )
+            ESystem(
+                system_address=2,
+                name="Sochi",
+                pos_x=1.0,
+                pos_y=2.0,
+                pos_z=3.0,
+                create_timestamp=1001,
+            )
+            ESystem(
+                system_address=3,
+                name="Achenar",
+                pos_x=4.0,
+                pos_y=5.0,
+                pos_z=6.0,
+                create_timestamp=1002,
+            )
+
+    def tearDown(self) -> None:
+        """Clean up test fixtures."""
+        if hasattr(self, "app"):
+            self.app.stop()
+        if hasattr(self, "temp_dir") and Path(self.temp_dir).exists():
+            shutil.rmtree(self.temp_dir)
+
+    # #[PUBLIC METHODS]####################################################################
+    def test_query_system_enrichment_full_is_case_insensitive(self) -> None:
+        """Verify full system query by name is case-insensitive.
+
+        ### Returns:
+        None - Verifies query result using mixed-case input.
+        """
+        query: Dict = {"system_name": "  sOL  "}
+        with db_session:
+            result = self.processor._query_system_enrichment_full(query)
+
+        self.assertIsNotNone(result)
+        assert result is not None
+        self.assertEqual(result.get("name"), "Sol")
+        self.assertEqual(result.get("system_address"), 1)
+
+    def test_query_system_name_search_is_case_insensitive(self) -> None:
+        """Verify autocomplete query is case-insensitive.
+
+        ### Returns:
+        None - Verifies autocomplete names for lower-case prefix.
+        """
+        query: Dict = {"prefix": "so", "limit": 15}
+        with db_session:
+            result = self.processor._query_system_name_search(query)
+
+        names: List[str] = result.get("names", [])
+        self.assertIn("Sol", names)
+        self.assertIn("Sochi", names)
+
+
+# #[EOF]#######################################################################

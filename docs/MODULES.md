@@ -362,6 +362,7 @@ class StarSystemGui(LoggingComponentMixin):
 ### Methods
 
 - `create_frame(parent: tk.Widget) -> StarSystemFrame` - Create GUI frame
+- Star system search from `ss_entry` is case-insensitive (autocomplete and submit).
 
 ### Info Panel Behavior
 
