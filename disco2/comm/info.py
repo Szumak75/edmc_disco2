@@ -10,16 +10,15 @@ from typing import Any, Dict
 from tkinter import font as tkFont
 
 from disco2.comm.messages import InfoMessage
-from disco2.jsktoolbox.basetool import BClasses
+from disco2.jsktoolbox.attribtool import NoNewAttributes
 from disco2.keys import EDEventNames, EDKeys
 
 
-class InfoMessageParser(BClasses):
-    """
-    Info Message Parser
-    """
+class InfoMessageParser(NoNewAttributes):
+    """Info Message Parser."""
 
-    def parser(self, event_type: str, raw_data: Dict[str, Any]) -> InfoMessage:
+    @staticmethod
+    def parse(event_type: str, raw_data: Dict[str, Any]) -> InfoMessage:
         """Parse an EDMC event and return an appropriate InfoMessage.
 
         ### Arguments:
@@ -31,7 +30,7 @@ class InfoMessageParser(BClasses):
         """
 
         info_msg = InfoMessage(message="")  # Default empty message
-        
+
         if event_type == EDEventNames.FRIENDS:
             info_msg = InfoMessage(
                 message=f"Commander {raw_data.get(EDKeys.NAME, 'Unknown')} is {str(raw_data.get(EDKeys.STATUS, 'unknown')).lower()} now.",
@@ -39,7 +38,7 @@ class InfoMessageParser(BClasses):
                     "green" if raw_data.get(EDKeys.STATUS) == "Online" else "gray"
                 ),
             )
-        if event_type == EDEventNames.RECEIVE_TEXT:
+        elif event_type == EDEventNames.RECEIVE_TEXT:
             tmp_msg: str = raw_data.get(EDKeys.MESSAGE, "")
             if tmp_msg.startswith("$Pirate_HunterHostile"):
                 info_msg = InfoMessage(
@@ -81,22 +80,22 @@ class InfoMessageParser(BClasses):
                 info_msg = InfoMessage(
                     message=f"🏃 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} is fleeing!",
                 )
-        if event_type == EDEventNames.UNDER_ATTACK:
+        elif event_type == EDEventNames.UNDER_ATTACK:
             info_msg = InfoMessage(
                 message="🚨 Under attack! Stay alert!",
                 foreground_color="red",
                 font=tkFont.Font(weight="bold"),
             )
-        if event_type == EDEventNames.DOCKING_DENIED:
+        elif event_type == EDEventNames.DOCKING_DENIED:
             info_msg = InfoMessage(
                 message="⛔ Docking denied! Check your ship status and surroundings.",
                 foreground_color="orange",
             )
-        if event_type == EDEventNames.FSS_SIGNAL_DISCOVERED:
+        elif event_type == EDEventNames.FSS_SIGNAL_DISCOVERED:
             tmp_msg = raw_data.get(EDKeys.SIGNAL_NAME, "")
             if tmp_msg.startswith("$Fixed_Event_Life_Cloud"):
                 info_msg = InfoMessage(
-                    message=f"🔍 {raw_data.get(EDKeys.SIGNAL_NAME_LOCALISED)}",
+                    message=f"🔍 {raw_data.get(EDKeys.SIGNAL_NAME_LOCALISED, '')}",
                     foreground_color="blue",
                     font=tkFont.Font(weight="bold"),
                 )

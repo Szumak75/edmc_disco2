@@ -244,7 +244,9 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
 
         # 7. Generate GUI Info Messages based on filters
         if event_type in EDMCEventFilter.info_event_filter:
-            info_msg: InfoMessage = InfoMessageParser().parser(event_type=event_type, raw_data=raw_data)
+            info_msg: InfoMessage = InfoMessageParser.parse(
+                event_type=event_type, raw_data=raw_data
+            )
 
             if info_msg and self.parent:
                 self.parent.send_to_output(info_msg)
