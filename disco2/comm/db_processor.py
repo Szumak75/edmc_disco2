@@ -711,21 +711,36 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                     elif event.get(EDKeys.STAR_SYSTEM, None):
                         name = event.get(EDKeys.STAR_SYSTEM, None)
 
-                    new_system = ESystem(
-                        system_address=system_address,
-                        name=name,
-                        star_class=event.get(EDKeys.STAR_CLASS, ""),
-                        timestamp=timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0)),
-                        create_timestamp=timestamp_formatter(
-                            event.get(EDKeys.TIMESTAMP, 0)
-                        ),
-                    )
-                    commit()  # Need to commit to establish ID/existence for updates
-
-                    if self.__star_system_update(event):
-                        self.logger.message_debug = (
-                            f"New star system updated: {new_system.name}"
+                    if (
+                        event.get(EDKeys.EVENT, "")
+                        in EDMCEventFilter.jump_request_event_filter
+                    ):
+                        new_system = ESystem(
+                            system_address=system_address,
+                            name=name,
+                            star_class=event.get(EDKeys.STAR_CLASS, ""),
+                            timestamp=0,
+                            create_timestamp=0,
                         )
+                        commit()  # Need to commit to establish ID/existence for updates
+                    else:
+                        new_system = ESystem(
+                            system_address=system_address,
+                            name=name,
+                            star_class=event.get(EDKeys.STAR_CLASS, ""),
+                            timestamp=timestamp_formatter(
+                                event.get(EDKeys.TIMESTAMP, 0)
+                            ),
+                            create_timestamp=timestamp_formatter(
+                                event.get(EDKeys.TIMESTAMP, 0)
+                            ),
+                        )
+                        commit()  # Need to commit to establish ID/existence for updates
+
+                        if self.__star_system_update(event):
+                            self.logger.message_debug = (
+                                f"New star system updated: {new_system.name}"
+                            )
 
     def _query_system_enrichment(self, query: Dict) -> Optional[Dict]:
         """Query system enrichment data for StarSystem objects.

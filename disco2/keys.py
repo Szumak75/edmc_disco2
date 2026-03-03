@@ -1144,6 +1144,12 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.SAA_SCAN_COMPLETE: True,
     }
 
+    # Jump Event Filter
+    jump_request_event_filter: Dict[str, bool] = {
+        EDEventNames.CARRIER_JUMP_REQUEST: True,
+        EDEventNames.FSD_JUMP: True,
+    }
+
     # Body Signals Event Filter
     body_signals_event_filter: Dict[str, bool] = {
         EDEventNames.FSS_BODY_SIGNALS: True,
