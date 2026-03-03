@@ -17,7 +17,7 @@ import time
 from queue import Queue
 from typing import Dict, Any, Optional, List
 
-from disco2.comm.info import InfoMessageParser
+from disco2.comm.info_status import InfoMessageParser, StatusMessageParser
 from disco2.core import App
 from disco2.keys import EDEventNames, EDMCEventFilter, EDKeys
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
@@ -253,41 +253,9 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
 
         # 8. Status Messages
         if event_type in EDMCEventFilter.status_event_filter:
-            status_msg = None
-            if event_type in (EDEventNames.DOCKED, EDEventNames.UNDOCKED):
-                station_name = raw_data.get(EDKeys.STATION_NAME, "Unknown Station")
-                station_type = raw_data.get(EDKeys.STATION_TYPE, "Unknown Type")
-                event = "Docked" if event_type == EDEventNames.DOCKED else "Undocked"
-                message: str = f"⛴️ {event} at {station_name} ({station_type})"
-
-                status_msg = StatusMessage(
-                    message=message,
-                    timeout=5.0,
-                )
-            elif event_type in (
-                EDEventNames.DOCKING_GRANTED,
-                EDEventNames.DOCKING_REQUESTED,
-                EDEventNames.DOCKING_CANCELLED,
-                EDEventNames.DOCKING_TIMEOUT,
-            ):
-                station_name = raw_data.get(EDKeys.STATION_NAME, "Unknown Station")
-                station_type = raw_data.get(EDKeys.STATION_TYPE, "Unknown Type")
-                event = ""
-                if event_type == EDEventNames.DOCKING_GRANTED:
-                    event = "Docking Granted"
-                elif event_type == EDEventNames.DOCKING_REQUESTED:
-                    event = "Docking Requested"
-                elif event_type == EDEventNames.DOCKING_CANCELLED:
-                    event = "Docking Cancelled"
-                elif event_type == EDEventNames.DOCKING_TIMEOUT:
-                    event = "Docking Timeout"
-
-                message = f"⛴️ {event} at {station_name} ({station_type})"
-
-                status_msg = StatusMessage(
-                    message=message,
-                    timeout=5.0,
-                )
+            status_msg: StatusMessage = StatusMessageParser.parse(
+                event_type=event_type, raw_data=raw_data
+            )
             if status_msg and self.parent:
                 self.parent.send_to_output(status_msg)
 

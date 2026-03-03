@@ -3,15 +3,68 @@
 Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2026-03-04
 
-Purpose: Info Message Parser for EDMC events.
+Purpose: Info and Status Message Parsers for EDMC events.
 """
 
 from typing import Any, Dict
 from tkinter import font as tkFont
 
-from disco2.comm.messages import InfoMessage
+from disco2.comm.messages import InfoMessage, StatusMessage
 from disco2.jsktoolbox.attribtool import NoNewAttributes
 from disco2.keys import EDEventNames, EDKeys
+
+
+class StatusMessageParser(NoNewAttributes):
+    """Status Message Parser."""
+
+    @staticmethod
+    def parse(event_type: str, raw_data: Dict[str, Any]) -> StatusMessage:
+        """Parse an EDMC event and return an appropriate StatusMessage.
+
+        ### Arguments:
+        * event_type: str - The name of the EDMC event to parse.
+        * raw_data: Dict[str, Any] - Raw event data dictionary from EDMC.
+
+        ### Returns:
+        StatusMessage - Parsed message object with optional formatting attributes.
+        """
+
+        status_msg = StatusMessage(message="")  # Default empty message
+
+        if event_type in (EDEventNames.DOCKED, EDEventNames.UNDOCKED):
+            station_name = raw_data.get(EDKeys.STATION_NAME, "Unknown Station")
+            station_type = raw_data.get(EDKeys.STATION_TYPE, "Unknown Type")
+            event = "Docked" if event_type == EDEventNames.DOCKED else "Undocked"
+            message: str = f"⛴️ {event} at {station_name} ({station_type})"
+
+            status_msg = StatusMessage(
+                message=message,
+                timeout=5.0,
+            )
+        elif event_type in (
+            EDEventNames.DOCKING_GRANTED,
+            EDEventNames.DOCKING_REQUESTED,
+            EDEventNames.DOCKING_CANCELLED,
+            EDEventNames.DOCKING_TIMEOUT,
+        ):
+            station_name = raw_data.get(EDKeys.STATION_NAME, "Unknown Station")
+            station_type = raw_data.get(EDKeys.STATION_TYPE, "Unknown Type")
+            _labels: Dict[str, str] = {
+                EDEventNames.DOCKING_GRANTED: "Docking Granted",
+                EDEventNames.DOCKING_REQUESTED: "Docking Requested",
+                EDEventNames.DOCKING_CANCELLED: "Docking Cancelled",
+                EDEventNames.DOCKING_TIMEOUT: "Docking Timeout",
+            }
+            event = _labels.get(event_type, "")
+
+            message = f"⛴️ {event} at {station_name} ({station_type})"
+
+            status_msg = StatusMessage(
+                message=message,
+                timeout=5.0,
+            )
+
+        return status_msg
 
 
 class InfoMessageParser(NoNewAttributes):
