@@ -264,7 +264,7 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
                     message=message,
                     timeout=5.0,
                 )
-            if event_type in (
+            elif event_type in (
                 EDEventNames.DOCKING_GRANTED,
                 EDEventNames.DOCKING_REQUESTED,
                 EDEventNames.DOCKING_CANCELLED,
