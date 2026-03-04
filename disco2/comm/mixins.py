@@ -39,15 +39,7 @@ class MessageProducerMixin(BData):
     Examples: GUI Widgets, Load.py (Client).
     """
 
-    def _init_producer(self, dispatcher_queue: Queue) -> None:
-        """Initialize producer with dispatcher's input queue.
-
-        ### Arguments:
-        * dispatcher_queue: Queue - The main input queue of the Dispatcher.
-        """
-        self._set_data(
-            key=_Keys.DISPATCHER_QUEUE, value=dispatcher_queue, set_default_type=Queue
-        )
+    # #[PUBLIC PROPERTIES]#################################################################
 
     @property
     def dispatcher_queue(self) -> Queue:
@@ -61,6 +53,8 @@ class MessageProducerMixin(BData):
                 currentframe(),
             )
         return queue_var
+
+    # #[PUBLIC METHODS]####################################################################
 
     def send_to_dispatcher(self, msg: DiscoMessage) -> None:
         """Send message to the central Dispatcher.
@@ -78,6 +72,18 @@ class MessageProducerMixin(BData):
 
         self.dispatcher_queue.put(msg)
 
+    # #[PRIVATE METHODS]###################################################################
+
+    def _init_producer(self, dispatcher_queue: Queue) -> None:
+        """Initialize producer with dispatcher's input queue.
+
+        ### Arguments:
+        * dispatcher_queue: Queue - The main input queue of the Dispatcher.
+        """
+        self._set_data(
+            key=_Keys.DISPATCHER_QUEUE, value=dispatcher_queue, set_default_type=Queue
+        )
+
 
 class MessageConsumerMixin(BData):
     """Mixin for components that consume messages (Workers/Processors).
@@ -85,15 +91,7 @@ class MessageConsumerMixin(BData):
     Examples: DbProcessor, ScreenshotProcessor.
     """
 
-    def _init_consumer(self, input_queue: Optional[Queue] = None) -> None:
-        """Initialize consumer with an input queue.
-
-        If no queue is provided, a new one is created.
-        """
-        if input_queue is None:
-            input_queue = Queue()
-
-        self._set_data(key=_Keys.INPUT_QUEUE, value=input_queue, set_default_type=Queue)
+    # #[PUBLIC PROPERTIES]#################################################################
 
     @property
     def input_queue(self) -> Queue:
@@ -110,6 +108,8 @@ class MessageConsumerMixin(BData):
             )
         return queue_var
 
+    # #[PUBLIC METHODS]####################################################################
+
     def process_message(self, msg: DiscoMessage) -> None:
         """Process incoming message.
 
@@ -117,12 +117,26 @@ class MessageConsumerMixin(BData):
         """
         raise NotImplementedError(f"{self._c_name} must implement process_message()")
 
+    # #[PRIVATE METHODS]###################################################################
+
+    def _init_consumer(self, input_queue: Optional[Queue] = None) -> None:
+        """Initialize consumer with an input queue.
+
+        If no queue is provided, a new one is created.
+        """
+        if input_queue is None:
+            input_queue = Queue()
+
+        self._set_data(key=_Keys.INPUT_QUEUE, value=input_queue, set_default_type=Queue)
+
 
 class QueryableMixin(MessageProducerMixin):
     """Mixin for GUI components that need to query the database via Dispatcher.
 
     Implements the Request-Reply pattern.
     """
+
+    # #[PUBLIC METHODS]####################################################################
 
     def query_database(
         self, query_object: Any, timeout: float = 5.0

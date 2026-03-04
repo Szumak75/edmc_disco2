@@ -17,6 +17,8 @@ from disco2.keys import EDEventNames, EDKeys
 class StatusMessageParser(NoNewAttributes):
     """Status Message Parser."""
 
+    # #[STATIC/CLASS METHODS]##############################################################
+
     @staticmethod
     def parse(event_type: str, raw_data: Dict[str, Any]) -> StatusMessage:
         """Parse an EDMC event and return an appropriate StatusMessage.
@@ -69,6 +71,8 @@ class StatusMessageParser(NoNewAttributes):
 
 class InfoMessageParser(NoNewAttributes):
     """Info Message Parser."""
+
+    # #[STATIC/CLASS METHODS]##############################################################
 
     @staticmethod
     def parse(event_type: str, raw_data: Dict[str, Any]) -> InfoMessage:

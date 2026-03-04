@@ -33,6 +33,8 @@ class TkQueryableMixin(QueryableMixin):
     Uses 'after' callbacks to poll for response.
     """
 
+    # #[PUBLIC METHODS]####################################################################
+
     def query_database_async(
         self,
         query_object: Any,
@@ -76,6 +78,8 @@ class TkQueryableMixin(QueryableMixin):
         start_time = time.time()
         self._poll_response(reply_queue, callback, start_time, timeout, widget)
 
+    # #[PRIVATE METHODS]###################################################################
+
     def _poll_response(
         self,
         queue_var: Queue,
@@ -118,6 +122,8 @@ class TkConsumerMixin(MessageConsumerMixin):
     on the main UI thread.
     """
 
+    # #[PUBLIC METHODS]####################################################################
+
     def start_polling(
         self, widget: Optional[tk.Widget] = None, interval_ms: int = 100
     ) -> None:
@@ -139,6 +145,8 @@ class TkConsumerMixin(MessageConsumerMixin):
                 )
 
         self._poll_input_queue(widget, interval_ms)
+
+    # #[PRIVATE METHODS]###################################################################
 
     def _poll_input_queue(self, widget: tk.Widget, interval_ms: int) -> None:
         """Internal message processing loop."""
