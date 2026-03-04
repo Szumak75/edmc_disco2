@@ -202,16 +202,19 @@ class _SSGuiKeys(object, metaclass=ReadOnlyClass):
 
     ACTIVE_SOURCE: str = "__active_source__"
     APP: str = "__app__"
+    ATMOSPHERE_COMPOSITION_TOGGLE: str = "__atmosphere_composition_toggle__"
     AUTOCOMPLETE_QUEUE: str = "__autocomplete_queue__"
     AUTOCOMPLETE_RUNNING: str = "__autocomplete_running__"
     AUTOCOMPLETE_THREAD: str = "__autocomplete_thread__"
+    BIOLOGICAL_GENUSES_TOGGLE: str = "__biological_genuses_toggle__"
     DIALOG_QUEUE: str = "__dialog_queue__"
+    DISCOVERY_STATUS_TOGGLE: str = "__discovery_status_toggle__"
+    DISPLAY_SYSTEM_ADDRESS: str = "__display_system_address__"
     FRAME_REF: str = "__frame_ref__"
     ICON_CACHE: str = "__icon_cache__"
-    ATMOSPHERE_COMPOSITION_TOGGLE: str = "__atmosphere_composition_toggle__"
-    BIOLOGICAL_GENUSES_TOGGLE: str = "__biological_genuses_toggle__"
-    DISCOVERY_STATUS_TOGGLE: str = "__discovery_status_toggle__"
     MATERIALS_TOGGLE: str = "__materials_toggle__"
+    SELECTED_BODY_ID: str = "__selected_body_id__"
+    SELECTED_SYSTEM_ADDRESS: str = "__selected_system_address__"
     SIGNALS_TOGGLE: str = "__signals_toggle__"
     WORKER_RUNNING: str = "__worker_running__"
     WORKER_THREAD: str = "__worker_thread__"
@@ -304,6 +307,21 @@ class StarSystemGui(
         )
         self._set_data(
             key=_SSGuiKeys.BIOLOGICAL_GENUSES_TOGGLE, value=False, set_default_type=bool
+        )
+
+        # Body selection state: persists across background refreshes of the same system
+        self._set_data(
+            key=_SSGuiKeys.DISPLAY_SYSTEM_ADDRESS,
+            value=None,
+            set_default_type=Optional[int],
+        )
+        self._set_data(
+            key=_SSGuiKeys.SELECTED_BODY_ID, value=None, set_default_type=Optional[int]
+        )
+        self._set_data(
+            key=_SSGuiKeys.SELECTED_SYSTEM_ADDRESS,
+            value=None,
+            set_default_type=Optional[int],
         )
 
         self.logger.message_info = "StarSystemGui initialized"
@@ -410,7 +428,10 @@ class StarSystemGui(
 
         Called when the user clicks the cs_button. Switches active_source back
         to "current" and re-enriches the panel from the database.
+        Clears any body selection so the system overview is shown.
         """
+        self.__clear_body_selection()
+
         self._set_data(key=_SSGuiKeys.ACTIVE_SOURCE, value="current")
         css = self.current_star_system
         if css and css.system_address is not None:
@@ -602,6 +623,13 @@ class StarSystemGui(
         self.logger.message_info = "Worker thread stopped"
 
     # #[PRIVATE METHODS]#################################################################
+    def __clear_body_selection(self) -> None:
+        """Clear body selection to show system overview in info panel.
+        Clears SELECTED_BODY_ID and SELECTED_SYSTEM_ADDRESS so that the info panel reverts to showing the system overview instead of a specific body.
+        """
+        self._set_data(key=_SSGuiKeys.SELECTED_BODY_ID, value=None)
+        self._set_data(key=_SSGuiKeys.SELECTED_SYSTEM_ADDRESS, value=None)
+
     def __collect_latest_scan(self, first_msg: ScanMessage) -> ScanMessage:
         """Debounce a burst of ScanMessages, returning the latest for the same system.
 
@@ -645,6 +673,51 @@ class StarSystemGui(
             )
         return latest
 
+    def __restore_body_selection(self, star_system: StarSystem) -> None:
+        """Restore the previously selected body in the info panel after a refresh.
+
+        If a body was selected by the user before a background panel refresh
+        (e.g. ScanMessage), this method re-displays the body details in the
+        info panel, provided the refreshed system matches the one in which
+        the selection was made.
+
+        The selection is NOT restored when the system has changed (different
+        system_address), because in that case SELECTED_SYSTEM_ADDRESS will
+        not match star_system.system_address.
+
+        ### Arguments:
+        * star_system: StarSystem - The newly refreshed star system data.
+        """
+        body_id: Optional[int] = self._get_data(key=_SSGuiKeys.SELECTED_BODY_ID)
+        sel_addr: Optional[int] = self._get_data(key=_SSGuiKeys.SELECTED_SYSTEM_ADDRESS)
+
+        if body_id is None or sel_addr is None or star_system.system_address is None:
+            return
+
+        if sel_addr != star_system.system_address:
+            return
+
+        data_dict: Dict = star_system.star_system_data_dict
+        if not data_dict:
+            return
+
+        bodies: List[Dict] = data_dict.get("bodies") or []
+        system_name: str = data_dict.get("name") or star_system.star_system or ""
+
+        body_data: Optional[Dict] = next(
+            (b for b in bodies if b.get("body_id") == body_id), None
+        )
+        if body_data is None:
+            # Body no longer present in refreshed data – clear selection
+            self.__clear_body_selection()
+            return
+
+        # Rebuild children map to get up-to-date children for this body
+        _display_list, children_map = self.__build_body_display_list(bodies)
+        body_children: List[Dict] = children_map.get(body_id, [])
+
+        self.__show_body_in_info_panel(body_data, body_children, system_name)
+
     def __search_thread_func(self, system_name: str) -> None:
         """Background thread for processing star system search by name.
 
@@ -681,6 +754,7 @@ class StarSystemGui(
                 if not isinstance(data, Dict):
                     self.logger.message_warning = f"Unexpected response data type for '{system_name}': {type(data)}"
                     return
+                self.__clear_body_selection()
 
                 # Populate SearchStarSystem from DB response
                 sss: SearchStarSystem = self.search_star_system_data
@@ -836,6 +910,7 @@ class StarSystemGui(
             self.__ss_frame.update_display(star_system)
             self.__update_star_system_panel(star_system)
             self.__update_info_panel(star_system)
+            self.__restore_body_selection(star_system)
 
     def __update_star_system_panel(self, star_system: StarSystem) -> None:
         """Update the star system panel with sorted, filtered body list.
@@ -845,6 +920,10 @@ class StarSystemGui(
         """
         if not self.__ss_frame:
             return
+        # Track which system is currently rendered in the panel
+        self._set_data(
+            key=_SSGuiKeys.DISPLAY_SYSTEM_ADDRESS, value=star_system.system_address
+        )
         panel: VerticalScrolledTkFrame = self.__ss_frame.sss_panel
         for widget in panel.interior.winfo_children():
             widget.destroy()
@@ -1548,6 +1627,14 @@ class StarSystemGui(
         if not self.__ss_frame:
             return
 
+        # Persist body selection so it survives background panel refreshes
+        body_id: Optional[int] = body_data.get("body_id")
+        display_addr: Optional[int] = self._get_data(
+            key=_SSGuiKeys.DISPLAY_SYSTEM_ADDRESS
+        )
+        self._set_data(key=_SSGuiKeys.SELECTED_BODY_ID, value=body_id)
+        self._set_data(key=_SSGuiKeys.SELECTED_SYSTEM_ADDRESS, value=display_addr)
+
         info_panel: VerticalScrolledTkFrame = self.__ss_frame.sss_info_panel
         for widget in info_panel.interior.winfo_children():
             widget.destroy()
@@ -1627,7 +1714,10 @@ class StarSystemGui(
                 self.__info_panel_row("Atmosphere", atm)
             sp: Optional[float] = feat.get("surface_pressure")
             if sp:
-                self.__info_panel_row("Pressure", f"{sp / 101325:.2f} atm")
+                if float(f"{sp / 101325:.2f}") >= 0.1:
+                    self.__info_panel_row("Pressure", f"{sp / 101325:.2f} atm")
+                else:
+                    self.__info_panel_row("Pressure", f"{int(sp)} Pa")
             volc: Optional[str] = feat.get("volcanism")
             if volc:
                 self.__info_panel_row("Volcanism", volc)
@@ -1757,16 +1847,29 @@ class StarSystemGui(
                             genus.get("genus_localised") or genus.get("genus") or "?"
                         )
                         scans: List[Dict] = genus.get("scans") or []
-                        for scan in scans:
-                            species: str = (
-                                scan.get("species_localised")
-                                or scan.get("species")
-                                or ""
+                        if scans:
+                            for scan in scans:
+                                species: str = (
+                                    scan.get("species_localised")
+                                    or scan.get("species")
+                                    or ""
+                                )
+                                done: bool = scan.get("done") or False
+                                count_s: int = scan.get("count") or 0
+                                status: str = "✓" if done else f"{count_s}/3"
+                                self.__info_panel_row(
+                                    genus_name, f"{species} [{status}]"
+                                )
+                        else:
+                            # Genus detected from mapping; no scan data yet
+                            label: Optional[tk.Label] = self.__info_panel_row(
+                                genus_name, "🔍"
                             )
-                            done: bool = scan.get("done") or False
-                            count_s: int = scan.get("count") or 0
-                            status: str = "✓" if done else f"{count_s}/3"
-                            self.__info_panel_row(genus_name, f"{species} [{status}]")
+                            if label:
+                                CreateToolTip(
+                                    label,
+                                    "Genus detected from mapping; no scan data yet",
+                                )
                 if biological_genuses_section:
                     biological_genuses_section.bind(
                         "<Button-1>",
