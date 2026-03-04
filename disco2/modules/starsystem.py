@@ -2615,7 +2615,6 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
             return
         gui.request_autocomplete(text)
 
-    # #[PRIVATE PROPERTIES]#################################################################
     # #[PUBLIC PROPERTIES]#################################################################
     @property
     def sss_panel(self) -> VerticalScrolledTkFrame:
@@ -2712,5 +2711,6 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
             )
         return ss_entry
 
+    # #[PRIVATE PROPERTIES]################################################################
 
 # #[EOF]#######################################################################

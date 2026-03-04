@@ -633,16 +633,6 @@ class ScanMessage(DiscoMessage):
         self._set_data(key=_Keys.STAR_POS, value=star_pos, set_default_type=List[float])
         self._set_data(key=_Keys.SCAN_DATA, value=scan_data, set_default_type=Dict)
 
-    # #[PUBLIC METHODS]####################################################################
-    # #[PRIVATE METHODS]###################################################################
-    def __str__(self) -> str:
-        """String representation for debugging."""
-        return (
-            f"ScanMessage(star_system={self.star_system}, "
-            f"system_address={self.system_address}, "
-            f"star_pos={self.star_pos})"
-        )
-
     # #[PUBLIC PROPERTIES]#################################################################
     @property
     def scan_data(self) -> Dict[str, Any]:
@@ -711,6 +701,15 @@ class ScanMessage(DiscoMessage):
                 currentframe(),
             )
         return out
+
+    # #[PUBLIC METHODS]####################################################################
+    def __str__(self) -> str:
+        """String representation for debugging."""
+        return (
+            f"ScanMessage(star_system={self.star_system}, "
+            f"system_address={self.system_address}, "
+            f"star_pos={self.star_pos})"
+        )
 
 
 class InfoMessage(DiscoMessage):

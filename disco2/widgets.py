@@ -756,6 +756,103 @@ class RotatingLabel(tk.Frame, TkBase, BData):
                 set_default_type=Optional[tk.StringVar],
             )
 
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def capacity(self) -> int:
+        """Get the current capacity (maximum history size).
+
+        ### Returns:
+        int - The current capacity value.
+        """
+        value: Optional[int] = self._get_data(key=_Keys.CAPACITY)
+        if value is None:
+            raise Raise.error(
+                "Internal 'capacity' value is unexpectedly None.",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return value
+
+    @capacity.setter
+    def capacity(self, value: int) -> None:
+        """Set the capacity and trim history if needed.
+
+        ### Arguments:
+        * value: int - New capacity value (must be >= 1).
+
+        ### Raises:
+        * ValueError: If value < 1.
+        """
+        if value < 1:
+            raise Raise.error(
+                f"Capacity must be at least 1, got {value}.",
+                ValueError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+
+        self._set_data(key=_Keys.CAPACITY, value=value)
+        self._trim_history()
+        self._update_display()
+
+    @property
+    def direction(self) -> str:
+        """Get the current rotation direction.
+
+        ### Returns:
+        str - Current direction: "newest_first" or "oldest_first".
+        """
+        value: Optional[str] = self._get_data(key=_Keys.DIRECTION)
+        if value is None:
+            raise Raise.error(
+                "Internal 'direction' value is unexpectedly None.",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return value
+
+    @direction.setter
+    def direction(self, value: str) -> None:
+        """Set the rotation direction.
+
+        ### Arguments:
+        * value: str - Direction: "newest_first" or "oldest_first".
+
+        ### Raises:
+        * ValueError: If invalid direction value.
+        """
+        if value not in (self.Direction.NEWEST_FIRST, self.Direction.OLDEST_FIRST):
+            raise Raise.error(
+                f"Invalid direction '{value}', expected 'newest_first' or 'oldest_first'.",
+                ValueError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+
+        self._set_data(key=_Keys.DIRECTION, value=value)
+        # Note: Changing direction doesn't reorder existing history,
+        # only affects future additions
+
+    @property
+    def label(self) -> tk.Label:
+        """Get the internal display label widget.
+
+        ### Returns:
+        tk.Label - The label widget displaying the history.
+        """
+        value: Optional[tk.Label] = self._get_data(key=_Keys.DISPLAY_LABEL)
+        if value is None:
+            raise Raise.error(
+                "Internal 'label' widget is unexpectedly None.",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return value
+
+
     # #[PUBLIC METHODS]####################################################################
     def clear(self) -> None:
         """Clear all history and update display."""
@@ -915,103 +1012,6 @@ class RotatingLabel(tk.Frame, TkBase, BData):
         # Join history with newlines for display
         display_text = "\n".join(history) if history else ""
         label.config(text=display_text)
-
-    # #[PUBLIC PROPERTIES]#################################################################
-    @property
-    def capacity(self) -> int:
-        """Get the current capacity (maximum history size).
-
-        ### Returns:
-        int - The current capacity value.
-        """
-        value: Optional[int] = self._get_data(key=_Keys.CAPACITY)
-        if value is None:
-            raise Raise.error(
-                "Internal 'capacity' value is unexpectedly None.",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return value
-
-    @capacity.setter
-    def capacity(self, value: int) -> None:
-        """Set the capacity and trim history if needed.
-
-        ### Arguments:
-        * value: int - New capacity value (must be >= 1).
-
-        ### Raises:
-        * ValueError: If value < 1.
-        """
-        if value < 1:
-            raise Raise.error(
-                f"Capacity must be at least 1, got {value}.",
-                ValueError,
-                self._c_name,
-                currentframe=currentframe(),
-            )
-
-        self._set_data(key=_Keys.CAPACITY, value=value)
-        self._trim_history()
-        self._update_display()
-
-    @property
-    def direction(self) -> str:
-        """Get the current rotation direction.
-
-        ### Returns:
-        str - Current direction: "newest_first" or "oldest_first".
-        """
-        value: Optional[str] = self._get_data(key=_Keys.DIRECTION)
-        if value is None:
-            raise Raise.error(
-                "Internal 'direction' value is unexpectedly None.",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return value
-
-    @direction.setter
-    def direction(self, value: str) -> None:
-        """Set the rotation direction.
-
-        ### Arguments:
-        * value: str - Direction: "newest_first" or "oldest_first".
-
-        ### Raises:
-        * ValueError: If invalid direction value.
-        """
-        if value not in (self.Direction.NEWEST_FIRST, self.Direction.OLDEST_FIRST):
-            raise Raise.error(
-                f"Invalid direction '{value}', expected 'newest_first' or 'oldest_first'.",
-                ValueError,
-                self._c_name,
-                currentframe=currentframe(),
-            )
-
-        self._set_data(key=_Keys.DIRECTION, value=value)
-        # Note: Changing direction doesn't reorder existing history,
-        # only affects future additions
-
-    @property
-    def label(self) -> tk.Label:
-        """Get the internal display label widget.
-
-        ### Returns:
-        tk.Label - The label widget displaying the history.
-        """
-        value: Optional[tk.Label] = self._get_data(key=_Keys.DISPLAY_LABEL)
-        if value is None:
-            raise Raise.error(
-                "Internal 'label' widget is unexpectedly None.",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return value
-
 
 class RotatingMultiLabel(tk.Frame, TkBase, BData):
     """A label container that shows each history entry on its own Label.

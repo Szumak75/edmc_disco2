@@ -221,6 +221,216 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         # Start hidden to avoid interfering with EDMC's main window positioning
         self.withdraw()
 
+    # #[PROTECTED PROPERTIES]##############################################################
+    @property
+    def _star_system_tab(self) -> FormContainer:
+        """Get the star system tab widget.
+
+        ### Returns:
+        FormContainer - The star system tab widget container.
+
+        ### Raises:
+        * RuntimeError: If star_system_tab is None.
+        """
+        data: Optional[FormContainer] = self._get_data(
+            key=_Keys.STAR_SYSTEM_TAB, default_value=None
+        )
+        if data is None:
+            raise Raise.error(
+                f"Main dialog _star_system_tab is None, expected FormContainer.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return data
+
+    # #[PRIVATE PROPERTIES]################################################################
+    @property
+    def __app(self) -> "App":
+        """Get App instance.
+
+        ### Returns:
+        App - The application instance.
+
+        ### Raises:
+        * RuntimeError: If app is not initialized.
+        """
+        app = self._get_data(key=_Keys.APP)
+        if app is None:
+            raise Raise.error(
+                "App not initialized", RuntimeError, self._c_name, currentframe()
+            )
+        return app
+
+    @property
+    def __info_msg_queue(self) -> Queue:
+        """Get info message queue.
+
+        ### Returns:
+        Queue - The info message queue.
+
+        ### Raises:
+        * RuntimeError: If info message queue is not initialized.
+        """
+        queue: Optional[Queue] = self._get_data(key=_Keys.INFO_MSG_QUEUE)
+        if queue is None:
+            raise Raise.error(
+                "Info message queue not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return queue
+
+    @property
+    def __info_msg_stop_event(self) -> threading.Event:
+        """Get info message stop event.
+
+        ### Returns:
+        threading.Event - The info message stop event.
+
+        ### Raises:
+        * RuntimeError: If info message stop event is not initialized.
+        """
+        event: Optional[threading.Event] = self._get_data(key=_Keys.INFO_MSG_STOP)
+        if event is None:
+            raise Raise.error(
+                "Info message stop event not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return event
+
+    @property
+    def __info_msg_thread(self) -> threading.Thread:
+        """Get info message worker thread.
+
+        ### Returns:
+        threading.Thread - The info message worker thread.
+
+        ### Raises:
+        * RuntimeError: If info message worker thread is not initialized.
+        """
+        thread: Optional[threading.Thread] = self._get_data(key=_Keys.INFO_MSG_THREAD)
+        if thread is None:
+            raise Raise.error(
+                "Info message worker thread not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return thread
+
+    @property
+    def __status_bar(self) -> StatusBarTkFrame:
+        """Get the status bar widget.
+
+        ### Returns:
+        StatusBarTkFrame - The status bar widget.
+
+        ### Raises:
+        * RuntimeError: If status_bar is None.
+        """
+        data: Optional[StatusBarTkFrame] = self._get_data(
+            key=_Keys.STATUS_BAR, default_value=None
+        )
+        if data is None:
+            raise Raise.error(
+                f"Main dialog status_bar is None, expected StatusBarTkFrame.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return data
+
+    @property
+    def __status_msg_queue(self) -> Queue:
+        """Get status message queue.
+
+        ### Returns:
+        Queue - The internal status message queue.
+
+        ### Raises:
+        * RuntimeError: If status message queue is not initialized.
+        """
+        queue_obj: Optional[Queue] = self._get_data(
+            key=_Keys.STATUS_MSG_QUEUE, default_value=None
+        )
+        if queue_obj is None:
+            raise Raise.error(
+                "Status message queue not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return queue_obj
+
+    @property
+    def __status_stop_event(self) -> threading.Event:
+        """Get status stop event.
+
+        ### Returns:
+        threading.Event - The status stop event.
+
+        ### Raises:
+        * RuntimeError: If status stop event is not initialized.
+        """
+        event: Optional[threading.Event] = self._get_data(key=_Keys.STATUS_STOP)
+        if event is None:
+            raise Raise.error(
+                "Status stop event not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return event
+
+    @property
+    def __tabbed_form(self) -> TabbedForm:
+        """Get the tabbed form widget.
+
+        ### Returns:
+        TabbedForm - The tabbed form widget.
+
+        ### Raises:
+        * RuntimeError: If tabbed_form is None.
+        """
+        data: Optional[TabbedForm] = self._get_data(
+            key=_Keys.TAB_FORM, default_value=None
+        )
+        if data is None:
+            raise Raise.error(
+                f"Main dialog __tabbed_form is None, expected TabbedForm.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return data
+
+    @property
+    def __rotating_label(self) -> RotatingMultiLabel:
+        """Get the rotating label widget.
+
+        ### Returns:
+        RotatingMultiLabel - The rotating label widget.
+
+        ### Raises:
+        * RuntimeError: If rotating label is None.
+        """
+        data: Optional[RotatingMultiLabel] = self._get_data(
+            key=_Keys.ROT_LABEL, default_value=None
+        )
+        if data is None:
+            raise Raise.error(
+                f"Main dialog __rotating_label is None, expected RotatingMultiLabel.",
+                RuntimeError,
+                self._c_name,
+                currentframe=currentframe(),
+            )
+        return data
+
+
     # #[PUBLIC METHODS]####################################################################
     def close(self) -> None:
         """Close the dialog window."""
@@ -575,215 +785,5 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
                 pass
 
         self.logger.message_info = "Status listener stopped"
-
-    # #[PROTECTED PROPERTIES]##############################################################
-    @property
-    def _star_system_tab(self) -> FormContainer:
-        """Get the star system tab widget.
-
-        ### Returns:
-        FormContainer - The star system tab widget container.
-
-        ### Raises:
-        * RuntimeError: If star_system_tab is None.
-        """
-        data: Optional[FormContainer] = self._get_data(
-            key=_Keys.STAR_SYSTEM_TAB, default_value=None
-        )
-        if data is None:
-            raise Raise.error(
-                f"Main dialog _star_system_tab is None, expected FormContainer.",
-                RuntimeError,
-                self._c_name,
-                currentframe=currentframe(),
-            )
-        return data
-
-    # #[PRIVATE PROPERTIES]################################################################
-    @property
-    def __app(self) -> "App":
-        """Get App instance.
-
-        ### Returns:
-        App - The application instance.
-
-        ### Raises:
-        * RuntimeError: If app is not initialized.
-        """
-        app = self._get_data(key=_Keys.APP)
-        if app is None:
-            raise Raise.error(
-                "App not initialized", RuntimeError, self._c_name, currentframe()
-            )
-        return app
-
-    @property
-    def __info_msg_queue(self) -> Queue:
-        """Get info message queue.
-
-        ### Returns:
-        Queue - The info message queue.
-
-        ### Raises:
-        * RuntimeError: If info message queue is not initialized.
-        """
-        queue: Optional[Queue] = self._get_data(key=_Keys.INFO_MSG_QUEUE)
-        if queue is None:
-            raise Raise.error(
-                "Info message queue not initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return queue
-
-    @property
-    def __info_msg_stop_event(self) -> threading.Event:
-        """Get info message stop event.
-
-        ### Returns:
-        threading.Event - The info message stop event.
-
-        ### Raises:
-        * RuntimeError: If info message stop event is not initialized.
-        """
-        event: Optional[threading.Event] = self._get_data(key=_Keys.INFO_MSG_STOP)
-        if event is None:
-            raise Raise.error(
-                "Info message stop event not initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return event
-
-    @property
-    def __info_msg_thread(self) -> threading.Thread:
-        """Get info message worker thread.
-
-        ### Returns:
-        threading.Thread - The info message worker thread.
-
-        ### Raises:
-        * RuntimeError: If info message worker thread is not initialized.
-        """
-        thread: Optional[threading.Thread] = self._get_data(key=_Keys.INFO_MSG_THREAD)
-        if thread is None:
-            raise Raise.error(
-                "Info message worker thread not initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return thread
-
-    @property
-    def __status_bar(self) -> StatusBarTkFrame:
-        """Get the status bar widget.
-
-        ### Returns:
-        StatusBarTkFrame - The status bar widget.
-
-        ### Raises:
-        * RuntimeError: If status_bar is None.
-        """
-        data: Optional[StatusBarTkFrame] = self._get_data(
-            key=_Keys.STATUS_BAR, default_value=None
-        )
-        if data is None:
-            raise Raise.error(
-                f"Main dialog status_bar is None, expected StatusBarTkFrame.",
-                RuntimeError,
-                self._c_name,
-                currentframe=currentframe(),
-            )
-        return data
-
-    @property
-    def __status_msg_queue(self) -> Queue:
-        """Get status message queue.
-
-        ### Returns:
-        Queue - The internal status message queue.
-
-        ### Raises:
-        * RuntimeError: If status message queue is not initialized.
-        """
-        queue_obj: Optional[Queue] = self._get_data(
-            key=_Keys.STATUS_MSG_QUEUE, default_value=None
-        )
-        if queue_obj is None:
-            raise Raise.error(
-                "Status message queue not initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return queue_obj
-
-    @property
-    def __status_stop_event(self) -> threading.Event:
-        """Get status stop event.
-
-        ### Returns:
-        threading.Event - The status stop event.
-
-        ### Raises:
-        * RuntimeError: If status stop event is not initialized.
-        """
-        event: Optional[threading.Event] = self._get_data(key=_Keys.STATUS_STOP)
-        if event is None:
-            raise Raise.error(
-                "Status stop event not initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return event
-
-    @property
-    def __tabbed_form(self) -> TabbedForm:
-        """Get the tabbed form widget.
-
-        ### Returns:
-        TabbedForm - The tabbed form widget.
-
-        ### Raises:
-        * RuntimeError: If tabbed_form is None.
-        """
-        data: Optional[TabbedForm] = self._get_data(
-            key=_Keys.TAB_FORM, default_value=None
-        )
-        if data is None:
-            raise Raise.error(
-                f"Main dialog __tabbed_form is None, expected TabbedForm.",
-                RuntimeError,
-                self._c_name,
-                currentframe=currentframe(),
-            )
-        return data
-
-    @property
-    def __rotating_label(self) -> RotatingMultiLabel:
-        """Get the rotating label widget.
-
-        ### Returns:
-        RotatingMultiLabel - The rotating label widget.
-
-        ### Raises:
-        * RuntimeError: If rotating label is None.
-        """
-        data: Optional[RotatingMultiLabel] = self._get_data(
-            key=_Keys.ROT_LABEL, default_value=None
-        )
-        if data is None:
-            raise Raise.error(
-                f"Main dialog __rotating_label is None, expected RotatingMultiLabel.",
-                RuntimeError,
-                self._c_name,
-                currentframe=currentframe(),
-            )
-        return data
-
 
 # #[EOF]#######################################################################

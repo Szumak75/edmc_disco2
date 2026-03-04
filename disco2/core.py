@@ -332,32 +332,6 @@ class App(BData):
         """
         return __version_string__
 
-    # #[PROTECTED METHODS]#################################################################
-    def _attach_dispatcher(self, value: "Dispatcher") -> None:
-        """Set the journal dispatcher instance.
-
-        ### Arguments:
-        * value: Dispatcher - The journal dispatcher instance.
-
-        ### Raises:
-        * ValueError: If value is not a Dispatcher instance.
-        """
-        from disco2.comm.dispatcher import Dispatcher
-
-        if value is None or not isinstance(value, Dispatcher):
-            raise Raise.error(
-                f"Invalid journal dispatcher: '{value}: type {type(value)}'",
-                ValueError,
-                self._c_name,
-                currentframe(),
-            )
-
-        self._set_data(
-            key=_Keys.DISP,
-            value=value,
-            set_default_type=Dispatcher,
-        )
-
     # #[PUBLIC METHODS]####################################################################
     def commit(self) -> None:
         """Commit App initialization.
@@ -407,6 +381,32 @@ class App(BData):
             key=_Keys.LOG_SRV,
             value=None,
             set_default_type=Optional[LoggingServer],
+        )
+
+    # #[PROTECTED METHODS]#################################################################
+    def _attach_dispatcher(self, value: "Dispatcher") -> None:
+        """Set the journal dispatcher instance.
+
+        ### Arguments:
+        * value: Dispatcher - The journal dispatcher instance.
+
+        ### Raises:
+        * ValueError: If value is not a Dispatcher instance.
+        """
+        from disco2.comm.dispatcher import Dispatcher
+
+        if value is None or not isinstance(value, Dispatcher):
+            raise Raise.error(
+                f"Invalid journal dispatcher: '{value}: type {type(value)}'",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+
+        self._set_data(
+            key=_Keys.DISP,
+            value=value,
+            set_default_type=Dispatcher,
         )
 
     # #[PRIVATE METHODS]###################################################################
@@ -572,166 +572,6 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
                 value=master,
                 set_default_type=tk.Misc,
             )
-
-    # #[PUBLIC METHODS]####################################################################
-    def edmc_plugin_app(self, parent: Any) -> tk.Frame:
-        """Get EDMC plugin panel.
-
-        ### Arguments:
-        * parent: Any - Parent widget (nb.Frame in EDMC, tk.Widget in tests).
-
-        ### Returns:
-        tk.Frame - Plugin panel frame.
-        """
-        frame = tk.Frame(parent)
-        frame.columnconfigure(0, weight=0)
-        frame.columnconfigure(1, weight=1)
-        frame.rowconfigure(0, weight=0)
-        frame.rowconfigure(1, weight=0)
-        frame.rowconfigure(2, weight=0)
-
-        tk.Label(frame, text="System:").grid(
-            row=0, column=0, padx=1, pady=1, sticky=tk.W
-        )
-        tk.Label(frame, text="Jump to:").grid(
-            row=1, column=0, padx=1, pady=1, sticky=tk.W
-        )
-
-        system_label = tk.Label(frame, text="")
-        jump_to_label = tk.Label(frame, text="")
-
-        self._set_data(
-            key=_Keys.SS_LABEL,
-            value=system_label,
-            set_default_type=tk.Label,
-        )
-
-        self._set_data(
-            key=_Keys.JT_LABEL,
-            value=jump_to_label,
-            set_default_type=tk.Label,
-        )
-
-        system_label.grid(row=0, column=1, padx=1, pady=1, sticky=tk.W)
-        jump_to_label.grid(row=1, column=1, padx=1, pady=1, sticky=tk.W)
-
-        # Panel UI setup goes here
-        button = tk.Button(
-            frame,
-            text="Disco2",
-            command=self.__edmc_plugin_app_action,
-        )
-        button.grid(row=2, column=0, columnspan=2, padx=1, pady=1, sticky=tk.EW)
-        CreateToolTip(button, "Show Disco2 dialog")
-
-        if theme:
-            theme.update(frame)
-        return frame
-
-    def journal_dispatcher(self, cmdr: str, journal: Dict[str, Any]) -> None:
-        """Dispatch journal events to background processor.
-
-        Non-blocking method that queues journal events for processing by
-        the Dispatcher worker thread. This ensures the EDMC main
-        thread remains responsive while journal events are processed.
-
-        This method should be called from EDMC's journal_entry() callback
-        to forward journal events to the plugin's processing pipeline.
-
-        ### Arguments:
-        * cmdr: str - The current commander name.
-        * journal: Dict[str, Any] - The journal event data dictionary.
-        """
-        dispatcher: "Dispatcher" = self._dispatcher
-        dispatcher.journal_dispatcher(cmdr, journal)
-
-    def refresh_screenshot_converter(self) -> None:
-        """Refresh screenshot converter configuration and GUI.
-
-        Should be called when screenshot converter configuration changes
-        (e.g., from prefs_changed callback). Only refreshes if dialog exists.
-        """
-        # Check if dialog exists (lazy initialization - might not exist yet)
-        dialog: Optional[Disco2MainDialog] = self._get_data(
-            key=_Keys.WINDOW, default_value=None
-        )
-        if dialog is None:
-            # Dialog doesn't exist yet, nothing to refresh
-            return
-
-        if isinstance(dialog, Disco2MainDialog):
-            # Access PicConverter using the dialog's _Keys
-            try:
-                # Import _Keys from dialogs module
-                from disco2.dialogs import _Keys as DialogKeys
-
-                pic_converter: Optional[PicConverter] = dialog._get_data(
-                    key=DialogKeys.PIC_CONVERTER, default_value=None
-                )
-                if pic_converter is not None:
-                    pic_converter.reload_config()
-                    self.logger.message_debug = (
-                        "Screenshot converter configuration refreshed"
-                    )
-            except Exception as exc:
-                self.logger.message_warning = (
-                    f"Failed to refresh screenshot converter: {exc}"
-                )
-
-    def set_master_widget(self, master: tk.Misc) -> None:
-        """Store master widget reference for dialog creation.
-
-        This method should be called from plugin_app() to provide the parent
-        widget reference needed for lazy dialog initialization.
-
-        ### Arguments:
-        * master: tk.Misc - Parent widget (typically EDMC main window).
-        """
-        self._set_data(
-            key=_Keys.MASTER,
-            value=master,
-            set_default_type=tk.Misc,
-        )
-
-    def stop(self) -> None:
-        """Stop the Disco2 plugin.
-
-        Cleanly shuts down journal dispatcher, database processor, screenshot processor,
-        and star system processor, ensuring all pending operations are completed.
-        """
-        self.logger.message_info = "Stopping Disco2 plugin"
-
-        # close main dialog if open (only if already created)
-        dialog: Optional[Disco2MainDialog] = self._get_data(
-            key=_Keys.WINDOW, default_value=None
-        )
-        if dialog:
-            self._status_processor.detach_dialog()
-            dialog.hide()
-            dialog.close()
-
-        # Stop journal dispatcher and database processor
-        self._dispatcher.stop()
-        self.__stop_output_listener()
-        time.sleep(0.2)  # Allow dispatcher to stop
-
-        # Stop screenshot processor
-        self._screenshot_processor.stop()
-        time.sleep(0.2)  # Allow screenshot processor to stop
-
-        # Stop star system processor
-        self._starsystem_processor.stop()
-        time.sleep(0.2)  # Allow star system processor to stop
-
-        # Stop status processor
-        self._status_processor.stop()
-        time.sleep(0.2)  # Allow status processor to stop
-
-        # Stop database processor
-        self._db_processor.stop()
-        time.sleep(0.2)  # Allow database processor to stop
-
-        self.logger.message_info = "Disco2 plugin stopped"
 
     # #[PROTECTED PROPERTIES]##############################################################
     @property
@@ -1010,6 +850,166 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
                 currentframe(),
             )
         return label
+
+    # #[PUBLIC METHODS]####################################################################
+    def edmc_plugin_app(self, parent: Any) -> tk.Frame:
+        """Get EDMC plugin panel.
+
+        ### Arguments:
+        * parent: Any - Parent widget (nb.Frame in EDMC, tk.Widget in tests).
+
+        ### Returns:
+        tk.Frame - Plugin panel frame.
+        """
+        frame = tk.Frame(parent)
+        frame.columnconfigure(0, weight=0)
+        frame.columnconfigure(1, weight=1)
+        frame.rowconfigure(0, weight=0)
+        frame.rowconfigure(1, weight=0)
+        frame.rowconfigure(2, weight=0)
+
+        tk.Label(frame, text="System:").grid(
+            row=0, column=0, padx=1, pady=1, sticky=tk.W
+        )
+        tk.Label(frame, text="Jump to:").grid(
+            row=1, column=0, padx=1, pady=1, sticky=tk.W
+        )
+
+        system_label = tk.Label(frame, text="")
+        jump_to_label = tk.Label(frame, text="")
+
+        self._set_data(
+            key=_Keys.SS_LABEL,
+            value=system_label,
+            set_default_type=tk.Label,
+        )
+
+        self._set_data(
+            key=_Keys.JT_LABEL,
+            value=jump_to_label,
+            set_default_type=tk.Label,
+        )
+
+        system_label.grid(row=0, column=1, padx=1, pady=1, sticky=tk.W)
+        jump_to_label.grid(row=1, column=1, padx=1, pady=1, sticky=tk.W)
+
+        # Panel UI setup goes here
+        button = tk.Button(
+            frame,
+            text="Disco2",
+            command=self.__edmc_plugin_app_action,
+        )
+        button.grid(row=2, column=0, columnspan=2, padx=1, pady=1, sticky=tk.EW)
+        CreateToolTip(button, "Show Disco2 dialog")
+
+        if theme:
+            theme.update(frame)
+        return frame
+
+    def journal_dispatcher(self, cmdr: str, journal: Dict[str, Any]) -> None:
+        """Dispatch journal events to background processor.
+
+        Non-blocking method that queues journal events for processing by
+        the Dispatcher worker thread. This ensures the EDMC main
+        thread remains responsive while journal events are processed.
+
+        This method should be called from EDMC's journal_entry() callback
+        to forward journal events to the plugin's processing pipeline.
+
+        ### Arguments:
+        * cmdr: str - The current commander name.
+        * journal: Dict[str, Any] - The journal event data dictionary.
+        """
+        dispatcher: "Dispatcher" = self._dispatcher
+        dispatcher.journal_dispatcher(cmdr, journal)
+
+    def refresh_screenshot_converter(self) -> None:
+        """Refresh screenshot converter configuration and GUI.
+
+        Should be called when screenshot converter configuration changes
+        (e.g., from prefs_changed callback). Only refreshes if dialog exists.
+        """
+        # Check if dialog exists (lazy initialization - might not exist yet)
+        dialog: Optional[Disco2MainDialog] = self._get_data(
+            key=_Keys.WINDOW, default_value=None
+        )
+        if dialog is None:
+            # Dialog doesn't exist yet, nothing to refresh
+            return
+
+        if isinstance(dialog, Disco2MainDialog):
+            # Access PicConverter using the dialog's _Keys
+            try:
+                # Import _Keys from dialogs module
+                from disco2.dialogs import _Keys as DialogKeys
+
+                pic_converter: Optional[PicConverter] = dialog._get_data(
+                    key=DialogKeys.PIC_CONVERTER, default_value=None
+                )
+                if pic_converter is not None:
+                    pic_converter.reload_config()
+                    self.logger.message_debug = (
+                        "Screenshot converter configuration refreshed"
+                    )
+            except Exception as exc:
+                self.logger.message_warning = (
+                    f"Failed to refresh screenshot converter: {exc}"
+                )
+
+    def set_master_widget(self, master: tk.Misc) -> None:
+        """Store master widget reference for dialog creation.
+
+        This method should be called from plugin_app() to provide the parent
+        widget reference needed for lazy dialog initialization.
+
+        ### Arguments:
+        * master: tk.Misc - Parent widget (typically EDMC main window).
+        """
+        self._set_data(
+            key=_Keys.MASTER,
+            value=master,
+            set_default_type=tk.Misc,
+        )
+
+    def stop(self) -> None:
+        """Stop the Disco2 plugin.
+
+        Cleanly shuts down journal dispatcher, database processor, screenshot processor,
+        and star system processor, ensuring all pending operations are completed.
+        """
+        self.logger.message_info = "Stopping Disco2 plugin"
+
+        # close main dialog if open (only if already created)
+        dialog: Optional[Disco2MainDialog] = self._get_data(
+            key=_Keys.WINDOW, default_value=None
+        )
+        if dialog:
+            self._status_processor.detach_dialog()
+            dialog.hide()
+            dialog.close()
+
+        # Stop journal dispatcher and database processor
+        self._dispatcher.stop()
+        self.__stop_output_listener()
+        time.sleep(0.2)  # Allow dispatcher to stop
+
+        # Stop screenshot processor
+        self._screenshot_processor.stop()
+        time.sleep(0.2)  # Allow screenshot processor to stop
+
+        # Stop star system processor
+        self._starsystem_processor.stop()
+        time.sleep(0.2)  # Allow star system processor to stop
+
+        # Stop status processor
+        self._status_processor.stop()
+        time.sleep(0.2)  # Allow status processor to stop
+
+        # Stop database processor
+        self._db_processor.stop()
+        time.sleep(0.2)  # Allow database processor to stop
+
+        self.logger.message_info = "Disco2 plugin stopped"
 
     # #[PRIVATE METHODS]###################################################################
     def __edmc_plugin_app_action(self) -> None:
