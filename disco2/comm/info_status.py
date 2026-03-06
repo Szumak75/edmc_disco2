@@ -11,7 +11,7 @@ from tkinter import font as tkFont
 
 from disco2.comm.messages import InfoMessage, StatusMessage
 from disco2.jsktoolbox.attribtool import NoNewAttributes
-from disco2.keys import EDEventNames, EDKeys
+from disco2.keys import EDEventNames, EDKeys, EDMCEventFilter
 
 
 class StatusMessageParser(NoNewAttributes):
@@ -156,6 +156,23 @@ class InfoMessageParser(NoNewAttributes):
                     foreground_color="blue",
                     font=tkFont.Font(weight="bold"),
                 )
+        # Vessel Events
+        elif event_type in EDMCEventFilter.vessel_event_filter:
+            if event_type == EDEventNames.LIFTOFF:
+                if raw_data.get(EDKeys.ON_PLANET, False):
+                    info_msg = InfoMessage(
+                        message="🚀 Vessel Liftoff!",
+                        foreground_color="orange",
+                        font=tkFont.Font(weight="bold"),
+                    )
+            elif event_type == EDEventNames.TOUCHDOWN:
+                if raw_data.get(EDKeys.ON_PLANET, False):
+                    info_msg = InfoMessage(
+                        message="🛬 Vessel Touchdown!",
+                        foreground_color="green",
+                        font=tkFont.Font(weight="bold"),
+                    )
+        
         return info_msg
 
 

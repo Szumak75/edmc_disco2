@@ -1165,6 +1165,15 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.UNDER_ATTACK: True,
         EDEventNames.DOCKING_DENIED: True,
         EDEventNames.FSS_SIGNAL_DISCOVERED: True,
+        EDEventNames.LIFTOFF: True,
+        EDEventNames.TOUCHDOWN: True,
+        EDEventNames.LAUNCH_SRV: True,
+        EDEventNames.DOCK_SRV: True,
+        EDEventNames.SRV_DESTROYED: True,
+        EDEventNames.LAUNCH_FIGHTER: True,
+        EDEventNames.FIGHTER_DESTROYED: True,
+        EDEventNames.FIGHTER_REBUILT: True,
+        EDEventNames.CREW_LAUNCH_FIGHTER: True,
     }
 
     # Status Event Filter
@@ -1175,6 +1184,19 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.DOCKING_REQUESTED: True,
         EDEventNames.DOCKING_CANCELLED: True,
         EDEventNames.DOCKING_TIMEOUT: True,
+    }
+
+    # Vessel Event Filter
+    vessel_event_filter: Dict[str, bool] = {
+        EDEventNames.LAUNCH_SRV: True,
+        EDEventNames.DOCK_SRV: True,
+        EDEventNames.SRV_DESTROYED: True,
+        EDEventNames.LAUNCH_FIGHTER: True,
+        EDEventNames.FIGHTER_DESTROYED: True,
+        EDEventNames.FIGHTER_REBUILT: True,
+        EDEventNames.CREW_LAUNCH_FIGHTER: True,
+        EDEventNames.LIFTOFF: True,
+        EDEventNames.TOUCHDOWN: True,
     }
 
     # Unwanted Event Filter
