@@ -161,18 +161,24 @@ class InfoMessageParser(NoNewAttributes):
             if event_type == EDEventNames.LIFTOFF:
                 if raw_data.get(EDKeys.ON_PLANET, False):
                     info_msg = InfoMessage(
-                        message="🚀 Vessel Liftoff!",
-                        foreground_color="orange",
-                        font=tkFont.Font(weight="bold"),
+                        message="🚀 Vessel Liftoff!", foreground_color="orange"
                     )
             elif event_type == EDEventNames.TOUCHDOWN:
                 if raw_data.get(EDKeys.ON_PLANET, False):
                     info_msg = InfoMessage(
-                        message="🛬 Vessel Touchdown!",
-                        foreground_color="green",
-                        font=tkFont.Font(weight="bold"),
+                        message="🛬 Vessel Touchdown!", foreground_color="green"
                     )
-        
+            elif event_type == EDEventNames.APPROACH_BODY:
+                info_msg = InfoMessage(
+                    message=f"🌍 Approaching {raw_data.get(EDKeys.BODY, 'Unknown Body')}!",
+                    foreground_color="blue",
+                )
+            elif event_type == EDEventNames.LEAVE_BODY:
+                info_msg = InfoMessage(
+                    message=f"🌌 Leaving {raw_data.get(EDKeys.BODY, 'Unknown Body')}!",
+                    foreground_color="gray",
+                )
+
         return info_msg
 
 

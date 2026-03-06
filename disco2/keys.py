@@ -1174,6 +1174,9 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.FIGHTER_DESTROYED: True,
         EDEventNames.FIGHTER_REBUILT: True,
         EDEventNames.CREW_LAUNCH_FIGHTER: True,
+        EDEventNames.APPROACH_BODY: True,
+        EDEventNames.LEAVE_BODY: True,
+        EDEventNames.APPROACH_SETTLEMENT: True,
     }
 
     # Status Event Filter
@@ -1197,6 +1200,8 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.CREW_LAUNCH_FIGHTER: True,
         EDEventNames.LIFTOFF: True,
         EDEventNames.TOUCHDOWN: True,
+        EDEventNames.APPROACH_BODY: True,
+        EDEventNames.LEAVE_BODY: True,
     }
 
     # Unwanted Event Filter
