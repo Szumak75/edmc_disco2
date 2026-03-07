@@ -11,3 +11,6 @@
 
 # statek zbliżył się do planety
 { "timestamp":"2026-03-06T22:36:34Z", "event":"ApproachBody", "StarSystem":"Col 132 Sector ES-Y c15-23", "SystemAddress":6408661570170, "Body":"Col 132 Sector ES-Y c15-23 A 2 a", "BodyID":31 }
+
+# promocja naukowca odnośnie egzobiologii
+{ "timestamp":"2026-03-06T23:05:31Z", "event":"Promotion", "Exobiologist":9 }
