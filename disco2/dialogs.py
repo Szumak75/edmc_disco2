@@ -39,7 +39,7 @@ from disco2.comm.messages import StatusMessage, InfoMessage
 
 if TYPE_CHECKING:
     from disco2.comm.dispatcher import Dispatcher
-    from disco2.modules import ScreenshotProcessor, StarSystemProcessor, StarSystemGui
+    from disco2.modules import ScreenshotProcessor, StarSystemGui
     from disco2.core import App
 
 
@@ -146,7 +146,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         master: Optional[tk.Widget],
         app: "App",
         screenshot_processor: "ScreenshotProcessor",
-        starsystem_processor: "StarSystemProcessor",
+        starsystem_queue: Queue,
         configuration: "Configuration",
     ) -> None:
         """Initialize the main dialog.
@@ -157,7 +157,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         * master: Optional[tk.Widget] - Parent widget.
         * app: App - Application instance for logging.
         * screenshot_processor: ScreenshotProcessor - Screenshot processor (for accessing dialog_queue).
-        * starsystem_processor: StarSystemProcessor - Star system processor (for accessing dialog_queue).
+        * starsystem_queue: Queue - Queue registered with Dispatcher for star system events.
         * configuration: Configuration - Configuration instance for storing window geometry.
         """
         super().__init__(master=master)
@@ -196,11 +196,11 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
             )
 
         # Create StarSystemGui if we have required dependencies
-        if app and starsystem_processor:
+        if app and starsystem_queue is not None:
             from disco2.modules import StarSystemGui
 
-            # Get dialog_queue from processor (loose coupling via property)
-            starsystem_gui = StarSystemGui(app, starsystem_processor.dialog_queue)
+            # StarSystemGui reads directly from the Dispatcher broadcast queue
+            starsystem_gui = StarSystemGui(app, starsystem_queue)
             # Start worker thread
             starsystem_gui.start_worker()
             self._set_data(

@@ -21,7 +21,6 @@ if TYPE_CHECKING:
     from .screenshot import ScreenshotProcessor as ScreenshotProcessor
     from .screenshot import _PCKeys as _PCKeys
     from .starsystem import StarSystemGui as StarSystemGui
-    from .starsystem import StarSystemProcessor as StarSystemProcessor
     from .starsystem import _SSGuiKeys as _SSGuiKeys
     from .status import StatusClientMixin as StatusClientMixin
     from .status import StatusProcessor as StatusProcessor
@@ -31,7 +30,6 @@ __all__: List[str] = [
     "ScreenshotProcessor",
     "_PCKeys",
     "StarSystemGui",
-    "StarSystemProcessor",
     "_SSGuiKeys",
     "StatusClientMixin",
     "StatusProcessor",
@@ -42,7 +40,6 @@ _EXPORT_MAP: Dict[str, Tuple[str, str]] = {
     "ScreenshotProcessor": ("screenshot", "ScreenshotProcessor"),
     "_PCKeys": ("screenshot", "_PCKeys"),
     "StarSystemGui": ("starsystem", "StarSystemGui"),
-    "StarSystemProcessor": ("starsystem", "StarSystemProcessor"),
     "_SSGuiKeys": ("starsystem", "_SSGuiKeys"),
     "StatusClientMixin": ("status", "StatusClientMixin"),
     "StatusProcessor": ("status", "StatusProcessor"),

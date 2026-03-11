@@ -5,14 +5,12 @@ Created: 2026-02-07
 
 Purpose: Module for managing star system data and related UI components.
 
-Provides background processing and GUI components for tracking and displaying
-Elite Dangerous star system information:
-- StarSystemProcessor: Background worker thread. Consumes LocationMessage and
-  ScanMessage events, updates CurrentStarSystem and JumpToStarSystem state,
-  and forwards GUI update requests to the dialog queue.
+Provides GUI components for tracking and displaying Elite Dangerous star
+system information:
 - StarSystemGui: Tkinter panel widget embedded in the main dialog. Displays
   the current and jump-to star system data, body list with icons, and provides
-  a system search interface backed by database queries.
+  a system search interface backed by database queries. Receives LocationMessage
+  and ScanMessage events directly from the Dispatcher broadcast queue.
 """
 
 # #[MODULES]###########################################################################
@@ -40,7 +38,6 @@ from disco2.data import (
 from disco2.gfx_data import get_body_icon_key, get_icon_data
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
-from disco2.jsktoolbox.basetool import ThBaseObject
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.tktool import TkBase
@@ -52,10 +49,9 @@ if TYPE_CHECKING:
 
 
 class _Keys(object, metaclass=ReadOnlyClass):
-    """Keys for StarSystemProcessor internal storage."""
+    """Keys for StarSystemGui internal storage."""
 
     AFTER_ID: str = "__after_id__"
-    DIALOG_QUEUE: str = "__dialog_queue__"
     GUI_REF: str = "__gui_ref__"
 
     # PANEL
@@ -67,143 +63,6 @@ class _Keys(object, metaclass=ReadOnlyClass):
     SS_ENTRY: str = "__ss_entry__"
     SS_ENTRY_VAR: str = "__ss_entry_var__"
     STAR_SYSTEM_FRAME: str = "__star_system_name__"
-
-
-class StarSystemProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMixin):
-    """Processor for handling star system journal events.
-
-    Background worker thread that processes star system-related journal events
-    from the event queue and performs necessary actions based on the events received.
-    """
-
-    # #[CONSTRUCTOR]#######################################################################
-    def __init__(self, app: "App", queue: Optional[Queue] = None) -> None:
-        """Initialize the StarSystemProcessor.
-
-        ### Arguments:
-        * app: App - Reference to the main App object for accessing
-          configuration, logging, and other components.
-        * queue: Optional[Queue] - Queue for handling star system events.
-        """
-        # Attach logger
-        self.attach_logger(server=app.logging_server, name=self._c_name)
-
-        self._stop_event = threading.Event()
-        self._thread = None
-        self._debug = False
-        if app.debug:
-            self._debug = True
-
-        # init message consumer mixin (creates self._input_queue)
-        self._init_consumer(queue)
-
-        # Note: The actual processing logic will be implemented in the worker thread
-        # method, which will be started separately after initialization.
-        self._set_data(
-            key=_Keys.DIALOG_QUEUE,
-            value=Queue(),
-            set_default_type=Queue,
-        )
-
-    # #[PUBLIC METHODS]####################################################################
-    def process_message(self, msg: DiscoMessage) -> None:
-        """Process incoming DiscoMessage from the event queue.
-
-        Converts V2 message format to the format expected by legacy processing logic.
-
-        ### Arguments:
-        * msg: DiscoMessage - Message object containing star system event data.
-        """
-        if isinstance(msg, LocationMessage):
-            # This is an example of how we might convert a LocationMessage to the expected format
-            self.logger.message_info = f"Received LocationMessage in StarSystemProcessor: {msg} - Processing logic pending"
-            if isinstance(msg.star_system, CurrentStarSystem):
-                star_system_data = {
-                    "StarSystem": msg.star_system.star_system,
-                    "StarPos": msg.star_system.star_position,
-                    "SystemAddress": msg.star_system.system_address,
-                    # Add other necessary fields as needed
-                }
-                self.logger.message_debug = (
-                    f"Converted LocationMessage to legacy format: {star_system_data}"
-                )
-                self.dialog_queue.put(msg)
-        elif isinstance(msg, ScanMessage):
-            # Forward scan notifications to StarSystemGui for live panel updates
-            self.dialog_queue.put(msg)
-        else:
-            self.logger.message_warning = f"Received unknown message type in StarSystemProcessor: {type(msg)} - Ignoring"
-
-    def start(self) -> None:
-        """Start the star system processor thread.
-
-        Creates and starts a new background thread for processing star system events.
-        If the thread is already running, this method returns without action.
-        """
-        if self._thread and self._thread.is_alive():
-            return
-
-        self.logger.message_info = "Starting Star System Processor"
-        self._thread = threading.Thread(
-            target=self._run, name="StarSystemProcessorThread", daemon=False
-        )
-        self._thread.start()
-
-    def stop(self) -> None:
-        """Stop the star system processor thread.
-
-        Signals the worker thread to stop and waits for it to complete.
-        If the thread is not running, this method returns without action.
-        """
-        if self._thread and self._thread.is_alive():
-            self.logger.message_info = "Stopping Star System Processor"
-            if self._stop_event:
-                self._stop_event.set()
-            self._thread.join()
-            time.sleep(0.2)  # Allow thread to stop
-
-    # #[PROTECTED METHODS]#################################################################
-    def _run(self) -> None:
-        """Worker thread main loop for processing messages.
-
-        Continuously polls the input queue for new messages and processes them
-        until the stop event is set.
-        """
-        while not self.stopped:
-            try:
-                msg = self.input_queue.get(timeout=0.2)
-
-                if isinstance(msg, DiscoMessage):
-                    # Placeholder for actual message processing logic
-                    self.process_message(msg)
-
-            except queue.Empty:
-                continue
-
-    # #[PUBLIC PROPERTIES]#################################################################
-    @property
-    def dialog_queue(self) -> Queue:
-        """Queue for communication with StarSystemGui component.
-
-        ### Returns:
-        Queue - Communication queue instance.
-
-        ### Raises:
-        * RuntimeError: If the dialog queue is not properly initialized.
-        """
-        queue: Optional[Queue] = self._get_data(
-            key=_Keys.DIALOG_QUEUE, default_value=None
-        )
-        if queue is None:
-            raise Raise.error(
-                f"Dialog queue not properly initialized: {type(queue)}",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return queue
-
-    # #[PRIVATE PROPERTIES]################################################################
 
 
 class _SSGuiKeys(object, metaclass=ReadOnlyClass):

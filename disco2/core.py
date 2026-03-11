@@ -44,7 +44,7 @@ from disco2.data import CurrentStarSystemMixin, JumpToStarSystemMixin
 if TYPE_CHECKING:
     from disco2.comm.dispatcher import Dispatcher
     from disco2.comm.db_processor import DbProcessor
-    from disco2.modules import ScreenshotProcessor, StarSystemProcessor
+    from disco2.modules import ScreenshotProcessor
 
 # Optional EDMC imports (not available during testing)
 try:
@@ -82,7 +82,7 @@ class _Keys(object, metaclass=ReadOnlyClass):
     PLUGIN_DIR: str = "__plugin_directory__"
     SSP: str = "__screenshot_processor__"
     SS_LABEL: str = "__star_system_label__"
-    SSysP: str = "__starsystem_processor__"
+    SSysQ: str = "__starsystem_queue__"
     STATUS_PROC: str = "__status_processor__"
     WINDOW: str = "__main_window__"
 
@@ -475,7 +475,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         # Import V2 components
         from disco2.comm.dispatcher import Dispatcher
         from disco2.comm.db_processor import DbProcessor
-        from disco2.modules import StarSystemProcessor, ScreenshotProcessor
+        from disco2.modules import ScreenshotProcessor
 
         # Store app reference for lazy dialog initialization
         self._set_data(
@@ -525,12 +525,12 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
             set_default_type=ScreenshotProcessor,
         )
 
-        # Initialize Star System Processor
-        starsystem_processor = StarSystemProcessor(app)
+        # Create dedicated queue for Dispatcher → StarSystemGui communication
+        starsystem_queue = Queue()
         self._set_data(
-            key=_Keys.SSysP,
-            value=starsystem_processor,
-            set_default_type=StarSystemProcessor,
+            key=_Keys.SSysQ,
+            value=starsystem_queue,
+            set_default_type=Queue,
         )
 
         # Initialize output queue for Dispatcher to send messages to the main dialog (loose coupling)
@@ -542,7 +542,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         # Register Queues with Dispatcher
         dispatcher.register_db_queue(db_processor.input_queue)
         dispatcher.register_screenshot_queue(screenshot_processor.input_queue)
-        dispatcher.register_gui_queue(starsystem_processor.input_queue)
+        dispatcher.register_gui_queue(starsystem_queue)
         dispatcher.register_gui_queue(output_queue)
 
         # Register GUI queues later when created
@@ -558,7 +558,6 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         # Start Processors
         self._db_processor.start()
         self._screenshot_processor.start()
-        self._starsystem_processor.start()
         self._status_processor.start()
 
         # Start Dispatcher last
@@ -636,7 +635,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
             master = self._get_data(key=_Keys.MASTER, default_value=None)
             app: Optional[App] = self._get_data(key=_Keys.APP, default_value=None)
             screenshot_processor: "ScreenshotProcessor" = self._screenshot_processor
-            starsystem_processor: "StarSystemProcessor" = self._starsystem_processor
+            starsystem_queue: Queue = self._starsystem_queue
             configuration: Optional[Configuration] = self._get_data(
                 key=_Keys.CONFIGURATION, default_value=None
             )
@@ -660,7 +659,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
                 master=master,
                 app=app,
                 screenshot_processor=screenshot_processor,
-                starsystem_processor=starsystem_processor,
+                starsystem_queue=starsystem_queue,
                 configuration=configuration,
             )
 
@@ -702,25 +701,24 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         return ssp
 
     @property
-    def _starsystem_processor(self) -> "StarSystemProcessor":
-        """Get star system processor instance.
+    def _starsystem_queue(self) -> Queue:
+        """Get star system queue for Dispatcher → StarSystemGui communication.
 
         ### Returns:
-        StarSystemProcessor - The star system processor instance.
+        Queue - The star system broadcast queue instance.
 
         ### Raises:
-        * RuntimeError: Star system processor not properly initialized.
+        * RuntimeError: Star system queue not properly initialized.
         """
-
-        ssysp: Optional[StarSystemProcessor] = self._get_data(_Keys.SSysP)
-        if ssysp is None:
+        ssysq: Optional[Queue] = self._get_data(_Keys.SSysQ)
+        if ssysq is None:
             raise Raise.error(
-                "Star system processor not properly initialized",
+                "Star system queue not properly initialized",
                 RuntimeError,
                 self._c_name,
                 currentframe(),
             )
-        return ssysp
+        return ssysq
 
     @property
     def _status_processor(self) -> StatusProcessor:
@@ -996,10 +994,6 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         # Stop screenshot processor
         self._screenshot_processor.stop()
         time.sleep(0.2)  # Allow screenshot processor to stop
-
-        # Stop star system processor
-        self._starsystem_processor.stop()
-        time.sleep(0.2)  # Allow star system processor to stop
 
         # Stop status processor
         self._status_processor.stop()
