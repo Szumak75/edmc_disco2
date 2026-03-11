@@ -5,7 +5,16 @@ Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2026-02-09
 
 Purpose: Central Dispatcher implementation (v2 Architecture).
-Implements dual-thread routing logic (Input/Output Dispatchers) and Smart Routing.
+
+Implements dual-thread routing logic with smart message routing:
+- InputDispatcher: Receives RawJournalMessage events, parses them into typed
+  messages (DbArchivalMessage, ScreenshotProcessingMessage, ScanMessage,
+  LocationMessage, InfoMessage, StatusMessage) and routes them to appropriate
+  output queues.
+- OutputDispatcher: Distributes processed messages to registered consumer queues
+  (DbProcessor, ScreenshotProcessor, GUI queues).
+- Dispatcher: Orchestrates both sub-dispatchers and provides the primary
+  interface for enqueueing journal events and registering output consumers.
 """
 
 from inspect import currentframe

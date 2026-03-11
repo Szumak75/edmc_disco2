@@ -5,6 +5,15 @@ Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2026-02-10
 
 Purpose: Lazy-loading exports for disco2 communication modules.
+
+Exports all public classes from the comm subsystem:
+- Database: DbProcessor, Disco2Entities, ScanOrganic
+- Dispatching: Dispatcher, InputDispatcher, OutputDispatcher
+- Messages: DiscoMessage, RawJournalMessage, DbArchivalMessage,
+  ScreenshotProcessingMessage, GuiUpdateMessage, DbQueryMessage,
+  DbResponseMessage, ScanMessage, InfoMessage, StatusMessage, LocationMessage
+- Mixins: MessageConsumerMixin, MessageProducerMixin, QueryableMixin
+- Tk Mixins: TkConsumerMixin, TkQueryableMixin
 """
 
 from importlib import import_module
@@ -20,6 +29,8 @@ if TYPE_CHECKING:
         DbResponseMessage,
         DiscoMessage,
         GuiUpdateMessage,
+        InfoMessage,
+        LocationMessage,
         RawJournalMessage,
         ScanMessage,
         ScreenshotProcessingMessage,
@@ -27,7 +38,6 @@ if TYPE_CHECKING:
     )
     from .mixins import MessageConsumerMixin, MessageProducerMixin, QueryableMixin
     from .widgets import TkConsumerMixin, TkQueryableMixin
-    from .wrappers import ScreenshotProcessorAdapter, StarSystemProcessorAdapter
 
 __all__: List[str] = [
     "DbProcessor",
@@ -44,14 +54,14 @@ __all__: List[str] = [
     "DbQueryMessage",
     "DbResponseMessage",
     "ScanMessage",
+    "InfoMessage",
+    "LocationMessage",
     "StatusMessage",
     "MessageConsumerMixin",
     "MessageProducerMixin",
     "QueryableMixin",
     "TkConsumerMixin",
     "TkQueryableMixin",
-    "ScreenshotProcessorAdapter",
-    "StarSystemProcessorAdapter",
 ]
 
 _EXPORT_MAP: Dict[str, Tuple[str, str]] = {
@@ -69,14 +79,14 @@ _EXPORT_MAP: Dict[str, Tuple[str, str]] = {
     "DbQueryMessage": ("messages", "DbQueryMessage"),
     "DbResponseMessage": ("messages", "DbResponseMessage"),
     "ScanMessage": ("messages", "ScanMessage"),
+    "InfoMessage": ("messages", "InfoMessage"),
+    "LocationMessage": ("messages", "LocationMessage"),
     "StatusMessage": ("messages", "StatusMessage"),
     "MessageConsumerMixin": ("mixins", "MessageConsumerMixin"),
     "MessageProducerMixin": ("mixins", "MessageProducerMixin"),
     "QueryableMixin": ("mixins", "QueryableMixin"),
     "TkConsumerMixin": ("widgets", "TkConsumerMixin"),
     "TkQueryableMixin": ("widgets", "TkQueryableMixin"),
-    "ScreenshotProcessorAdapter": ("wrappers", "ScreenshotProcessorAdapter"),
-    "StarSystemProcessorAdapter": ("wrappers", "StarSystemProcessorAdapter"),
 }
 
 
@@ -87,7 +97,7 @@ def __getattr__(name: str) -> Any:
     * name: str - Requested attribute name.
 
     ### Returns:
-    [Any] - Resolved attribute from the target submodule.
+    Any - Resolved attribute from the target submodule.
 
     ### Raises:
     * AttributeError: Raised when the attribute is not registered.
@@ -102,8 +112,11 @@ def __getattr__(name: str) -> Any:
 
 
 def __dir__() -> List[str]:
-    """Expose lazy exports to dir()."""
-    return sorted(__all__)
+    """Expose lazy exports to dir().
 
+    ### Returns:
+    List[str] - Sorted list of all exported names.
+    """
+    return sorted(__all__)
 
 # #[EOF]#######################################################################

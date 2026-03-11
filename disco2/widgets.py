@@ -13,7 +13,7 @@ with per-row styling. All widgets integrate with EDMC's theme system for
 consistent appearance.
 """
 
-# #[Modules]###################################################################
+# #[MODULES]###################################################################
 from inspect import currentframe
 import tkinter as tk
 from tkinter import font as tkfont
@@ -37,7 +37,7 @@ from disco2.jsktoolbox.tktool import Pack
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 
 
-# #[Classes]###################################################################
+# #[CLASSES]###################################################################
 class _Keys(object, metaclass=ReadOnlyClass):
     """Internal keys for widget storage."""
 

@@ -6,8 +6,14 @@ Created: 2025-03-22
 
 Purpose: Data structures and models for disco2 plugin.
 
-Reserved for future data model implementations, including journal event
-parsing structures, discovery data models, and exploration statistics.
+Provides core data classes for representing Elite Dangerous exploration state:
+- Configuration: Plugin configuration container with window geometry.
+- StarSystem: Base data structure for star system state (name, class, position, bodies).
+- CurrentStarSystem / CurrentStarSystemMixin: Currently visited system tracking.
+- JumpToStarSystem / JumpToStarSystemMixin: Pending jump target tracking.
+- SearchStarSystem / SearchStarSystemMixin: Search query system tracking.
+
+All classes extend BData for type-safe internal storage via ReadOnlyClass keys.
 """
 
 from inspect import currentframe

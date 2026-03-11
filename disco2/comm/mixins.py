@@ -5,7 +5,18 @@ Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2026-02-09
 
 Purpose: Communication Mixins for Message-Driven Architecture (v2).
-Provides standardized interfaces for Producers, Consumers, and Queryable components.
+
+Provides standardized interfaces for components that participate in the
+queue-based communication architecture:
+
+- MessageProducerMixin: For components that send messages to Dispatcher
+  (e.g. load.py, GUI widgets). Provides dispatcher_queue property and
+  send_to_dispatcher() method.
+- MessageConsumerMixin: For components that receive messages from a queue
+  (e.g. DbProcessor, ScreenshotProcessor). Provides input_queue property
+  and receive_message() method.
+- QueryableMixin: For components that perform synchronous queries to the
+  database via DbQueryMessage/DbResponseMessage round-trip with timeout.
 """
 
 from inspect import currentframe

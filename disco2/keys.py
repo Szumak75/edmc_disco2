@@ -15,7 +15,7 @@ from typing import Dict
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 
 
-# #[Key Definitions]###########################################################
+# #[KEY DEFINITIONS]###########################################################
 
 
 class EDKeys(object, metaclass=ReadOnlyClass):

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 config_panels.py
-Author : Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2026-02-07
 
 Purpose: Configuration panels for EDMC plugin_prefs interface.

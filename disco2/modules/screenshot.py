@@ -5,6 +5,14 @@ Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2026-02-07
 
 Purpose: Module for handling screenshot processing and conversion.
+
+Provides two main components for the screenshot workflow:
+- PicConverter: Configuration and conversion engine. Reads source/destination
+  directories from EDMC config, converts BMP screenshots to JPEG/PNG/TIFF
+  using Pillow, and optionally moves the originals.
+- ScreenshotProcessor: Background worker thread. Consumes ScreenshotProcessingMessage
+  events from the queue, delegates conversion to PicConverter, and provides
+  a Tkinter panel widget for displaying conversion history.
 """
 
 # #[MODULES]###########################################################################

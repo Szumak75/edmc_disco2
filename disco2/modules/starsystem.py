@@ -4,6 +4,15 @@ Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2026-02-07
 
 Purpose: Module for managing star system data and related UI components.
+
+Provides background processing and GUI components for tracking and displaying
+Elite Dangerous star system information:
+- StarSystemProcessor: Background worker thread. Consumes LocationMessage and
+  ScanMessage events, updates CurrentStarSystem and JumpToStarSystem state,
+  and forwards GUI update requests to the dialog queue.
+- StarSystemGui: Tkinter panel widget embedded in the main dialog. Displays
+  the current and jump-to star system data, body list with icons, and provides
+  a system search interface backed by database queries.
 """
 
 # #[MODULES]###########################################################################

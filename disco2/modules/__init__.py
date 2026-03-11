@@ -50,7 +50,17 @@ _EXPORT_MAP: Dict[str, Tuple[str, str]] = {
 
 
 def __getattr__(name: str) -> Any:
-    """Lazily resolve configured exports."""
+    """Lazily resolve configured exports.
+
+    ### Arguments:
+    * name: str - Requested attribute name.
+
+    ### Returns:
+    Any - Resolved attribute from the target submodule.
+
+    ### Raises:
+    * AttributeError: Raised when the attribute is not registered.
+    """
     if name not in _EXPORT_MAP:
         raise AttributeError(f"module '{__name__}' has no attribute '{name}'")
     module_name, attr_name = _EXPORT_MAP[name]
@@ -61,7 +71,11 @@ def __getattr__(name: str) -> Any:
 
 
 def __dir__() -> List[str]:
-    """Expose lazy exports to dir()."""
+    """Expose lazy exports to dir().
+
+    ### Returns:
+    List[str] - Sorted list of all exported names.
+    """
     return sorted(__all__)
 
 

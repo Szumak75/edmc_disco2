@@ -5,7 +5,23 @@ Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2026-02-09
 
 Purpose: Standardized message classes for inter-component communication (v2 Architecture).
-Based on COMM.md specifications.
+
+Defines a hierarchy of typed message classes used for routing data between
+plugin components via queues. All message types inherit from DiscoMessage,
+which provides unique IDs and timestamps.
+
+Message types:
+- DiscoMessage: Base class with id and timestamp.
+- RawJournalMessage: Wraps raw EDMC journal event data with commander context.
+- DbArchivalMessage: Carries structured data for database persistence.
+- ScreenshotProcessingMessage: Carries screenshot metadata for conversion.
+- GuiUpdateMessage: Triggers a widget update with key/value payload.
+- DbQueryMessage: Sends a query DTO to DbProcessor with a reply Queue.
+- DbResponseMessage: Returns query results or error from DbProcessor.
+- ScanMessage: Carries parsed scan event data (star system, body, coordinates).
+- InfoMessage: Display message with optional color/font for the info panel.
+- StatusMessage: Transient status bar message with configurable timeout.
+- LocationMessage: Carries current/jump-to star system state for GUI routing.
 """
 
 from inspect import currentframe

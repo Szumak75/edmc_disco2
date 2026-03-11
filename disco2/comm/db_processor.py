@@ -5,7 +5,18 @@ Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2026-02-09
 
 Purpose: Database Processor implementation (v2 Architecture).
-Handles database operations via Pony ORM in a dedicated thread.
+
+Handles all database operations in a dedicated background thread using
+Pony ORM (via disco2.pony312 alias). Processes messages from an input queue:
+- DbArchivalMessage: Persists journal event data (scan results, system data).
+- DbQueryMessage: Executes search/enrichment queries and returns results via
+  reply queue as DbResponseMessage.
+- ScanMessage: Processes and stores body/scan event data.
+
+Key classes:
+- DbProcessor: Background worker thread consuming the database queue.
+- Disco2Entities: Container for all Pony ORM entity class references.
+- ScanOrganic: Helper for handling organic scan data persistence.
 """
 
 from inspect import currentframe

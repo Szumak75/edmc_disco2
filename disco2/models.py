@@ -49,7 +49,7 @@ sys.modules["pony.orm.dbproviders"] = disco2.pony312.orm.dbproviders
 from disco2.pony312.orm.core import PrimaryKey, Required, Set, Optional as OptionalField
 from disco2.keys import EDKeys, EDEventNames, EDScanOrganicTypes
 
-# #[Helper Functions]#########################################################
+# #[HELPER FUNCTIONS]#########################################################
 
 
 def timestamp_formatter(ts: Union[int, str]) -> int:
@@ -120,7 +120,7 @@ def date_formatter(ts: Union[int, str], game_mode: bool = False) -> str:
         return dt_obj.strftime("%Y-%m-%d %H:%M:%S")
 
 
-# #[Entity Definitions]########################################################
+# #[ENTITY DEFINITIONS]########################################################
 
 
 def define_entities_star_system(db) -> Tuple:

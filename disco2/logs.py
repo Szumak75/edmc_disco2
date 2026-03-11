@@ -11,7 +11,7 @@ and LoggingComponentMixin for thread-safe logging operations. Serves as
 a template for implementing custom background processing tasks.
 """
 
-# #[Modules]###################################################################
+# #[MODULES]###################################################################
 import threading
 import time
 from typing import Optional
@@ -22,7 +22,7 @@ from .jsktoolbox.basetool import ThBaseObject
 from .jsktoolbox.edmctool.logs2 import LoggingComponentMixin, LoggingServer
 
 
-# #[Classes]###################################################################
+# #[CLASSES]###################################################################
 class LogsBackgroundWorker(ThBaseObject, LoggingComponentMixin):
     """Logs background worker class.
 
