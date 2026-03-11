@@ -301,7 +301,7 @@ class StarSystemGui(
         self.__clear_body_selection()
 
         self._set_data(key=_SSGuiKeys.ACTIVE_SOURCE, value="current")
-        css = self.current_star_system
+        css: CurrentStarSystem = self.current_star_system
         if css and css.system_address is not None:
             self.logger.message_info = (
                 f"cs_button: loading current star system '{css.star_system}'"
