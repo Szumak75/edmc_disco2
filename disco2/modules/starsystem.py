@@ -928,6 +928,8 @@ class StarSystemGui(
                                     label_text=faction["name"],
                                     value_text=faction_value,
                                 )
+                
+                # Notes
 
     # Body constants
     _DISPLAY_BODY_TYPES: tuple = ("Star", "Planet", "Ring")
@@ -1811,6 +1813,8 @@ class StarSystemGui(
                     parts.append("  ".join(flags))
                 self.__info_panel_row(short_c, "  ".join(parts))
 
+        # Notes
+
     def __info_panel_row(self, label_text: str, value_text: str) -> Optional[tk.Label]:
         """Create a single row for the info panel.
 
@@ -2580,5 +2584,6 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         return ss_entry
 
     # #[PRIVATE PROPERTIES]################################################################
+
 
 # #[EOF]#######################################################################
