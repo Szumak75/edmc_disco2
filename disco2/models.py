@@ -973,6 +973,19 @@ def define_entities_star_system(db) -> Tuple:
         note = Required(TNotes)
         system = Required(TSystem, index=True)
 
+    class TProbes(db.Entity):
+        """Probes data entity for storing FSS probe radius and count.
+
+        Standalone entity with no relationships to other tables.
+        Stores the exploration probe parameters captured during FSS scanning.
+        """
+
+        _table_: str = "probes"
+
+        id = PrimaryKey(int, size=64, auto=True)
+        count = Required(int, default=0, index=True)
+        radius = Required(float, default=0.0, index=True)
+
     return (
         TSystem,
         TSystemFeatures,
@@ -994,6 +1007,7 @@ def define_entities_star_system(db) -> Tuple:
         TNotes,
         TBodyNotes,
         TSystemNotes,
+        TProbes,
     )
 
 

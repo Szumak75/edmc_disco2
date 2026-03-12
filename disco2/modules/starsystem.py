@@ -1475,6 +1475,15 @@ class StarSystemGui(
             sc_lbl.pack(side=tk.RIGHT, padx=2)
             CreateToolTip(sc_lbl, "Fuel scoopable")
 
+        if body_data.get("notes"):
+            note_lbl = tk.Label(
+                row_frame,
+                text="📄",
+                font=("TkDefaultFont", 8),
+            )
+            note_lbl.pack(side=tk.RIGHT, padx=1)
+            CreateToolTip(note_lbl, "Has note")
+
         # Indent spacer
         if indent_px > 0:
             tk.Label(
@@ -1631,7 +1640,13 @@ class StarSystemGui(
 
         radius: Optional[float] = feat.get("radius")
         if radius is not None:
-            self.__info_panel_row("Radius", f"{int(radius) / 1000:.1f} km")
+            self.__info_panel_row(
+                "Radius",
+                f"{int(radius) / 1000:.1f} km",
+                button_ref=lambda bd=body_data, r=radius: self.__probes_edit_body_cb(
+                    bd, r
+                ),
+            )
 
         if star_type is None:
             sg: Optional[float] = feat.get("surface_gravity")
@@ -1896,12 +1911,19 @@ class StarSystemGui(
                 ),
             )
 
-    def __info_panel_row(self, label_text: str, value_text: str) -> Optional[tk.Label]:
+    def __info_panel_row(
+        self,
+        label_text: str,
+        value_text: str,
+        button_ref: Optional[Callable] = None,
+    ) -> Optional[tk.Label]:
         """Create a single row for the info panel.
 
         ### Arguments:
         * label_text: str - The text for the label.
         * value_text: str - The text for the value.
+        * button_ref: Optional[Callable] - Optional callback for an action button
+          (✏) placed on the right side of the row. Defaults to None.
 
         ### Returns:
         Optional[tk.Label] - The value Label widget, or None if the frame is not set.
@@ -1910,6 +1932,19 @@ class StarSystemGui(
             info_panel: VerticalScrolledTkFrame = self.__ss_frame.sss_info_panel
             row_frame = tk.Frame(info_panel.interior, relief=tk.FLAT, borderwidth=1)
             row_frame.pack(fill=tk.X, pady=1)
+            if button_ref is not None:
+                action_btn = tk.Button(
+                    row_frame,
+                    text="🦯",
+                    font=("TkDefaultFont", 8),
+                    relief=tk.RAISED,
+                    borderwidth=1,
+                    padx=2,
+                    pady=0,
+                    command=button_ref,
+                )
+                action_btn.pack(side=tk.RIGHT)
+                CreateToolTip(action_btn, "Edit probes")
             label = tk.Label(
                 row_frame, text=label_text + ": ", font=("TkDefaultFont", 9, "bold")
             )
@@ -2144,6 +2179,39 @@ class StarSystemGui(
                 star_system_name=star_system.star_system or "",
                 note_text=dialog.text,
             )
+        )
+
+    def __probes_edit_body_cb(self, body_data: Dict, radius: float) -> None:
+        """Open the ProbesDialog for a body and save the probe count to the database.
+
+        Opens a modal dialog pre-loaded with the body's radius. If the user
+        confirms with OK, sends a ProbesMessage to the dispatcher which persists
+        the record in the TProbes table. No GUI refresh is triggered.
+
+        ### Arguments:
+        * body_data: Dict - Body data dict for the currently selected body.
+        * radius: float - Body radius in metres (raw value from features dict).
+        """
+        from disco2.widgets import ProbesDialog
+        from disco2.comm.messages import ProbesMessage
+
+        frame = self.__ss_frame
+        if frame is None:
+            return
+
+        dialog = ProbesDialog(frame)
+        dialog.radius = radius
+        frame.wait_window(dialog)
+
+        if not dialog.confirmed:
+            return
+
+        app: Optional["App"] = self._get_data(key=_SSGuiKeys.APP, default_value=None)
+        if app is None:
+            return
+
+        app.dispatcher.input_dispatcher.input_queue.put(
+            ProbesMessage(radius=dialog.radius, count=dialog.count)
         )
 
     def __signals_button_cb(self, bd: Dict, ch: Optional[List[Dict]], sn: str) -> None:

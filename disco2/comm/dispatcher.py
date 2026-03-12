@@ -40,6 +40,7 @@ from disco2.comm.messages import (
     InfoMessage,
     LocationMessage,
     NotesUpdateMessage,
+    ProbesMessage,
     RawJournalMessage,
     DbArchivalMessage,
     ScreenshotProcessingMessage,
@@ -109,6 +110,8 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
             self._handle_db_query(msg)
         elif isinstance(msg, NotesUpdateMessage):
             self._handle_notes_update(msg)
+        elif isinstance(msg, ProbesMessage):
+            self._handle_probes(msg)
         else:
             self.logger.message_warning = f"Unknown message type received: {type(msg)}"
 
@@ -162,6 +165,18 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         # Trigger GUI refresh via existing GuiRefreshMessage mechanism
         refresh_message = GuiRefreshMessage(system_address=msg.system_address)
         self.parent.send_to_output(refresh_message)
+
+    def _handle_probes(self, msg: ProbesMessage) -> None:
+        """Route probes data to the DB Processor for persistence.
+
+        ### Arguments:
+        * msg: ProbesMessage - The probes message to persist.
+        """
+        db_queue: Optional[Queue] = self._get_data(key=_Keys.DB_QUEUE)
+        if db_queue:
+            db_queue.put(msg)
+        else:
+            self.logger.message_error = "DB Queue not registered, dropping probes message"
 
     def _handle_raw_journal(self, msg: RawJournalMessage) -> None:
         """Analyze and transform raw journal data.

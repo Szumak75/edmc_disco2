@@ -64,6 +64,7 @@ from disco2.comm.messages import (
     DbQueryMessage,
     DbResponseMessage,
     NotesUpdateMessage,
+    ProbesMessage,
     ScanMessage,
 )
 from disco2.comm.mixins import MessageConsumerMixin
@@ -301,6 +302,7 @@ class _DEntities_Keys(object, metaclass=ReadOnlyClass):
     EBody_Composition: str = "EBody_Composition"
     EBody_Atmosphere_Composition: str = "EBody_Atmosphere_Composition"
     ENotes: str = "ENotes"
+    EProbes: str = "EProbes"
     ESystem_Codex: str = "ESystem_Codex"
     ESystem_Notes: str = "ESystem_Notes"
     EBody_Codex: str = "EBody_Codex"
@@ -484,6 +486,14 @@ class Disco2Entities(BData):
         self._register(_DEntities_Keys.ENotes, v)
 
     @property
+    def EProbes(self) -> Any:
+        return self._get(_DEntities_Keys.EProbes)
+
+    @EProbes.setter
+    def EProbes(self, v: Any) -> None:
+        self._register(_DEntities_Keys.EProbes, v)
+
+    @property
     def ESystem_Notes(self) -> Any:
         return self._get(_DEntities_Keys.ESystem_Notes)
 
@@ -626,6 +636,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 TNotes,
                 TBodyNotes,
                 TSystemNotes,
+                TProbes,
             ) = define_entities_star_system(db)
 
             # Store in entities container
@@ -650,6 +661,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             ent.ENotes = TNotes
             ent.EBody_Notes = TBodyNotes
             ent.ESystem_Notes = TSystemNotes
+            ent.EProbes = TProbes
 
             # Bind to SQLite
             db_path = self._get_data(key=_Keys.DB_PATH)
@@ -683,6 +695,8 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 self._handle_archival(msg)
             elif isinstance(msg, NotesUpdateMessage):
                 self._handle_notes_update(msg)
+            elif isinstance(msg, ProbesMessage):
+                self._handle_probes(msg)
             elif isinstance(msg, ScanMessage):
                 self._handle_scan(msg)
             else:
@@ -1296,6 +1310,18 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                         system.notes.note.note = msg.note_text
         except Exception as e:
             self.logger.message_error = f"Error saving note: {e}"
+
+    def _handle_probes(self, msg: ProbesMessage) -> None:
+        """Save a probe scan result to the TProbes table.
+
+        ### Arguments:
+        * msg: ProbesMessage - The probes message containing radius and count.
+        """
+        try:
+            with db_session:
+                self.entities.EProbes(radius=msg.radius, count=msg.count)
+        except Exception as e:
+            self.logger.message_error = f"Error saving probes: {e}"
 
     def _handle_scan(self, msg: ScanMessage) -> None:
         """Handle Scan event (Parallel Push).

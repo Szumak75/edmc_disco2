@@ -65,6 +65,7 @@ class TestDatabaseModels(unittest.TestCase):
             cls.TNotes,
             cls.TBodyNotes,
             cls.TSystemNotes,
+            cls.TProbes,
         ) = cls.entities
 
         # Use in-memory database for tests (no production data modification)

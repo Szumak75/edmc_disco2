@@ -23,6 +23,7 @@ Message types:
 - StatusMessage: Transient status bar message with configurable timeout.
 - LocationMessage: Carries current/jump-to star system state for GUI routing.
 - NotesUpdateMessage: Requests save/update of a notes record for body or system.
+- ProbesMessage: Requests persistence of a probe scan result to TProbes.
 """
 
 from inspect import currentframe
@@ -101,6 +102,10 @@ class _Keys(object, metaclass=ReadOnlyClass):
     NOTE_STAR_SYSTEM_NAME: str = "__note_star_system_name__"
     NOTE_SYSTEM_ADDRESS: str = "__note_system_address__"
     NOTE_TEXT: str = "__note_text__"
+
+    # ProbesMessage
+    PROBES_COUNT: str = "__probes_count__"
+    PROBES_RADIUS: str = "__probes_radius__"
 
 
 class DiscoMessage(BData):
@@ -1058,6 +1063,52 @@ class NotesUpdateMessage(DiscoMessage):
             f"NotesUpdateMessage(system_address={self.system_address}, "
             f"body_id={self.body_id})"
         )
+
+
+class ProbesMessage(DiscoMessage):
+    """Message requesting persistence of a probe scan result to TProbes."""
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(self, radius: float, count: int) -> None:
+        """Initialize ProbesMessage.
+
+        ### Arguments:
+        * radius: float - Body radius in km.
+        * count: int - Number of probes used.
+        """
+        super().__init__()
+        self._set_data(key=_Keys.PROBES_RADIUS, value=radius, set_default_type=float)
+        self._set_data(key=_Keys.PROBES_COUNT, value=count, set_default_type=int)
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def count(self) -> int:
+        """Get the probe count.
+
+        ### Returns:
+        int - Number of probes used.
+        """
+        value: Optional[int] = self._get_data(key=_Keys.PROBES_COUNT)
+        if value is None:
+            return 0
+        return value
+
+    @property
+    def radius(self) -> float:
+        """Get the body radius.
+
+        ### Returns:
+        float - Body radius in km.
+        """
+        value: Optional[float] = self._get_data(key=_Keys.PROBES_RADIUS)
+        if value is None:
+            return 0.0
+        return value
+
+    # #[PRIVATE METHODS]###################################################################
+    def __str__(self) -> str:
+        """String representation for debugging."""
+        return f"ProbesMessage(radius={self.radius}, count={self.count})"
 
 
 # #[EOF]#############################################################################
