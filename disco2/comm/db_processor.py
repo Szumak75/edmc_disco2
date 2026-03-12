@@ -288,6 +288,7 @@ class _DEntities_Keys(object, metaclass=ReadOnlyClass):
     ESystem_Factions: str = "ESystem_Factions"
     EBody: str = "EBody"
     EBody_Features: str = "EBody_Features"
+    EBody_Notes: str = "EBody_Notes"
     ESignal: str = "ESignal"
     EBody_Signals: str = "EBody_Signals"
     EGenus_Scan: str = "EGenus_Scan"
@@ -298,7 +299,9 @@ class _DEntities_Keys(object, metaclass=ReadOnlyClass):
     EBody_Parents: str = "EBody_Parents"
     EBody_Composition: str = "EBody_Composition"
     EBody_Atmosphere_Composition: str = "EBody_Atmosphere_Composition"
+    ENotes: str = "ENotes"
     ESystem_Codex: str = "ESystem_Codex"
+    ESystem_Notes: str = "ESystem_Notes"
     EBody_Codex: str = "EBody_Codex"
 
 
@@ -463,6 +466,30 @@ class Disco2Entities(BData):
     def EBody_Codex(self, v: Any) -> None:
         self._register(_DEntities_Keys.EBody_Codex, v)
 
+    @property
+    def EBody_Notes(self) -> Any:
+        return self._get(_DEntities_Keys.EBody_Notes)
+
+    @EBody_Notes.setter
+    def EBody_Notes(self, v: Any) -> None:
+        self._register(_DEntities_Keys.EBody_Notes, v)
+
+    @property
+    def ENotes(self) -> Any:
+        return self._get(_DEntities_Keys.ENotes)
+
+    @ENotes.setter
+    def ENotes(self, v: Any) -> None:
+        self._register(_DEntities_Keys.ENotes, v)
+
+    @property
+    def ESystem_Notes(self) -> Any:
+        return self._get(_DEntities_Keys.ESystem_Notes)
+
+    @ESystem_Notes.setter
+    def ESystem_Notes(self, v: Any) -> None:
+        self._register(_DEntities_Keys.ESystem_Notes, v)
+
 
 class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
     """Database processor handling Pony ORM operations in a background thread."""
@@ -595,6 +622,9 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 TBodyAtmosphereComposition,
                 TSystemCodex,
                 TBodyCodex,
+                TNotes,
+                TBodyNotes,
+                TSystemNotes,
             ) = define_entities_star_system(db)
 
             # Store in entities container
@@ -616,6 +646,9 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             ent.EBody_Atmosphere_Composition = TBodyAtmosphereComposition
             ent.ESystem_Codex = TSystemCodex
             ent.EBody_Codex = TBodyCodex
+            ent.ENotes = TNotes
+            ent.EBody_Notes = TBodyNotes
+            ent.ESystem_Notes = TSystemNotes
 
             # Bind to SQLite
             db_path = self._get_data(key=_Keys.DB_PATH)

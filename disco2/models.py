@@ -17,6 +17,8 @@ Entity relationships:
 - TBodySignals: Surface scan signals (biological, geological, human)
 - TBodyGenuses: Biological genus classification and scan progress
 - TBodyCodexes: Codex discovery entries
+- TNotes: Central text note storage for bodies and systems
+- TBodyNotes/TSystemNotes: One-to-one junction tables linking bodies/systems to notes
 """
 
 import datetime
@@ -140,7 +142,8 @@ def define_entities_star_system(db) -> Tuple:
     ### Returns:
     Tuple - Tuple containing all entity classes in the following order:
            (TSystem, TSystemFeatures, TBody, TBodyFeatures, TSignal,
-            TBodySignals, TGenusScan, TGenus, TBodyGenuses, TCodex, TBodyCodexes)
+            TBodySignals, TGenusScan, TGenus, TBodyGenuses, TCodex, TBodyCodexes,
+            TNotes, TBodyNotes, TSystemNotes)
     """
 
     class TSystem(db.Entity):
@@ -171,6 +174,7 @@ def define_entities_star_system(db) -> Tuple:
 
         # Relationships One-To-One
         features = OptionalField("TSystemFeatures")
+        notes = OptionalField("TSystemNotes")
         # Relationships One-To-Many
         bodies = Set("TBody")
         codexes = Set("TSystemCodex")
@@ -440,8 +444,9 @@ def define_entities_star_system(db) -> Tuple:
 
         # Relationships One-To-One
         features = OptionalField("TBodyFeatures")
-        signals = OptionalField("TBodySignals")
         genuses = OptionalField("TBodyGenuses")
+        notes = OptionalField("TBodyNotes")
+        signals = OptionalField("TBodySignals")
         # Parents: Relationships One-To-Many
         parents = Set("TBodyParents")
         # Codex: Relationships One-To-Many
@@ -921,6 +926,53 @@ def define_entities_star_system(db) -> Tuple:
         # Relationships Many-To-One
         body = Required(TBody)
 
+    class TNotes(db.Entity):
+        """Notes entity for storing user-defined text notes.
+
+        Central text storage for notes attached to bodies or systems.
+        Contains only a primary key and the note text. Linked exclusively
+        via TBodyNotes or TSystemNotes junction entities (one-to-one each).
+        """
+
+        _table_: str = "notes"
+
+        id = PrimaryKey(int, size=64, auto=True)
+        note = OptionalField(str, default="")
+
+        # Relationships One-To-One (back-references)
+        body_note = OptionalField("TBodyNotes")
+        system_note = OptionalField("TSystemNotes")
+
+    class TBodyNotes(db.Entity):
+        """Junction entity linking TBody to TNotes (one-to-one).
+
+        Index table that connects a celestial body entity to a single notes
+        entry. Enforces one-to-one cardinality between TBody and TNotes.
+        """
+
+        _table_: str = "body_notes"
+
+        id = PrimaryKey(int, size=64, auto=True)
+
+        # Relationships One-To-One
+        body = Required(TBody, index=True)
+        note = Required(TNotes)
+
+    class TSystemNotes(db.Entity):
+        """Junction entity linking TSystem to TNotes (one-to-one).
+
+        Index table that connects a star system entity to a single notes
+        entry. Enforces one-to-one cardinality between TSystem and TNotes.
+        """
+
+        _table_: str = "system_notes"
+
+        id = PrimaryKey(int, size=64, auto=True)
+
+        # Relationships One-To-One
+        note = Required(TNotes)
+        system = Required(TSystem, index=True)
+
     return (
         TSystem,
         TSystemFeatures,
@@ -939,6 +991,9 @@ def define_entities_star_system(db) -> Tuple:
         TBodyAtmosphereComposition,
         TSystemCodex,
         TBodyCodex,
+        TNotes,
+        TBodyNotes,
+        TSystemNotes,
     )
 
 
