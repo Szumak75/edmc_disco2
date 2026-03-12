@@ -22,11 +22,11 @@ import threading
 import time
 import tkinter as tk
 
-from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple, Union
 from tkinter import ttk
 from disco2.comm import MessageConsumerMixin
 from disco2.comm import DiscoMessage
-from disco2.comm.messages import LocationMessage, ScanMessage
+from disco2.comm.messages import LocationMessage, ScanMessage, GuiRefreshMessage
 from disco2.data import (
     CurrentStarSystem,
     CurrentStarSystemMixin,
@@ -75,6 +75,7 @@ class _SSGuiKeys(object, metaclass=ReadOnlyClass):
     AUTOCOMPLETE_RUNNING: str = "__autocomplete_running__"
     AUTOCOMPLETE_THREAD: str = "__autocomplete_thread__"
     BIOLOGICAL_GENUSES_TOGGLE: str = "__biological_genuses_toggle__"
+    BODY_NOTES_TOGGLE: str = "__body_notes_toggle__"
     DIALOG_QUEUE: str = "__dialog_queue__"
     DISCOVERY_STATUS_TOGGLE: str = "__discovery_status_toggle__"
     DISPLAY_SYSTEM_ADDRESS: str = "__display_system_address__"
@@ -84,6 +85,7 @@ class _SSGuiKeys(object, metaclass=ReadOnlyClass):
     SELECTED_BODY_ID: str = "__selected_body_id__"
     SELECTED_SYSTEM_ADDRESS: str = "__selected_system_address__"
     SIGNALS_TOGGLE: str = "__signals_toggle__"
+    SYSTEM_NOTES_TOGGLE: str = "__system_notes_toggle__"
     WORKER_RUNNING: str = "__worker_running__"
     WORKER_THREAD: str = "__worker_thread__"
 
@@ -176,6 +178,12 @@ class StarSystemGui(
         self._set_data(
             key=_SSGuiKeys.BIOLOGICAL_GENUSES_TOGGLE, value=False, set_default_type=bool
         )
+        self._set_data(
+            key=_SSGuiKeys.BODY_NOTES_TOGGLE, value=False, set_default_type=bool
+        )
+        self._set_data(
+            key=_SSGuiKeys.SYSTEM_NOTES_TOGGLE, value=False, set_default_type=bool
+        )
 
         # Body selection state: persists across background refreshes of the same system
         self._set_data(
@@ -253,6 +261,35 @@ class StarSystemGui(
                 and system_address == css_addr
             ):
                 self._enrich_star_system_from_db(self.current_star_system)
+        elif isinstance(msg, GuiRefreshMessage):
+            system_address: int = msg.system_address
+            self.logger.message_debug = (
+                f"Received GuiRefreshMessage for system_address={system_address}"
+            )
+            # Refresh panel only when displaying the live current system with matching address.
+            # DbProcessor receives the same scan event via DbArchivalMessage (queued before
+            # GuiRefreshMessage is broadcast), so by the time this handler runs and sends a
+            # DbQueryMessage, the DB update has already been processed. search
+            css_addr: Optional[int] = self.current_star_system.system_address
+            sss_addr: Optional[int] = None
+            if (
+                self.search_star_system_data
+                and self.search_star_system_data.system_address is not None
+            ):
+                sss_addr = self.search_star_system_data.system_address
+            if (
+                self.active_source == "current"
+                and css_addr is not None
+                and system_address == css_addr
+            ):
+                self._enrich_star_system_from_db(self.current_star_system)
+            elif (
+                self.search_star_system_data
+                and self.active_source == "search"
+                and sss_addr is not None
+                and sss_addr == system_address
+            ):
+                self._enrich_star_system_from_db(self.search_star_system_data)
 
     def request_autocomplete(self, prefix: str) -> None:
         """Send autocomplete request for the given prefix.
@@ -383,7 +420,9 @@ class StarSystemGui(
         self.logger.message_info = "Worker threads stopped"
 
     # #[PROTECTED METHODS]#################################################################
-    def _enrich_star_system_from_db(self, star_system: "CurrentStarSystem") -> None:
+    def _enrich_star_system_from_db(
+        self, star_system: Union["CurrentStarSystem", "SearchStarSystem"]
+    ) -> None:
         """Enrich StarSystem object with data from database.
 
         Queries database for star_class, body_count, and scanned_body_count
@@ -391,7 +430,7 @@ class StarSystemGui(
         with retrieved data.
 
         ### Arguments:
-        * star_system: CurrentStarSystem - The star system object to enrich.
+        * star_system: Union[CurrentStarSystem, SearchStarSystem] - The star system object to enrich.
         """
         from disco2.comm.messages import DbQueryMessage, DbResponseMessage
         from disco2.data import CurrentStarSystem
@@ -928,8 +967,30 @@ class StarSystemGui(
                                     label_text=faction["name"],
                                     value_text=faction_value,
                                 )
-                
-                # Notes
+
+                # Notes (always displayed)
+                note_text: str = data.get("notes") or ""
+                has_note: bool = len(note_text) > 0
+                if has_note:
+                    notes_pic: str = "⊟" if self.__system_notes_toggle_state else "⊞"
+                    notes_header_text: str = f"{notes_pic} Notes"
+                else:
+                    notes_header_text = "Notes"
+                system_notes_header: Optional[tk.Label] = (
+                    self.__info_panel_section_header(
+                        header_text=notes_header_text,
+                        button_ref=lambda ss=star_system, nt=note_text: self.__notes_edit_system_cb(
+                            ss, nt
+                        ),
+                    )
+                )
+                if has_note and self.__system_notes_toggle_state:
+                    self.__info_panel_row("Note", note_text)
+                if system_notes_header and has_note:
+                    system_notes_header.bind(
+                        "<Button-1>",
+                        lambda _e, ss=star_system: self.__system_notes_toggle_cb(ss),
+                    )
 
     # Body constants
     _DISPLAY_BODY_TYPES: tuple = ("Star", "Planet", "Ring")
@@ -1813,7 +1874,27 @@ class StarSystemGui(
                     parts.append("  ".join(flags))
                 self.__info_panel_row(short_c, "  ".join(parts))
 
-        # Notes
+        # Notes (always displayed)
+        body_note_text: str = body_data.get("notes") or ""
+        has_body_note: bool = len(body_note_text) > 0
+        if has_body_note:
+            body_notes_pic: str = "⊟" if self.__body_notes_toggle_state else "⊞"
+            body_notes_header_text: str = f"{body_notes_pic} Notes"
+        else:
+            body_notes_header_text = "Notes"
+        body_notes_header: Optional[tk.Label] = self.__info_panel_section_header(
+            header_text=body_notes_header_text,
+            button_ref=lambda bd=body_data: self.__notes_edit_body_cb(bd),
+        )
+        if has_body_note and self.__body_notes_toggle_state:
+            self.__info_panel_row("Note", body_note_text)
+        if body_notes_header and has_body_note:
+            body_notes_header.bind(
+                "<Button-1>",
+                lambda _e, bd=body_data, ch=children, sn=system_name: self.__body_notes_toggle_cb(
+                    bd, ch, sn
+                ),
+            )
 
     def __info_panel_row(self, label_text: str, value_text: str) -> Optional[tk.Label]:
         """Create a single row for the info panel.
@@ -1837,11 +1918,21 @@ class StarSystemGui(
             value.pack(side=tk.LEFT)
             return value
 
-    def __info_panel_section_header(self, header_text: str) -> Optional[tk.Label]:
+    def __info_panel_section_header(
+        self,
+        header_text: str,
+        button_ref: Optional[Callable] = None,
+    ) -> Optional[tk.Label]:
         """Create a section header in the info panel.
+
+        Creates a header row with an optional action button on the right side.
+        When button_ref is provided, a small edit button (📝) is placed on the
+        right side of the header row and calls button_ref when clicked.
 
         ### Arguments:
         * header_text: str - The text for the section header.
+        * button_ref: Optional[Callable] - Optional callback for the edit button.
+          When provided, a form-icon button is displayed on the right. Defaults to None.
 
         ### Returns:
         Optional[tk.Label] - The header Label widget, or None if the frame is not set.
@@ -1850,6 +1941,19 @@ class StarSystemGui(
             info_panel: VerticalScrolledTkFrame = self.__ss_frame.sss_info_panel
             header_frame = tk.Frame(info_panel.interior, relief=tk.FLAT, borderwidth=0)
             header_frame.pack(fill=tk.X, pady=(8, 2))
+            if button_ref is not None:
+                edit_btn = tk.Button(
+                    header_frame,
+                    text="📝",
+                    font=("TkDefaultFont", 8),
+                    relief=tk.RAISED,
+                    borderwidth=1,
+                    padx=2,
+                    pady=0,
+                    command=button_ref,
+                )
+                edit_btn.pack(side=tk.RIGHT)
+                CreateToolTip(edit_btn, "Edit notes")
             header = tk.Label(
                 header_frame,
                 text=header_text,
@@ -1896,6 +2000,23 @@ class StarSystemGui(
         self.__biological_genuses_toggle_state = not current_state
         self.__show_body_in_info_panel(bd, ch, sn)
 
+    def __body_notes_toggle_cb(
+        self, bd: Dict, ch: Optional[List[Dict]], sn: str
+    ) -> None:
+        """Callback for the body Notes section toggle button.
+
+        Toggles the body notes display state and triggers a refresh
+        of the current body info panel content.
+
+        ### Arguments:
+        * bd: Dict - Body data dict for the currently selected body.
+        * ch: Optional[List[Dict]] - Direct child bodies (Belt Clusters for Ring rows).
+        * sn: str - System name used to shorten child body names.
+        """
+        current_state: bool = self.__body_notes_toggle_state
+        self.__body_notes_toggle_state = not current_state
+        self.__show_body_in_info_panel(bd, ch, sn)
+
     def __discovery_status_button_cb(
         self, bd: Dict, ch: Optional[List[Dict]], sn: str
     ) -> None:
@@ -1931,6 +2052,100 @@ class StarSystemGui(
         # Trigger refresh of current star system display to show/hide materials
         self.__show_body_in_info_panel(bd, ch, sn)
 
+    def __notes_edit_body_cb(self, body_data: Dict) -> None:
+        """Open the notes editor dialog for a body and save changes.
+
+        Opens a modal editor pre-loaded with the body's current note text.
+        If the user confirms with OK, sends a NotesUpdateMessage to the
+        dispatcher and returns. The dispatcher persists the note and
+        triggers a GUI refresh via the existing ScanMessage mechanism.
+
+        ### Arguments:
+        * body_data: Dict - Body data dict for the currently selected body.
+        """
+        from disco2.widgets import NotesEditorDialog
+        from disco2.comm.messages import NotesUpdateMessage
+
+        frame = self.__ss_frame
+        if frame is None:
+            return
+
+        body_id: Optional[int] = body_data.get("body_id")
+        system_address: Optional[int] = body_data.get("system_address")
+
+        if body_id is None or system_address is None:
+            self.logger.message_warning = (
+                "Cannot save body note: missing body_id or system_address"
+            )
+            return
+
+        dialog = NotesEditorDialog(frame, title="Edit Body Note")
+        dialog.text = body_data.get("notes", "") or ""
+        frame.wait_window(dialog)
+
+        if not dialog.confirmed:
+            return
+
+        app: Optional["App"] = self._get_data(key=_SSGuiKeys.APP, default_value=None)
+        if app is None:
+            return
+
+        app.dispatcher.input_dispatcher.input_queue.put(
+            NotesUpdateMessage(
+                system_address=system_address,
+                star_system_name=self.current_star_system.star_system or "",
+                note_text=dialog.text,
+                body_id=body_id,
+            )
+        )
+
+    def __notes_edit_system_cb(
+        self, star_system: StarSystem, current_note: str = ""
+    ) -> None:
+        """Open the notes editor dialog for a star system and save changes.
+
+        Opens a modal editor pre-loaded with the system's current note text.
+        If the user confirms with OK, sends a NotesUpdateMessage to the
+        dispatcher and returns. The dispatcher persists the note and
+        triggers a GUI refresh via the existing ScanMessage mechanism.
+
+        ### Arguments:
+        * star_system: StarSystem - The star system whose note should be edited.
+        * current_note: str - Current note text to pre-load in the editor. Defaults to "".
+        """
+        from disco2.widgets import NotesEditorDialog
+        from disco2.comm.messages import NotesUpdateMessage
+
+        frame = self.__ss_frame
+        if frame is None:
+            return
+
+        system_address: Optional[int] = star_system.system_address
+        if system_address is None:
+            self.logger.message_warning = (
+                "Cannot edit system note: system_address is None"
+            )
+            return
+
+        dialog = NotesEditorDialog(frame, title="Edit System Note")
+        dialog.text = current_note
+        frame.wait_window(dialog)
+
+        if not dialog.confirmed:
+            return
+
+        app: Optional["App"] = self._get_data(key=_SSGuiKeys.APP, default_value=None)
+        if app is None:
+            return
+
+        app.dispatcher.input_dispatcher.input_queue.put(
+            NotesUpdateMessage(
+                system_address=system_address,
+                star_system_name=star_system.star_system or "",
+                note_text=dialog.text,
+            )
+        )
+
     def __signals_button_cb(self, bd: Dict, ch: Optional[List[Dict]], sn: str) -> None:
         """Callback for the Signals toggle button.
 
@@ -1945,6 +2160,19 @@ class StarSystemGui(
         current_state: bool = self.__signals_toggle_state
         self.__signals_toggle_state = not current_state
         self.__show_body_in_info_panel(bd, ch, sn)
+
+    def __system_notes_toggle_cb(self, star_system: StarSystem) -> None:
+        """Callback for the system Notes section toggle button.
+
+        Toggles the system notes display state and triggers a refresh
+        of the system info panel content.
+
+        ### Arguments:
+        * star_system: StarSystem - The star system whose notes section is toggled.
+        """
+        current_state: bool = self.__system_notes_toggle_state
+        self.__system_notes_toggle_state = not current_state
+        self.__update_info_panel(star_system)
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
@@ -2002,6 +2230,29 @@ class StarSystemGui(
         * value: bool - The new toggle state to set.
         """
         self._set_data(key=_SSGuiKeys.BIOLOGICAL_GENUSES_TOGGLE, value=value)
+
+    @property
+    def __body_notes_toggle_state(self) -> bool:
+        """Get the current toggle state of the body notes display.
+
+        ### Returns:
+        bool - True if body notes display is expanded, False otherwise.
+        """
+        toggle: Optional[bool] = self._get_data(
+            key=_SSGuiKeys.BODY_NOTES_TOGGLE, default_value=False
+        )
+        if toggle is None:
+            return False
+        return toggle
+
+    @__body_notes_toggle_state.setter
+    def __body_notes_toggle_state(self, value: bool) -> None:
+        """Set the toggle state of the body notes display.
+
+        ### Arguments:
+        * value: bool - The new toggle state to set.
+        """
+        self._set_data(key=_SSGuiKeys.BODY_NOTES_TOGGLE, value=value)
 
     @property
     def __discovery_status_toggle_state(self) -> bool:
@@ -2083,6 +2334,29 @@ class StarSystemGui(
             key=_SSGuiKeys.FRAME_REF, default_value=None
         )
         return frame
+
+    @property
+    def __system_notes_toggle_state(self) -> bool:
+        """Get the current toggle state of the system notes display.
+
+        ### Returns:
+        bool - True if system notes display is expanded, False otherwise.
+        """
+        toggle: Optional[bool] = self._get_data(
+            key=_SSGuiKeys.SYSTEM_NOTES_TOGGLE, default_value=False
+        )
+        if toggle is None:
+            return False
+        return toggle
+
+    @__system_notes_toggle_state.setter
+    def __system_notes_toggle_state(self, value: bool) -> None:
+        """Set the toggle state of the system notes display.
+
+        ### Arguments:
+        * value: bool - The new toggle state to set.
+        """
+        self._set_data(key=_SSGuiKeys.SYSTEM_NOTES_TOGGLE, value=value)
 
 
 class StarSystemFrame(ttk.Frame, TkBase, BData):

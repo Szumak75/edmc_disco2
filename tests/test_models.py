@@ -62,6 +62,9 @@ class TestDatabaseModels(unittest.TestCase):
             cls.TBodyAtmosphereComposition,
             cls.TSystemCodex,
             cls.TBodyCodex,
+            cls.TNotes,
+            cls.TBodyNotes,
+            cls.TSystemNotes,
         ) = cls.entities
 
         # Use in-memory database for tests (no production data modification)

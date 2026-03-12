@@ -63,6 +63,7 @@ from disco2.comm.messages import (
     DbArchivalMessage,
     DbQueryMessage,
     DbResponseMessage,
+    NotesUpdateMessage,
     ScanMessage,
 )
 from disco2.comm.mixins import MessageConsumerMixin
@@ -680,6 +681,8 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 self._handle_query(msg)
             elif isinstance(msg, DbArchivalMessage):
                 self._handle_archival(msg)
+            elif isinstance(msg, NotesUpdateMessage):
+                self._handle_notes_update(msg)
             elif isinstance(msg, ScanMessage):
                 self._handle_scan(msg)
             else:
@@ -923,7 +926,12 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             "factions": [],
             "bodies": [],
             "codexes": [],
+            "notes": "",
         }
+
+        # Add system notes text
+        if star_system.notes and star_system.notes.note:
+            result["notes"] = star_system.notes.note.note or ""
 
         # Add system features and factions
         if star_system.features:
@@ -983,6 +991,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 "body_id": body.body_id,
                 "body_name": body.body_name,
                 "scan_type": body.scan_type,
+                "system_address": star_system.system_address,
                 "timestamp": body.timestamp,
                 "create_timestamp": body.create_timestamp,
                 "features": None,
@@ -991,6 +1000,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 "signals": None,
                 "genuses": None,
                 "codexes": [],
+                "notes": "",
             }
 
             # Add body features with composition and materials
@@ -1140,6 +1150,10 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                     }
                 )
 
+            # Add body notes text
+            if body.notes and body.notes.note:
+                body_data["notes"] = body.notes.note.note or ""
+
             result["bodies"].append(body_data)
 
         # Update scanned_body_count in result (for convenience, even though it's redundant with body features)
@@ -1238,6 +1252,50 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         ).order_by(lambda s: s.name)[:limit]
         names = [s.name for s in results]
         return {"names": names}
+
+    def _handle_notes_update(self, msg: NotesUpdateMessage) -> None:
+        """Save or update a notes record for a body or system.
+
+        If ``msg.body_id`` is None the note belongs to the star system;
+        otherwise it belongs to the specified body within the system.
+
+        ### Arguments:
+        * msg: NotesUpdateMessage - The notes update message.
+        """
+        try:
+            with db_session:
+                system = self.entities.ESystem.get(
+                    system_address=msg.system_address
+                )
+                if system is None:
+                    self.logger.message_warning = (
+                        f"Notes update: system {msg.system_address} not found"
+                    )
+                    return
+
+                if msg.body_id is not None:
+                    body = self.entities.EBody.get(
+                        system=system, body_id=msg.body_id
+                    )
+                    if body is None:
+                        self.logger.message_warning = (
+                            f"Notes update: body {msg.body_id} not found "
+                            f"in system {msg.system_address}"
+                        )
+                        return
+                    if body.notes is None:
+                        new_note = self.entities.ENotes(note=msg.note_text)
+                        self.entities.EBody_Notes(body=body, note=new_note)
+                    else:
+                        body.notes.note.note = msg.note_text
+                else:
+                    if system.notes is None:
+                        new_note = self.entities.ENotes(note=msg.note_text)
+                        self.entities.ESystem_Notes(system=system, note=new_note)
+                    else:
+                        system.notes.note.note = msg.note_text
+        except Exception as e:
+            self.logger.message_error = f"Error saving note: {e}"
 
     def _handle_scan(self, msg: ScanMessage) -> None:
         """Handle Scan event (Parallel Push).

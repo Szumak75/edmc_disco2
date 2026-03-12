@@ -11,7 +11,8 @@ Exports all public classes from the comm subsystem:
 - Dispatching: Dispatcher, InputDispatcher, OutputDispatcher
 - Messages: DiscoMessage, RawJournalMessage, DbArchivalMessage,
   ScreenshotProcessingMessage, GuiUpdateMessage, DbQueryMessage,
-  DbResponseMessage, ScanMessage, InfoMessage, StatusMessage, LocationMessage
+  DbResponseMessage, ScanMessage, InfoMessage, StatusMessage, LocationMessage,
+  NotesUpdateMessage
 - Mixins: MessageConsumerMixin, MessageProducerMixin, QueryableMixin
 - Tk Mixins: TkConsumerMixin, TkQueryableMixin
 """
@@ -31,6 +32,7 @@ if TYPE_CHECKING:
         GuiUpdateMessage,
         InfoMessage,
         LocationMessage,
+        NotesUpdateMessage,
         RawJournalMessage,
         ScanMessage,
         ScreenshotProcessingMessage,
@@ -56,6 +58,7 @@ __all__: List[str] = [
     "ScanMessage",
     "InfoMessage",
     "LocationMessage",
+    "NotesUpdateMessage",
     "StatusMessage",
     "MessageConsumerMixin",
     "MessageProducerMixin",
@@ -81,6 +84,7 @@ _EXPORT_MAP: Dict[str, Tuple[str, str]] = {
     "ScanMessage": ("messages", "ScanMessage"),
     "InfoMessage": ("messages", "InfoMessage"),
     "LocationMessage": ("messages", "LocationMessage"),
+    "NotesUpdateMessage": ("messages", "NotesUpdateMessage"),
     "StatusMessage": ("messages", "StatusMessage"),
     "MessageConsumerMixin": ("mixins", "MessageConsumerMixin"),
     "MessageProducerMixin": ("mixins", "MessageProducerMixin"),

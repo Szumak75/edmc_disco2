@@ -22,6 +22,7 @@ Message types:
 - InfoMessage: Display message with optional color/font for the info panel.
 - StatusMessage: Transient status bar message with configurable timeout.
 - LocationMessage: Carries current/jump-to star system state for GUI routing.
+- NotesUpdateMessage: Requests save/update of a notes record for body or system.
 """
 
 from inspect import currentframe
@@ -94,6 +95,12 @@ class _Keys(object, metaclass=ReadOnlyClass):
     INFO_BG: str = "__info_bg__"
     INFO_FG: str = "__info_fg__"
     INFO_FONT: str = "__info_font__"
+
+    # NotesUpdateMessage
+    NOTE_BODY_ID: str = "__note_body_id__"
+    NOTE_STAR_SYSTEM_NAME: str = "__note_star_system_name__"
+    NOTE_SYSTEM_ADDRESS: str = "__note_system_address__"
+    NOTE_TEXT: str = "__note_text__"
 
 
 class DiscoMessage(BData):
@@ -497,6 +504,47 @@ class GuiUpdateMessage(DiscoMessage):
     def __str__(self) -> str:
         """String representation for debugging."""
         return f"GuiUpdateMessage(widget_id='{self.widget_id}', key='{self.key}', value={self.value})"
+
+
+class GuiRefreshMessage(DiscoMessage):
+    """Message to trigger a full GUI refresh, optionally with a target star system."""
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(self, system_address: int) -> None:
+        """Initialize GuiRefreshMessage.
+
+        ### Arguments:
+        * system_address: int - The system address to refresh the GUI to.
+        """
+        super().__init__()
+        self._set_data(
+            key=_Keys.SYSTEM_ADDRESS,
+            value=system_address,
+            set_default_type=int,
+        )
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def system_address(self) -> int:
+        """Get target system address for refresh.
+
+        ### Returns:
+        int - Target system address.
+        """
+        out: Optional[int] = self._get_data(key=_Keys.SYSTEM_ADDRESS)
+        if out is None:
+            raise Raise.error(
+                "System address is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    # #[PRIVATE METHODS]###################################################################
+    def __str__(self) -> str:
+        """String representation for debugging."""
+        return f"GuiRefreshMessage(system_address={self.system_address})"
 
 
 class DbQueryMessage(DiscoMessage):
@@ -911,6 +959,105 @@ class LocationMessage(DiscoMessage):
     def __str__(self) -> str:
         """String representation for debugging."""
         return f"LocationMessage(star_system={self.star_system})"
+
+
+class NotesUpdateMessage(DiscoMessage):
+    """Message requesting save/update of a notes record for a body or system.
+
+    If ``body_id`` is None the note belongs to the star system;
+    if ``body_id`` is set the note belongs to that body within the system.
+    """
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(
+        self,
+        system_address: int,
+        star_system_name: str,
+        note_text: str,
+        body_id: Optional[int] = None,
+    ) -> None:
+        """Initialize NotesUpdateMessage.
+
+        ### Arguments:
+        * system_address: int - System address used for DB lookup.
+        * star_system_name: str - System name used to trigger GUI refresh.
+        * note_text: str - Note text to save.
+        * body_id: Optional[int] - Body ID; None means system note. Defaults to None.
+        """
+        super().__init__()
+        self._set_data(
+            key=_Keys.NOTE_SYSTEM_ADDRESS,
+            value=system_address,
+            set_default_type=int,
+        )
+        self._set_data(
+            key=_Keys.NOTE_STAR_SYSTEM_NAME,
+            value=star_system_name,
+            set_default_type=str,
+        )
+        self._set_data(key=_Keys.NOTE_TEXT, value=note_text, set_default_type=str)
+        self._set_data(
+            key=_Keys.NOTE_BODY_ID, value=body_id, set_default_type=Optional[int]
+        )
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def body_id(self) -> Optional[int]:
+        """Get the body ID (None for system-level note).
+
+        ### Returns:
+        Optional[int] - Body ID or None.
+        """
+        return self._get_data(key=_Keys.NOTE_BODY_ID)
+
+    @property
+    def note_text(self) -> str:
+        """Get the note text to save.
+
+        ### Returns:
+        str - The note text.
+        """
+        value: Optional[str] = self._get_data(key=_Keys.NOTE_TEXT)
+        if value is None:
+            return ""
+        return value
+
+    @property
+    def star_system_name(self) -> str:
+        """Get the star system name for ScanMessage trigger.
+
+        ### Returns:
+        str - The star system name.
+        """
+        value: Optional[str] = self._get_data(key=_Keys.NOTE_STAR_SYSTEM_NAME)
+        if value is None:
+            return ""
+        return value
+
+    @property
+    def system_address(self) -> int:
+        """Get the system address.
+
+        ### Returns:
+        int - The system address.
+        """
+        value: Optional[int] = self._get_data(key=_Keys.NOTE_SYSTEM_ADDRESS)
+        if value is None:
+            raise Raise.error(
+                "system_address is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return value
+
+    # #[PRIVATE METHODS]###################################################################
+    def __str__(self) -> str:
+        """String representation for debugging."""
+        return (
+            f"NotesUpdateMessage(system_address={self.system_address}, "
+            f"body_id={self.body_id})"
+        )
 
 
 # #[EOF]#############################################################################

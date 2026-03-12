@@ -36,8 +36,10 @@ from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 
 from disco2.comm.messages import (
     DiscoMessage,
+    GuiRefreshMessage,
     InfoMessage,
     LocationMessage,
+    NotesUpdateMessage,
     RawJournalMessage,
     DbArchivalMessage,
     ScreenshotProcessingMessage,
@@ -105,6 +107,8 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
             self._handle_raw_journal(msg)
         elif isinstance(msg, DbQueryMessage):
             self._handle_db_query(msg)
+        elif isinstance(msg, NotesUpdateMessage):
+            self._handle_notes_update(msg)
         else:
             self.logger.message_warning = f"Unknown message type received: {type(msg)}"
 
@@ -137,6 +141,27 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         else:
             self.logger.message_error = "DB Queue not registered, dropping query"
             # Optional: send error response to reply_queue
+
+    def _handle_notes_update(self, msg: NotesUpdateMessage) -> None:
+        """Route notes update to DB Processor, then trigger GUI refresh.
+
+        Puts the message on the DB queue so the note is persisted, then
+        sends a GuiRefreshMessage to the output dispatcher so the existing
+        re-enrich mechanism refreshes the displayed panel.
+
+        ### Arguments:
+        * msg: NotesUpdateMessage - The notes update message.
+        """
+        db_queue: Optional[Queue] = self._get_data(key=_Keys.DB_QUEUE)
+        if db_queue:
+            db_queue.put(msg)
+        else:
+            self.logger.message_error = "DB Queue not registered, dropping notes update"
+            return
+
+        # Trigger GUI refresh via existing GuiRefreshMessage mechanism
+        refresh_message = GuiRefreshMessage(system_address=msg.system_address)
+        self.parent.send_to_output(refresh_message)
 
     def _handle_raw_journal(self, msg: RawJournalMessage) -> None:
         """Analyze and transform raw journal data.
