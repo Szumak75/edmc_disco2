@@ -889,6 +889,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         # Get entity references
         ESystem = self.entities.ESystem
         EBody = self.entities.EBody
+        EProbes = self.entities.EProbes
 
         system_address = query.get("system_address")
         if system_address:
@@ -1062,6 +1063,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                     "atmosphere_composition": [],
                     "composition": [],
                     "materials": [],
+                    "nprobes": None,
                 }
 
                 # Add atmosphere composition
@@ -1167,6 +1169,19 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             # Add body notes text
             if body.notes and body.notes.note:
                 body_data["notes"] = body.notes.note.note or ""
+
+            # Estimate probe count for planets with a known radius
+            if body_data["features"] is not None:
+                body_feat = body_data["features"]
+                if (
+                    body_feat.get("planet_class") is not None
+                    and body_feat.get("star_type") is None
+                ):
+                    body_radius: Optional[float] = body_feat.get("radius")
+                    if body_radius is not None and body_radius > 0.0:
+                        body_feat["nprobes"] = EProbes.estimate_count_for_radius(
+                            body_radius
+                        )
 
             result["bodies"].append(body_data)
 

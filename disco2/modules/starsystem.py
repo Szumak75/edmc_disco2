@@ -1648,6 +1648,10 @@ class StarSystemGui(
                 ),
             )
 
+        nprobes: Optional[int] = feat.get("nprobes")
+        if nprobes is not None and star_type is None:
+            self.__info_panel_row("Estimated Probes", str(nprobes))
+
         if star_type is None:
             sg: Optional[float] = feat.get("surface_gravity")
             if sg is not None:

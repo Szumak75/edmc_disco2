@@ -515,6 +515,67 @@ class TestDatabaseModels(unittest.TestCase):
             self.assertEqual(system.scanned_body_count, 2)
             self.assertEqual(system.progress, "2/5")
 
+    def test_probes_estimate_no_data(self):
+        """Test probe count estimation returns fallback 6 when database is empty."""
+        with db_session:
+            result = self.TProbes.estimate_count_for_radius(5_000_000.0)
+            self.assertEqual(result, 6)
+
+    def test_probes_estimate_invalid_radius(self):
+        """Test probe count estimation returns 1 for non-positive radius."""
+        with db_session:
+            self.assertEqual(self.TProbes.estimate_count_for_radius(0.0), 1)
+            self.assertEqual(self.TProbes.estimate_count_for_radius(-100.0), 1)
+
+    def test_probes_estimate_single_point(self):
+        """Test that estimation does not crash when only one valid data point exists.
+
+        Note: this test shares the in-memory DB with other test methods.
+        The assertion only verifies a sensible (>= 1) integer is returned,
+        regardless of how many records are present at execution time.
+        """
+        with db_session:
+            self.TProbes(count=7, radius=6_500_000.0)
+
+        with db_session:
+            result = self.TProbes.estimate_count_for_radius(6_500_000.0)
+            self.assertIsInstance(result, int)
+            self.assertGreaterEqual(result, 1)
+
+    def test_probes_estimate_power_law(self):
+        """Test power-law estimation with sample data from real observations."""
+        sample_data = [
+            (2, 520671.6875),
+            (4, 1171215.625),
+            (7, 6462793.5),
+            (7, 6295236.5),
+            (7, 6964413.5),
+            (7, 9362989.0),
+            (7, 7194294.5),
+            (7, 10166799.0),
+            (16, 40226652.0),
+            (4, 1452248.25),
+        ]
+        with db_session:
+            for count, radius in sample_data:
+                self.TProbes(count=count, radius=radius)
+
+        with db_session:
+            # Known radii should produce plausible counts.
+            result_small = self.TProbes.estimate_count_for_radius(520_000.0)
+            result_mid = self.TProbes.estimate_count_for_radius(7_000_000.0)
+            result_large = self.TProbes.estimate_count_for_radius(40_000_000.0)
+
+            self.assertGreaterEqual(result_small, 1)
+            self.assertLess(result_small, result_mid)
+            self.assertLess(result_mid, result_large)
+
+    def test_probes_estimate_returns_int(self):
+        """Test that estimate_count_for_radius always returns an int."""
+        with db_session:
+            result = self.TProbes.estimate_count_for_radius(1_000_000.0)
+            self.assertIsInstance(result, int)
+
 
 if __name__ == "__main__":
     unittest.main()
