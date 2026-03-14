@@ -1,6 +1,5 @@
 # -*- coding: utf-8 -*-
 """
-logs.py
 Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2025-10-17
 
@@ -18,8 +17,8 @@ from typing import Optional
 
 from disco2.core import App
 
-from .jsktoolbox.basetool import ThBaseObject
-from .jsktoolbox.edmctool.logs2 import LoggingComponentMixin, LoggingServer
+from disco2.jsktoolbox.basetool import ThBaseObject
+from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin, LoggingServer
 
 
 # #[CLASSES]###################################################################

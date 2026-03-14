@@ -1,169 +1,41 @@
 # -*- coding: utf-8 -*-
 """
-data.py
 Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
-Created: 2025-03-22
+Created: 2026-03-14
 
-Purpose: Data structures and models for disco2 plugin.
+Purpose: Star system data structures and mixins for the disco2 plugin.
 
-Provides core data classes for representing Elite Dangerous exploration state:
-- Configuration: Plugin configuration container with window geometry.
-- StarSystem: Base data structure for star system state (name, class, position, bodies).
+Provides classes representing Elite Dangerous star system state:
+- StarSystem: Base data structure (name, class, position, bodies).
 - CurrentStarSystem / CurrentStarSystemMixin: Currently visited system tracking.
 - JumpToStarSystem / JumpToStarSystemMixin: Pending jump target tracking.
 - SearchStarSystem / SearchStarSystemMixin: Search query system tracking.
-
-All classes extend BData for type-safe internal storage via ReadOnlyClass keys.
 """
 
 from inspect import currentframe
 from typing import Dict, List, Optional
 
-
-from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
+from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.keys import EDKeys, EDEventNames
 
 
 class _Keys(object, metaclass=ReadOnlyClass):
-    """Class for holding constant keys used in data structures."""
+    """Internal keys for star system BData storage."""
 
-    STAR_CLASS: str = "__star_class__"
-    STAR_POSITION: str = "__star_position__"
-    STAR_SYSTEM: str = "__star_system__"
-    SYSTEM_ADDRESS: str = "__system_address__"
-    BODY_COUNT: str = "__body_count__"
-    DATA_DICT: str = "__data_dict__"
-
-    BODY_ID: str = "__body_id__"
-    BODY_NAME: str = "__body_name__"
-    SCANNED_BODY_COUNT: str = "__scanned_body_count__"
-
-    CONF_EXAMPLE_SETTINGS: str = "__conf_example_settings__"
-
-    # Window geometry
-    WINDOW_HEIGHT: str = "__window_height__"
-    WINDOW_WIDTH: str = "__window_width__"
-    WINDOW_X: str = "__window_x__"
-    WINDOW_Y: str = "__window_y__"
-
-    CURRENT_STAR_SYSTEM: str = "__current_star_system__"
-    JUMP_TO_STAR_SYSTEM: str = "__jump_to_star_system__"
-    SEARCH_STAR_SYSTEM: str = "__search_star_system__"
-
-
-class Configuration(BData):
-    """Data structure representing plugin configuration."""
-
-    # #[CONSTRUCTOR]#######################################################################
-    def __init__(self) -> None:
-        """Initialize the Configuration data structure."""
-        # Set default values
-        # Example setting
-        self._set_data(
-            key=_Keys.CONF_EXAMPLE_SETTINGS, value=False, set_default_type=bool
-        )
-
-    # #[PUBLIC PROPERTIES]#################################################################
-    @property
-    def example_setting(self) -> bool:
-        """Get the example setting."""
-        data: Optional[bool] = self._get_data(
-            key=_Keys.CONF_EXAMPLE_SETTINGS, default_value=None
-        )
-        if data is None:
-            raise Raise.error(
-                f"Configuration.example_setting is None, expected bool.",
-                RuntimeError,
-                self._c_name,
-                currentframe=currentframe(),
-            )
-        return data
-
-    @example_setting.setter
-    def example_setting(self, value: bool) -> None:
-        """Set the example setting."""
-        if not isinstance(value, bool):
-            raise Raise.error(
-                f"Configuration.example_setting expected bool, got {type(value)}.",
-                TypeError,
-                self._c_name,
-                currentframe=currentframe(),
-            )
-        self._set_data(key=_Keys.CONF_EXAMPLE_SETTINGS, value=value)
-
-    @property
-    def window_height(self) -> Optional[int]:
-        """Get window height."""
-        return self._get_data(key=_Keys.WINDOW_HEIGHT, default_value=None)
-
-    @window_height.setter
-    def window_height(self, value: Optional[int]) -> None:
-        """Set window height."""
-        if value is not None and not isinstance(value, int):
-            raise Raise.error(
-                f"Configuration.window_height expected int or None, got {type(value)}.",
-                TypeError,
-                self._c_name,
-                currentframe=currentframe(),
-            )
-        self._set_data(
-            key=_Keys.WINDOW_HEIGHT, value=value, set_default_type=Optional[int]
-        )
-
-    @property
-    def window_width(self) -> Optional[int]:
-        """Get window width."""
-        return self._get_data(key=_Keys.WINDOW_WIDTH, default_value=None)
-
-    @window_width.setter
-    def window_width(self, value: Optional[int]) -> None:
-        """Set window width."""
-        if value is not None and not isinstance(value, int):
-            raise Raise.error(
-                f"Configuration.window_width expected int or None, got {type(value)}.",
-                TypeError,
-                self._c_name,
-                currentframe=currentframe(),
-            )
-        self._set_data(
-            key=_Keys.WINDOW_WIDTH, value=value, set_default_type=Optional[int]
-        )
-
-    @property
-    def window_x(self) -> Optional[int]:
-        """Get window X position."""
-        return self._get_data(key=_Keys.WINDOW_X, default_value=None)
-
-    @window_x.setter
-    def window_x(self, value: Optional[int]) -> None:
-        """Set window X position."""
-        if value is not None and not isinstance(value, int):
-            raise Raise.error(
-                f"Configuration.window_x expected int or None, got {type(value)}.",
-                TypeError,
-                self._c_name,
-                currentframe=currentframe(),
-            )
-        self._set_data(key=_Keys.WINDOW_X, value=value, set_default_type=Optional[int])
-
-    @property
-    def window_y(self) -> Optional[int]:
-        """Get window Y position."""
-        return self._get_data(key=_Keys.WINDOW_Y, default_value=None)
-
-    @window_y.setter
-    def window_y(self, value: Optional[int]) -> None:
-        """Set window Y position."""
-        if value is not None and not isinstance(value, int):
-            raise Raise.error(
-                f"Configuration.window_y expected int or None, got {type(value)}.",
-                TypeError,
-                self._c_name,
-                currentframe=currentframe(),
-            )
-        self._set_data(key=_Keys.WINDOW_Y, value=value, set_default_type=Optional[int])
+    BODY_COUNT: str = '__body_count__'
+    BODY_ID: str = '__body_id__'
+    BODY_NAME: str = '__body_name__'
+    CURRENT_STAR_SYSTEM: str = '__current_star_system__'
+    DATA_DICT: str = '__data_dict__'
+    JUMP_TO_STAR_SYSTEM: str = '__jump_to_star_system__'
+    SCANNED_BODY_COUNT: str = '__scanned_body_count__'
+    SEARCH_STAR_SYSTEM: str = '__search_star_system__'
+    STAR_CLASS: str = '__star_class__'
+    STAR_POSITION: str = '__star_position__'
+    STAR_SYSTEM: str = '__star_system__'
+    SYSTEM_ADDRESS: str = '__system_address__'
 
 
 class StarSystem(BData):
@@ -172,70 +44,173 @@ class StarSystem(BData):
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self) -> None:
         """Initialize the StarSystem data structure."""
-        # Set default values
-        # Star System Name
         self._set_data(
             key=_Keys.STAR_SYSTEM, value=None, set_default_type=Optional[str]
         )
-        # Star Class
         self._set_data(key=_Keys.STAR_CLASS, value=None, set_default_type=Optional[str])
-        # System Address
         self._set_data(
             key=_Keys.SYSTEM_ADDRESS, value=None, set_default_type=Optional[int]
         )
-        # Star Position (x, y, z)
         self._set_data(
             key=_Keys.STAR_POSITION,
             value=None,
             set_default_type=Optional[tuple[float, float, float]],
         )
-        # Body Count
         self._set_data(key=_Keys.BODY_COUNT, value=None, set_default_type=Optional[int])
-        # Body ID
         self._set_data(key=_Keys.BODY_ID, value=None, set_default_type=Optional[int])
-        # Body Name
         self._set_data(key=_Keys.BODY_NAME, value=None, set_default_type=Optional[str])
-        # Scanned Body Count
         self._set_data(
             key=_Keys.SCANNED_BODY_COUNT, value=None, set_default_type=Optional[int]
         )
-        # Data dictionary for storing additional data related to the star system
         self._set_data(key=_Keys.DATA_DICT, value={}, set_default_type=Dict)
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
     def body_count(self) -> Optional[int]:
-        """Get the body count."""
+        """Get the body count.
+
+        ### Returns:
+        Optional[int] - Total body count in the system, or None if unknown.
+        """
         return self._get_data(key=_Keys.BODY_COUNT)
 
     @body_count.setter
     def body_count(self, value: Optional[int]) -> None:
-        """Set the body count."""
+        """Set the body count.
+
+        ### Arguments:
+        * value: Optional[int] - Total body count in the system, or None.
+        """
         self._set_data(key=_Keys.BODY_COUNT, value=value)
 
     @property
     def body_id(self) -> Optional[int]:
-        """Get the body ID."""
+        """Get the body ID.
+
+        ### Returns:
+        Optional[int] - The current body ID, or None if not orbiting a body.
+        """
         return self._get_data(key=_Keys.BODY_ID)
 
     @body_id.setter
     def body_id(self, value: Optional[int]) -> None:
-        """Set the body ID."""
+        """Set the body ID.
+
+        ### Arguments:
+        * value: Optional[int] - The current body ID, or None.
+        """
         self._set_data(key=_Keys.BODY_ID, value=value)
 
     @property
     def body_name(self) -> Optional[str]:
-        """Get the body name."""
+        """Get the body name.
+
+        ### Returns:
+        Optional[str] - The current body name, or None if not orbiting a body.
+        """
         return self._get_data(key=_Keys.BODY_NAME)
 
     @body_name.setter
     def body_name(self, value: Optional[str]) -> None:
-        """Set the body name."""
+        """Set the body name.
+
+        ### Arguments:
+        * value: Optional[str] - The current body name, or None.
+        """
         self._set_data(key=_Keys.BODY_NAME, value=value)
 
     @property
+    def is_fuel_scoopable(self) -> Optional[bool]:
+        """Determine if the star is fuel scoopable based on its class.
+
+        ### Returns:
+        Optional[bool] - True if scoopable, False if not, None if star class unknown.
+        """
+        star_class = self.star_class
+        if star_class is None:
+            return None
+        fuel_scoopable_classes: List[str] = ['O', 'B', 'A', 'F', 'G', 'K', 'M']
+        return star_class in fuel_scoopable_classes
+
+    @property
+    def scanned_body_count(self) -> Optional[int]:
+        """Get the scanned body count.
+
+        ### Returns:
+        Optional[int] - Number of scanned bodies, or None if unknown.
+        """
+        return self._get_data(key=_Keys.SCANNED_BODY_COUNT)
+
+    @scanned_body_count.setter
+    def scanned_body_count(self, value: Optional[int]) -> None:
+        """Set the scanned body count.
+
+        ### Arguments:
+        * value: Optional[int] - Number of scanned bodies, or None.
+        """
+        self._set_data(key=_Keys.SCANNED_BODY_COUNT, value=value)
+
+    @property
+    def star_class(self) -> Optional[str]:
+        """Get the star class.
+
+        ### Returns:
+        Optional[str] - The stellar classification (e.g. 'G', 'K'), or None.
+        """
+        return self._get_data(key=_Keys.STAR_CLASS)
+
+    @star_class.setter
+    def star_class(self, value: Optional[str]) -> None:
+        """Set the star class.
+
+        ### Arguments:
+        * value: Optional[str] - The stellar classification, or None.
+        """
+        self._set_data(key=_Keys.STAR_CLASS, value=value)
+
+    @property
+    def star_position(self) -> Optional[tuple[float, float, float]]:
+        """Get the star position.
+
+        ### Returns:
+        Optional[tuple[float, float, float]] - The (x, y, z) galactic coordinates, or None.
+        """
+        return self._get_data(key=_Keys.STAR_POSITION)
+
+    @star_position.setter
+    def star_position(self, value: Optional[tuple[float, float, float]]) -> None:
+        """Set the star position.
+
+        ### Arguments:
+        * value: Optional[tuple[float, float, float]] - The (x, y, z) galactic coordinates.
+        """
+        self._set_data(key=_Keys.STAR_POSITION, value=value)
+
+    @property
+    def star_system(self) -> Optional[str]:
+        """Get the star system name.
+
+        ### Returns:
+        Optional[str] - The star system name, or None if not set.
+        """
+        return self._get_data(key=_Keys.STAR_SYSTEM)
+
+    @star_system.setter
+    def star_system(self, value: Optional[str]) -> None:
+        """Set the star system name.
+
+        ### Arguments:
+        * value: Optional[str] - The star system name, or None.
+        """
+        self._set_data(key=_Keys.STAR_SYSTEM, value=value)
+
+    @property
     def star_system_data_dict(self) -> Dict:
-        """Get the data dictionary for storing additional star system data."""
+        """Get the data dictionary for storing additional star system data.
+
+        ### Returns:
+        Dict - The additional data dictionary (never None, auto-initialized).
+        """
         data: Optional[Dict] = self._get_data(key=_Keys.DATA_DICT)
         if data is None:
             data = {}
@@ -244,96 +219,50 @@ class StarSystem(BData):
 
     @star_system_data_dict.setter
     def star_system_data_dict(self, value: Dict) -> None:
-        """Set the data dictionary for storing additional star system data."""
+        """Set the data dictionary for storing additional star system data.
+
+        ### Arguments:
+        * value: Dict - The replacement data dictionary.
+        """
         self._clear_data(key=_Keys.DATA_DICT)
         self._set_data(key=_Keys.DATA_DICT, value=value)
 
     @property
-    def is_fuel_scoopable(self) -> Optional[bool]:
-        """Determine if the star is fuel scoopable based on its class."""
-        star_class = self.star_class
-        if star_class is None:
-            return None
-        # List of fuel scoopable star classes based on Elite Dangerous data
-        fuel_scoopable_classes: List[str] = [
-            "O",
-            "B",
-            "A",
-            "F",
-            "G",
-            "K",
-            "M",
-        ]
-        return star_class in fuel_scoopable_classes
-
-    @property
-    def scanned_body_count(self) -> Optional[int]:
-        """Get the scanned body count."""
-        return self._get_data(key=_Keys.SCANNED_BODY_COUNT)
-
-    @scanned_body_count.setter
-    def scanned_body_count(self, value: Optional[int]) -> None:
-        """Set the scanned body count."""
-        self._set_data(key=_Keys.SCANNED_BODY_COUNT, value=value)
-
-    @property
-    def star_class(self) -> Optional[str]:
-        """Get the star class."""
-        return self._get_data(key=_Keys.STAR_CLASS)
-
-    @star_class.setter
-    def star_class(self, value: Optional[str]) -> None:
-        """Set the star class."""
-        self._set_data(key=_Keys.STAR_CLASS, value=value)
-
-    @property
-    def star_position(self) -> Optional[tuple[float, float, float]]:
-        """Get the star position."""
-        return self._get_data(key=_Keys.STAR_POSITION)
-
-    @star_position.setter
-    def star_position(self, value: Optional[tuple[float, float, float]]) -> None:
-        """Set the star position."""
-        self._set_data(key=_Keys.STAR_POSITION, value=value)
-
-    @property
-    def star_system(self) -> Optional[str]:
-        """Get the star system name."""
-        return self._get_data(key=_Keys.STAR_SYSTEM)
-
-    @star_system.setter
-    def star_system(self, value: Optional[str]) -> None:
-        """Set the star system name."""
-        self._set_data(key=_Keys.STAR_SYSTEM, value=value)
-
-    @property
     def system_address(self) -> Optional[int]:
-        """Get the system address."""
+        """Get the system address.
+
+        ### Returns:
+        Optional[int] - The unique system address, or None if not set.
+        """
         return self._get_data(key=_Keys.SYSTEM_ADDRESS)
 
     @system_address.setter
     def system_address(self, value: Optional[int]) -> None:
-        """Set the system address."""
+        """Set the system address.
+
+        ### Arguments:
+        * value: Optional[int] - The unique system address, or None.
+        """
         self._set_data(key=_Keys.SYSTEM_ADDRESS, value=value)
 
     # #[PUBLIC METHODS]####################################################################
     def clear(self) -> None:
         """Clear the StarSystem data structure."""
-        self._clear_data(key=_Keys.STAR_SYSTEM)
-        self._clear_data(key=_Keys.STAR_CLASS)
-        self._clear_data(key=_Keys.SYSTEM_ADDRESS)
-        self._clear_data(key=_Keys.STAR_POSITION)
+        self._clear_data(key=_Keys.BODY_COUNT)
         self._clear_data(key=_Keys.BODY_ID)
         self._clear_data(key=_Keys.BODY_NAME)
-        self._clear_data(key=_Keys.BODY_COUNT)
-        self._clear_data(key=_Keys.SCANNED_BODY_COUNT)
         self._clear_data(key=_Keys.DATA_DICT)
+        self._clear_data(key=_Keys.SCANNED_BODY_COUNT)
+        self._clear_data(key=_Keys.STAR_CLASS)
+        self._clear_data(key=_Keys.STAR_POSITION)
+        self._clear_data(key=_Keys.STAR_SYSTEM)
+        self._clear_data(key=_Keys.SYSTEM_ADDRESS)
 
     def update_from_event(self, event: Dict) -> None:
         """Update StarSystem data from journal event data.
 
         ### Arguments:
-            * event: dict - Event data from Elite Dangerous journal.
+        * event: Dict - Event data from Elite Dangerous journal.
         """
         if not isinstance(event, Dict):
             return
@@ -387,10 +316,10 @@ class StarSystem(BData):
 
     # #[PRIVATE METHODS]###################################################################
     def __str__(self) -> str:
-        """String representation of the StarSystem data structure."""
+        """Return string representation of the StarSystem data structure."""
         return (
-            f"{self._c_name}(star_system={self.star_system}, star_class={self.star_class}, "
-            f"system_address={self.system_address}, star_position={self.star_position}"
+            f'{self._c_name}(star_system={self.star_system}, star_class={self.star_class}, '
+            f'system_address={self.system_address}, star_position={self.star_position}'
         )
 
 
@@ -413,9 +342,6 @@ class CurrentStarSystemMixin(BData):
 
         ### Returns:
         CurrentStarSystem - The current star system data structure instance.
-
-        ### Raises:
-        * RuntimeError: If current star system is not initialized.
         """
         css: Optional[CurrentStarSystem] = self._get_data(
             key=_Keys.CURRENT_STAR_SYSTEM, default_value=None
@@ -446,7 +372,6 @@ class CurrentStarSystemMixin(BData):
                 self._c_name,
                 currentframe(),
             )
-
         self._set_data(key=_Keys.CURRENT_STAR_SYSTEM, value=value)
 
 
@@ -469,9 +394,6 @@ class JumpToStarSystemMixin(BData):
 
         ### Returns:
         JumpToStarSystem - The jump-to star system data structure instance.
-
-        ### Raises:
-        * RuntimeError: If jump-to star system is not initialized.
         """
         jt_ss: Optional[JumpToStarSystem] = self._get_data(
             key=_Keys.JUMP_TO_STAR_SYSTEM, default_value=None
@@ -502,7 +424,6 @@ class JumpToStarSystemMixin(BData):
                 self._c_name,
                 currentframe(),
             )
-
         self._set_data(key=_Keys.JUMP_TO_STAR_SYSTEM, value=value)
 
 
@@ -555,7 +476,6 @@ class SearchStarSystemMixin(BData):
                 self._c_name,
                 currentframe(),
             )
-
         self._set_data(key=_Keys.SEARCH_STAR_SYSTEM, value=value)
 
 

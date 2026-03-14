@@ -35,7 +35,7 @@ from disco2.data import (
     SearchStarSystemMixin,
     StarSystem,
 )
-from disco2.gfx_data import get_body_icon_key, get_icon_data
+from disco2.data.gfx import get_body_icon_key, get_icon_data
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin

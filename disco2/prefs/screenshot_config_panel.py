@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-config_panels.py
 Author:  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
 Created: 2026-02-07
 
-Purpose: Configuration panels for EDMC plugin_prefs interface.
+Purpose: Screenshot converter configuration panel for EDMC plugin_prefs interface.
 
-Provides standalone configuration panels that work independently of runtime
-components. All settings are persisted via EDMC config API (config.get_*/set).
+Provides a standalone configuration panel for screenshot converter settings
+that works independently of runtime components. All settings are persisted
+via EDMC config API (config.get_*/set).
 """
 
 import tkinter as tk

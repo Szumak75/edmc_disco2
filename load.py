@@ -30,7 +30,7 @@ from disco2.keys import EDMCEventFilter, EDKeys
 from disco2.data import Configuration
 from disco2.jsktoolbox.tktool.widgets import CreateToolTip
 from disco2.widgets import TabbedForm
-from disco2.config_panels import ScreenshotConfigPanel
+from disco2.prefs import ScreenshotConfigPanel
 
 
 # #[PLUGIN GLOBAL VARIABLES]###########################################################

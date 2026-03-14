@@ -725,6 +725,14 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         if thread and thread.is_alive():
             thread.join()
 
+        try:
+            db: Optional[Database] = self._get_data(key=_Keys.DB)
+            if db is not None:
+                db.disconnect()
+                self.logger.message_info = "Database disconnected"
+        except Exception as e:
+            self.logger.message_error = f"Error disconnecting database: {e}"
+
     def _handle_archival(self, msg: DbArchivalMessage) -> None:
         """Handle archival of journal data.
 
@@ -1323,6 +1331,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                         self.entities.ESystem_Notes(system=system, note=new_note)
                     else:
                         system.notes.note.note = msg.note_text
+                commit()
         except Exception as e:
             self.logger.message_error = f"Error saving note: {e}"
 
@@ -1335,6 +1344,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         try:
             with db_session:
                 self.entities.EProbes(radius=msg.radius, count=msg.count)
+                commit()
         except Exception as e:
             self.logger.message_error = f"Error saving probes: {e}"
 
