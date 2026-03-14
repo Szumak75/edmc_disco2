@@ -48,6 +48,13 @@ if TYPE_CHECKING:
     from disco2.core import App
 
 
+class ResponseStatusKeys(object, metaclass=ReadOnlyClass):
+    """Constants for DB query response status."""
+
+    OK: str = "OK"
+    ERROR: str = "ERROR"
+
+
 class _Keys(object, metaclass=ReadOnlyClass):
     """Keys for StarSystemGui internal storage."""
 
@@ -467,7 +474,7 @@ class StarSystemGui(
         try:
             response: DbResponseMessage = reply_queue.get(timeout=3.0)
 
-            if response.status == "OK" and response.data:
+            if response.status == ResponseStatusKeys.OK and response.data:
                 # Update star_system with DB data
                 data: Optional[Union[Dict, List]] = response.data
                 if not data:
@@ -481,7 +488,7 @@ class StarSystemGui(
                 if star_system.system_address == data.get("system_address", None):
                     star_system.star_system_data_dict = data
                     self.__update_frame(star_system)
-            elif response.status == "ERROR":
+            elif response.status == ResponseStatusKeys.ERROR:
                 self.logger.message_warning = (
                     f"DB enrichment failed: {response.error_msg}"
                 )
