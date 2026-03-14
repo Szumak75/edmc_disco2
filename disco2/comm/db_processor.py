@@ -668,8 +668,36 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
 
             @db.on_connect(provider="sqlite")
             def _set_sqlite_journal_mode(_: Any, connection: Any) -> None:
-                """Set SQLite PRAGMA journal_mode for each new connection."""
-                connection.execute("PRAGMA journal_mode = PERSIST")
+                """Set SQLite journal_mode PRAGMA for each new connection.
+
+                Available journal modes:
+                * DELETE   - Default. Journal file is deleted after each
+                             successful commit. Safest, small I/O overhead on
+                             every transaction (file create/delete syscalls).
+                * TRUNCATE - Journal file is truncated to zero length instead
+                             of deleted. Slightly faster than DELETE on some
+                             filesystems; file always present after first write.
+                * PERSIST  - Journal file is kept and reused; header is zeroed
+                             after commit to mark it inactive. Avoids
+                             create/delete overhead but journal file always
+                             remains on disk — can be mistaken for uncommitted
+                             data even when all transactions are clean.
+                * MEMORY   - Journal stored in RAM only. Fastest, but a crash
+                             or power loss causes database corruption. Use only
+                             for temporary / in-memory databases.
+                * WAL      - Write-Ahead Log. Writes go to a separate -wal
+                             file; readers never block writers and writers never
+                             block readers. A checkpoint (flushing WAL → main
+                             db file) happens automatically on db.disconnect()
+                             and periodically during operation. Creates two
+                             extra files (-wal, -shm) but they are cleaned up
+                             on a full checkpoint. Best choice for desktop /
+                             GUI applications with concurrent reads and writes.
+                * OFF       - No journaling at all. Any crash or rollback
+                             causes permanent corruption. Never use in
+                             production.
+                """
+                connection.execute("PRAGMA journal_mode = TRUNCATE;")
 
             db.bind(provider="sqlite", filename=db_path, create_db=True)
             db.generate_mapping(create_tables=True)
@@ -1301,9 +1329,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         """
         try:
             with db_session:
-                system = self.entities.ESystem.get(
-                    system_address=msg.system_address
-                )
+                system = self.entities.ESystem.get(system_address=msg.system_address)
                 if system is None:
                     self.logger.message_warning = (
                         f"Notes update: system {msg.system_address} not found"
@@ -1311,9 +1337,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                     return
 
                 if msg.body_id is not None:
-                    body = self.entities.EBody.get(
-                        system=system, body_id=msg.body_id
-                    )
+                    body = self.entities.EBody.get(system=system, body_id=msg.body_id)
                     if body is None:
                         self.logger.message_warning = (
                             f"Notes update: body {msg.body_id} not found "
