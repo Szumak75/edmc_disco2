@@ -13,7 +13,7 @@ Provides classes representing Elite Dangerous star system state:
 """
 
 from inspect import currentframe
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Type
 
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
@@ -21,48 +21,54 @@ from disco2.jsktoolbox.raisetool import Raise
 from disco2.keys import EDKeys, EDEventNames
 
 
-class _Keys(object, metaclass=ReadOnlyClass):
-    """Internal keys for star system BData storage."""
-
-    BODY_COUNT: str = '__body_count__'
-    BODY_ID: str = '__body_id__'
-    BODY_NAME: str = '__body_name__'
-    CURRENT_STAR_SYSTEM: str = '__current_star_system__'
-    DATA_DICT: str = '__data_dict__'
-    JUMP_TO_STAR_SYSTEM: str = '__jump_to_star_system__'
-    SCANNED_BODY_COUNT: str = '__scanned_body_count__'
-    SEARCH_STAR_SYSTEM: str = '__search_star_system__'
-    STAR_CLASS: str = '__star_class__'
-    STAR_POSITION: str = '__star_position__'
-    STAR_SYSTEM: str = '__star_system__'
-    SYSTEM_ADDRESS: str = '__system_address__'
-
-
 class StarSystem(BData):
     """Data structure representing a star system."""
+
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Internal keys for StarSystem BData storage."""
+
+        BODY_COUNT: str = "__body_count__"
+        BODY_ID: str = "__body_id__"
+        BODY_NAME: str = "__body_name__"
+        DATA_DICT: str = "__data_dict__"
+        SCANNED_BODY_COUNT: str = "__scanned_body_count__"
+        STAR_CLASS: str = "__star_class__"
+        STAR_POSITION: str = "__star_position__"
+        STAR_SYSTEM: str = "__star_system__"
+        SYSTEM_ADDRESS: str = "__system_address__"
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self) -> None:
         """Initialize the StarSystem data structure."""
         self._set_data(
-            key=_Keys.STAR_SYSTEM, value=None, set_default_type=Optional[str]
-        )
-        self._set_data(key=_Keys.STAR_CLASS, value=None, set_default_type=Optional[str])
-        self._set_data(
-            key=_Keys.SYSTEM_ADDRESS, value=None, set_default_type=Optional[int]
+            key=self.__Keys.STAR_SYSTEM, value=None, set_default_type=Optional[str]
         )
         self._set_data(
-            key=_Keys.STAR_POSITION,
+            key=self.__Keys.STAR_CLASS, value=None, set_default_type=Optional[str]
+        )
+        self._set_data(
+            key=self.__Keys.SYSTEM_ADDRESS, value=None, set_default_type=Optional[int]
+        )
+        self._set_data(
+            key=self.__Keys.STAR_POSITION,
             value=None,
             set_default_type=Optional[tuple[float, float, float]],
         )
-        self._set_data(key=_Keys.BODY_COUNT, value=None, set_default_type=Optional[int])
-        self._set_data(key=_Keys.BODY_ID, value=None, set_default_type=Optional[int])
-        self._set_data(key=_Keys.BODY_NAME, value=None, set_default_type=Optional[str])
         self._set_data(
-            key=_Keys.SCANNED_BODY_COUNT, value=None, set_default_type=Optional[int]
+            key=self.__Keys.BODY_COUNT, value=None, set_default_type=Optional[int]
         )
-        self._set_data(key=_Keys.DATA_DICT, value={}, set_default_type=Dict)
+        self._set_data(
+            key=self.__Keys.BODY_ID, value=None, set_default_type=Optional[int]
+        )
+        self._set_data(
+            key=self.__Keys.BODY_NAME, value=None, set_default_type=Optional[str]
+        )
+        self._set_data(
+            key=self.__Keys.SCANNED_BODY_COUNT,
+            value=None,
+            set_default_type=Optional[int],
+        )
+        self._set_data(key=self.__Keys.DATA_DICT, value={}, set_default_type=Dict)
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
@@ -72,7 +78,7 @@ class StarSystem(BData):
         ### Returns:
         Optional[int] - Total body count in the system, or None if unknown.
         """
-        return self._get_data(key=_Keys.BODY_COUNT)
+        return self._get_data(key=self.__Keys.BODY_COUNT)
 
     @body_count.setter
     def body_count(self, value: Optional[int]) -> None:
@@ -81,7 +87,7 @@ class StarSystem(BData):
         ### Arguments:
         * value: Optional[int] - Total body count in the system, or None.
         """
-        self._set_data(key=_Keys.BODY_COUNT, value=value)
+        self._set_data(key=self.__Keys.BODY_COUNT, value=value)
 
     @property
     def body_id(self) -> Optional[int]:
@@ -90,7 +96,7 @@ class StarSystem(BData):
         ### Returns:
         Optional[int] - The current body ID, or None if not orbiting a body.
         """
-        return self._get_data(key=_Keys.BODY_ID)
+        return self._get_data(key=self.__Keys.BODY_ID)
 
     @body_id.setter
     def body_id(self, value: Optional[int]) -> None:
@@ -99,7 +105,7 @@ class StarSystem(BData):
         ### Arguments:
         * value: Optional[int] - The current body ID, or None.
         """
-        self._set_data(key=_Keys.BODY_ID, value=value)
+        self._set_data(key=self.__Keys.BODY_ID, value=value)
 
     @property
     def body_name(self) -> Optional[str]:
@@ -108,7 +114,7 @@ class StarSystem(BData):
         ### Returns:
         Optional[str] - The current body name, or None if not orbiting a body.
         """
-        return self._get_data(key=_Keys.BODY_NAME)
+        return self._get_data(key=self.__Keys.BODY_NAME)
 
     @body_name.setter
     def body_name(self, value: Optional[str]) -> None:
@@ -117,7 +123,7 @@ class StarSystem(BData):
         ### Arguments:
         * value: Optional[str] - The current body name, or None.
         """
-        self._set_data(key=_Keys.BODY_NAME, value=value)
+        self._set_data(key=self.__Keys.BODY_NAME, value=value)
 
     @property
     def is_fuel_scoopable(self) -> Optional[bool]:
@@ -126,10 +132,10 @@ class StarSystem(BData):
         ### Returns:
         Optional[bool] - True if scoopable, False if not, None if star class unknown.
         """
-        star_class = self.star_class
+        star_class: Optional[str] = self.star_class
         if star_class is None:
             return None
-        fuel_scoopable_classes: List[str] = ['O', 'B', 'A', 'F', 'G', 'K', 'M']
+        fuel_scoopable_classes: List[str] = ["O", "B", "A", "F", "G", "K", "M"]
         return star_class in fuel_scoopable_classes
 
     @property
@@ -139,7 +145,7 @@ class StarSystem(BData):
         ### Returns:
         Optional[int] - Number of scanned bodies, or None if unknown.
         """
-        return self._get_data(key=_Keys.SCANNED_BODY_COUNT)
+        return self._get_data(key=self.__Keys.SCANNED_BODY_COUNT)
 
     @scanned_body_count.setter
     def scanned_body_count(self, value: Optional[int]) -> None:
@@ -148,7 +154,7 @@ class StarSystem(BData):
         ### Arguments:
         * value: Optional[int] - Number of scanned bodies, or None.
         """
-        self._set_data(key=_Keys.SCANNED_BODY_COUNT, value=value)
+        self._set_data(key=self.__Keys.SCANNED_BODY_COUNT, value=value)
 
     @property
     def star_class(self) -> Optional[str]:
@@ -157,7 +163,7 @@ class StarSystem(BData):
         ### Returns:
         Optional[str] - The stellar classification (e.g. 'G', 'K'), or None.
         """
-        return self._get_data(key=_Keys.STAR_CLASS)
+        return self._get_data(key=self.__Keys.STAR_CLASS)
 
     @star_class.setter
     def star_class(self, value: Optional[str]) -> None:
@@ -166,7 +172,7 @@ class StarSystem(BData):
         ### Arguments:
         * value: Optional[str] - The stellar classification, or None.
         """
-        self._set_data(key=_Keys.STAR_CLASS, value=value)
+        self._set_data(key=self.__Keys.STAR_CLASS, value=value)
 
     @property
     def star_position(self) -> Optional[tuple[float, float, float]]:
@@ -175,7 +181,7 @@ class StarSystem(BData):
         ### Returns:
         Optional[tuple[float, float, float]] - The (x, y, z) galactic coordinates, or None.
         """
-        return self._get_data(key=_Keys.STAR_POSITION)
+        return self._get_data(key=self.__Keys.STAR_POSITION)
 
     @star_position.setter
     def star_position(self, value: Optional[tuple[float, float, float]]) -> None:
@@ -184,7 +190,7 @@ class StarSystem(BData):
         ### Arguments:
         * value: Optional[tuple[float, float, float]] - The (x, y, z) galactic coordinates.
         """
-        self._set_data(key=_Keys.STAR_POSITION, value=value)
+        self._set_data(key=self.__Keys.STAR_POSITION, value=value)
 
     @property
     def star_system(self) -> Optional[str]:
@@ -193,7 +199,7 @@ class StarSystem(BData):
         ### Returns:
         Optional[str] - The star system name, or None if not set.
         """
-        return self._get_data(key=_Keys.STAR_SYSTEM)
+        return self._get_data(key=self.__Keys.STAR_SYSTEM)
 
     @star_system.setter
     def star_system(self, value: Optional[str]) -> None:
@@ -202,7 +208,7 @@ class StarSystem(BData):
         ### Arguments:
         * value: Optional[str] - The star system name, or None.
         """
-        self._set_data(key=_Keys.STAR_SYSTEM, value=value)
+        self._set_data(key=self.__Keys.STAR_SYSTEM, value=value)
 
     @property
     def star_system_data_dict(self) -> Dict:
@@ -211,10 +217,10 @@ class StarSystem(BData):
         ### Returns:
         Dict - The additional data dictionary (never None, auto-initialized).
         """
-        data: Optional[Dict] = self._get_data(key=_Keys.DATA_DICT)
+        data: Optional[Dict] = self._get_data(key=self.__Keys.DATA_DICT)
         if data is None:
             data = {}
-            self._set_data(key=_Keys.DATA_DICT, value=data, set_default_type=Dict)
+            self._set_data(key=self.__Keys.DATA_DICT, value=data, set_default_type=Dict)
         return data
 
     @star_system_data_dict.setter
@@ -224,8 +230,8 @@ class StarSystem(BData):
         ### Arguments:
         * value: Dict - The replacement data dictionary.
         """
-        self._clear_data(key=_Keys.DATA_DICT)
-        self._set_data(key=_Keys.DATA_DICT, value=value)
+        self._clear_data(key=self.__Keys.DATA_DICT)
+        self._set_data(key=self.__Keys.DATA_DICT, value=value)
 
     @property
     def system_address(self) -> Optional[int]:
@@ -234,7 +240,7 @@ class StarSystem(BData):
         ### Returns:
         Optional[int] - The unique system address, or None if not set.
         """
-        return self._get_data(key=_Keys.SYSTEM_ADDRESS)
+        return self._get_data(key=self.__Keys.SYSTEM_ADDRESS)
 
     @system_address.setter
     def system_address(self, value: Optional[int]) -> None:
@@ -243,20 +249,34 @@ class StarSystem(BData):
         ### Arguments:
         * value: Optional[int] - The unique system address, or None.
         """
-        self._set_data(key=_Keys.SYSTEM_ADDRESS, value=value)
+        self._set_data(key=self.__Keys.SYSTEM_ADDRESS, value=value)
 
     # #[PUBLIC METHODS]####################################################################
+    def cast_to(self, target_class: Type["StarSystem"]) -> "StarSystem":
+        """Create a copy of this object as an instance of target_class.
+
+        Equivalent to a C++ converting copy constructor. All field values are
+        copied; the star_system_data_dict is shallow-copied.
+
+        ### Arguments:
+        * target_class: Type[StarSystem] - The target subclass to instantiate.
+
+        ### Returns:
+        StarSystem - A new instance of target_class with data copied from self.
+        """
+        return target_class.from_star_system(self)
+
     def clear(self) -> None:
         """Clear the StarSystem data structure."""
-        self._clear_data(key=_Keys.BODY_COUNT)
-        self._clear_data(key=_Keys.BODY_ID)
-        self._clear_data(key=_Keys.BODY_NAME)
-        self._clear_data(key=_Keys.DATA_DICT)
-        self._clear_data(key=_Keys.SCANNED_BODY_COUNT)
-        self._clear_data(key=_Keys.STAR_CLASS)
-        self._clear_data(key=_Keys.STAR_POSITION)
-        self._clear_data(key=_Keys.STAR_SYSTEM)
-        self._clear_data(key=_Keys.SYSTEM_ADDRESS)
+        self._clear_data(key=self.__Keys.BODY_COUNT)
+        self._clear_data(key=self.__Keys.BODY_ID)
+        self._clear_data(key=self.__Keys.BODY_NAME)
+        self._clear_data(key=self.__Keys.DATA_DICT)
+        self._clear_data(key=self.__Keys.SCANNED_BODY_COUNT)
+        self._clear_data(key=self.__Keys.STAR_CLASS)
+        self._clear_data(key=self.__Keys.STAR_POSITION)
+        self._clear_data(key=self.__Keys.STAR_SYSTEM)
+        self._clear_data(key=self.__Keys.SYSTEM_ADDRESS)
 
     def update_from_event(self, event: Dict) -> None:
         """Update StarSystem data from journal event data.
@@ -314,12 +334,40 @@ class StarSystem(BData):
             self.body_id = None
             self.body_name = None
 
+    # #[STATIC/CLASS METHODS]##############################################################
+    @classmethod
+    def from_star_system(cls, source: "StarSystem") -> "StarSystem":
+        """Create a new instance of cls with data copied from source.
+
+        Equivalent to a C++ copy constructor, usable across the StarSystem
+        subclass hierarchy to convert between CurrentStarSystem,
+        JumpToStarSystem, SearchStarSystem, and StarSystem.
+
+        ### Arguments:
+        * source: StarSystem - The source instance to copy data from.
+
+        ### Returns:
+        StarSystem - A new instance of cls (or its subclass) populated with
+        all field values from source. star_system_data_dict is shallow-copied.
+        """
+        target = cls()
+        target.body_count = source.body_count
+        target.body_id = source.body_id
+        target.body_name = source.body_name
+        target.scanned_body_count = source.scanned_body_count
+        target.star_class = source.star_class
+        target.star_position = source.star_position
+        target.star_system = source.star_system
+        target.star_system_data_dict = dict(source.star_system_data_dict)
+        target.system_address = source.system_address
+        return target
+
     # #[PRIVATE METHODS]###################################################################
     def __str__(self) -> str:
         """Return string representation of the StarSystem data structure."""
         return (
-            f'{self._c_name}(star_system={self.star_system}, star_class={self.star_class}, '
-            f'system_address={self.system_address}, star_position={self.star_position}'
+            f"{self._c_name}(star_system={self.star_system}, star_class={self.star_class}, "
+            f"system_address={self.system_address}, star_position={self.star_position}"
         )
 
 
@@ -335,6 +383,11 @@ class CurrentStarSystem(StarSystem):
 class CurrentStarSystemMixin(BData):
     """Mixin class for components that need to manage current star system data."""
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Internal keys for CurrentStarSystemMixin BData storage."""
+
+        CURRENT_STAR_SYSTEM: str = "__current_star_system__"
+
     # #[PUBLIC PROPERTIES]#################################################################
     @property
     def current_star_system(self) -> CurrentStarSystem:
@@ -344,12 +397,12 @@ class CurrentStarSystemMixin(BData):
         CurrentStarSystem - The current star system data structure instance.
         """
         css: Optional[CurrentStarSystem] = self._get_data(
-            key=_Keys.CURRENT_STAR_SYSTEM, default_value=None
+            key=self.__Keys.CURRENT_STAR_SYSTEM, default_value=None
         )
         if css is None:
             css = CurrentStarSystem()
             self._set_data(
-                key=_Keys.CURRENT_STAR_SYSTEM,
+                key=self.__Keys.CURRENT_STAR_SYSTEM,
                 value=css,
                 set_default_type=CurrentStarSystem,
             )
@@ -372,7 +425,7 @@ class CurrentStarSystemMixin(BData):
                 self._c_name,
                 currentframe(),
             )
-        self._set_data(key=_Keys.CURRENT_STAR_SYSTEM, value=value)
+        self._set_data(key=self.__Keys.CURRENT_STAR_SYSTEM, value=value)
 
 
 class JumpToStarSystem(StarSystem):
@@ -387,6 +440,11 @@ class JumpToStarSystem(StarSystem):
 class JumpToStarSystemMixin(BData):
     """Mixin class for components that need to manage jump-to star system data."""
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Internal keys for JumpToStarSystemMixin BData storage."""
+
+        JUMP_TO_STAR_SYSTEM: str = "__jump_to_star_system__"
+
     # #[PUBLIC PROPERTIES]#################################################################
     @property
     def jump_to_star_system(self) -> JumpToStarSystem:
@@ -396,12 +454,12 @@ class JumpToStarSystemMixin(BData):
         JumpToStarSystem - The jump-to star system data structure instance.
         """
         jt_ss: Optional[JumpToStarSystem] = self._get_data(
-            key=_Keys.JUMP_TO_STAR_SYSTEM, default_value=None
+            key=self.__Keys.JUMP_TO_STAR_SYSTEM, default_value=None
         )
         if jt_ss is None:
             jt_ss = JumpToStarSystem()
             self._set_data(
-                key=_Keys.JUMP_TO_STAR_SYSTEM,
+                key=self.__Keys.JUMP_TO_STAR_SYSTEM,
                 value=jt_ss,
                 set_default_type=JumpToStarSystem,
             )
@@ -424,7 +482,7 @@ class JumpToStarSystemMixin(BData):
                 self._c_name,
                 currentframe(),
             )
-        self._set_data(key=_Keys.JUMP_TO_STAR_SYSTEM, value=value)
+        self._set_data(key=self.__Keys.JUMP_TO_STAR_SYSTEM, value=value)
 
 
 class SearchStarSystem(StarSystem):
@@ -439,6 +497,11 @@ class SearchStarSystem(StarSystem):
 class SearchStarSystemMixin(BData):
     """Mixin class for components that need to manage search star system data."""
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Internal keys for SearchStarSystemMixin BData storage."""
+
+        SEARCH_STAR_SYSTEM: str = "__search_star_system__"
+
     # #[PUBLIC PROPERTIES]#################################################################
     @property
     def search_star_system_data(self) -> SearchStarSystem:
@@ -448,12 +511,12 @@ class SearchStarSystemMixin(BData):
         SearchStarSystem - The search star system data structure instance.
         """
         ss: Optional[SearchStarSystem] = self._get_data(
-            key=_Keys.SEARCH_STAR_SYSTEM, default_value=None
+            key=self.__Keys.SEARCH_STAR_SYSTEM, default_value=None
         )
         if ss is None:
             ss = SearchStarSystem()
             self._set_data(
-                key=_Keys.SEARCH_STAR_SYSTEM,
+                key=self.__Keys.SEARCH_STAR_SYSTEM,
                 value=ss,
                 set_default_type=SearchStarSystem,
             )
@@ -476,7 +539,7 @@ class SearchStarSystemMixin(BData):
                 self._c_name,
                 currentframe(),
             )
-        self._set_data(key=_Keys.SEARCH_STAR_SYSTEM, value=value)
+        self._set_data(key=self.__Keys.SEARCH_STAR_SYSTEM, value=value)
 
 
 # #[EOF]#######################################################################
