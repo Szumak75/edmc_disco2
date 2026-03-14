@@ -17,6 +17,7 @@ from disco2.comm.messages import (
     DbResponseMessage,
     ScreenshotProcessingMessage,
 )
+from disco2.keys import ResponseDbQueryStatusKeys
 
 
 class TestDiscoMessage(unittest.TestCase):
@@ -72,36 +73,38 @@ class TestDbResponseMessage(unittest.TestCase):
         """Test initialization with result."""
         result = {"id": 1, "name": "Sol", "x": 0, "y": 0, "z": 0}
 
-        msg = DbResponseMessage(status="OK", data=result)
+        msg = DbResponseMessage(status=ResponseDbQueryStatusKeys.OK, data=result)
 
         self.assertEqual(msg.data, result)
-        self.assertEqual(msg.status, "OK")
+        self.assertEqual(msg.status, ResponseDbQueryStatusKeys.OK)
         self.assertIsNone(msg.error_msg)
 
     def test_initialization_with_error(self):
         """Test initialization with error."""
         error = "Database connection failed"
 
-        msg = DbResponseMessage(status="ERROR", error_msg=error)
+        msg = DbResponseMessage(status=ResponseDbQueryStatusKeys.ERROR, error_msg=error)
 
         self.assertIsNone(msg.data)
         self.assertEqual(msg.error_msg, error)
-        self.assertEqual(msg.status, "ERROR")
+        self.assertEqual(msg.status, ResponseDbQueryStatusKeys.ERROR)
 
     def test_initialization_with_both(self):
         """Test initialization with both data and error."""
         result = {"data": "value"}
         error = "Warning message"
 
-        msg = DbResponseMessage(status="WARNING", data=result, error_msg=error)
+        msg = DbResponseMessage(
+            status=ResponseDbQueryStatusKeys.WARNING, data=result, error_msg=error
+        )
 
         self.assertEqual(msg.data, result)
         self.assertEqual(msg.error_msg, error)
-        self.assertEqual(msg.status, "WARNING")
+        self.assertEqual(msg.status, ResponseDbQueryStatusKeys.WARNING)
 
     def test_is_disco_message(self):
         """Test that DbResponseMessage is a DiscoMessage."""
-        msg = DbResponseMessage(status="OK")
+        msg = DbResponseMessage(status=ResponseDbQueryStatusKeys.OK)
         self.assertIsInstance(msg, DiscoMessage)
 
 

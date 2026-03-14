@@ -11,6 +11,7 @@ event names, scan types, and EDMC event filters. These constants ensure
 type-safe access to journal data and consistent event processing.
 """
 
+from logging import WARNING
 from typing import Dict
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 
@@ -1241,8 +1242,9 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
 class ResponseDbQueryStatusKeys(object, metaclass=ReadOnlyClass):
     """Constants for DB query response status."""
 
-    OK: str = "OK"
     ERROR: str = "ERROR"
+    OK: str = "OK"
+    WARNING: str = "WARNING"
 
 
 # #[EOF]#######################################################################

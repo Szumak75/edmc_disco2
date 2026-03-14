@@ -69,7 +69,7 @@ from disco2.comm.messages import (
 )
 from disco2.comm.mixins import MessageConsumerMixin
 from disco2.models import define_entities_star_system, timestamp_formatter
-
+from disco2.keys import ResponseDbQueryStatusKeys
 
 class _Keys(object, metaclass=ReadOnlyClass):
     """Internal keys for DbProcessor."""
@@ -1244,7 +1244,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         try:
             with db_session:
                 result_data = None
-                status = "OK"
+                status = ResponseDbQueryStatusKeys.OK
                 error = None
 
                 # Handle system enrichment query
@@ -1274,7 +1274,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                         result_data = None  # Not found
                 else:
                     error = f"Unsupported query type: {type(query_obj)}"
-                    status = "ERROR"
+                    status = ResponseDbQueryStatusKeys.ERROR
 
                 # Send response
                 response = DbResponseMessage(
@@ -1284,7 +1284,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
 
         except Exception as e:
             self.logger.message_error = f"Query failed: {e}"
-            response = DbResponseMessage(status="ERROR", error_msg=str(e))
+            response = DbResponseMessage(status=ResponseDbQueryStatusKeys.ERROR, error_msg=str(e))
             reply_q.put(response)
 
     def _query_system_name_search(self, query: Dict) -> Dict:

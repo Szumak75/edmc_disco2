@@ -212,27 +212,77 @@ Wszystkie klasy z modułu `disco2.jsktoolbox.basetool` to klasy bazowe dla dzied
 
 ##### ReadOnlyClass - Immutable Keys
 
-Zawsze używaj `ReadOnlyClass` dla kluczy słowników w BData:
+**Cel:** Minimalizacja błędów literówkowych w nazwach kluczy słowników `BData`. Wpisywanie
+nazw kluczy z klawiatury jest podatne na błędy trudne do wykrycia — IDE ich nie podkreśli,
+a program może działać niepoprawnie bez sygnalizacji błędu. Dążymy do stanu, w którym
+**wszystkie stałe klucze słownikowe** są definiowane przez `ReadOnlyClass`.
+
+**Zasady wyboru wzorca — trzy poziomy zasięgu:**
+
+| Zasięg | Wzorzec | Nazwa klasy | Lokalizacja |
+|--------|---------|-------------|-------------|
+| Jedna klasa | `__Keys` (prywatna subklasa) | `__Keys` (double underscore) | wewnątrz klasy |
+| Cały moduł | `_Keys` (moduł-level) | `_Keys` (single underscore) | nagłówek modułu |
+| Cały projekt | publiczna klasa `NazwaKeys` | `NazwaKeys` (PascalCase + `Keys`) | `disco2/keys.py` |
+
+**Wzorzec 1 — prywatna subklasa `__Keys` (docelowy stan dla pojedynczych klas):**
+
+Gdy klucze są używane tylko w jednej klasie, umieszczamy `__Keys` jako prywatną subklasę.
+Python stosuje name mangling: `self.__Keys` → `self._NazwaKlasy__Keys`, co eliminuje
+przysłanianie między klasami dziedziczącymi lub mixinami.
 
 ```python
-from disco2.jsktoolbox.attribtool import ReadOnlyClass
-from disco2.jsktoolbox.basetool import BData
-
-# Wzorzec 1: Klucze wewnątrz klasy (zakres klasy)
 class MyClass(BData):
-    class _Keys(object, metaclass=ReadOnlyClass):
-        DATA: str = "data"
+    class __Keys(object, metaclass=ReadOnlyClass):
+        DATA: str = '__data__'
+        COUNT: str = '__count__'
 
-# Wzorzec 2: Klucze na poziomie modułu (współdzielone w module)
-class _Keys(object, metaclass=ReadOnlyClass):
-    CONFIG: str = "config"
-
-# Wzorzec 3: Klucze publiczne (całe projekty)
-class ProjectKeys(object, metaclass=ReadOnlyClass):
-    APP_NAME: str = "app_name"
+    def __init__(self) -> None:
+        self._set_data(key=self.__Keys.DATA, value=None, set_default_type=Optional[str])
 ```
 
-Zobacz dokumentację JskToolBox dla szczegółów każdego wzorca.
+**Wzorzec 2 — moduł-level `_Keys` (współdzielone przez wiele klas w module):**
+
+Gdy kilka klas w tym samym module współdzieli klucze, definiujemy `_Keys` na poziomie modułu.
+
+```python
+class _Keys(object, metaclass=ReadOnlyClass):
+    CONFIG: str = '__config__'
+    STATE: str = '__state__'
+
+class ClassA(BData):
+    def setup(self) -> None:
+        self._set_data(key=_Keys.CONFIG, value={}, set_default_type=Dict)
+
+class ClassB(BData):
+    def get_state(self) -> Optional[str]:
+        return self._get_data(key=_Keys.STATE)
+```
+
+**Wzorzec 3 — publiczna klasa `NazwaKeys` w `disco2/keys.py` (projekt-wide):**
+
+Gdy klucze są intencjonalnie współdzielone w całym projekcie, definiujemy publiczną klasę
+w module `disco2.keys` i importujemy ją gdzie potrzeba. Przykłady: `EDKeys`, `EDEventNames`,
+`ResponseDbQueryStatusKeys`.
+
+```python
+# disco2/keys.py
+class ResponseDbQueryStatusKeys(object, metaclass=ReadOnlyClass):
+    OK: str = 'ok'
+    ERROR: str = 'error'
+
+# użycie w dowolnym module
+from disco2.keys import ResponseDbQueryStatusKeys
+status = ResponseDbQueryStatusKeys.OK
+```
+
+**Reguła decyzyjna:**
+
+```
+Klucz używany tylko w jednej klasie?  →  __Keys (subklasa prywatna)
+Klucz współdzielony przez klasy w module?  →  _Keys (moduł-level)
+Klucz współdzielony w całym projekcie?  →  NazwaKeys w disco2/keys.py
+```
 
 ##### BData - Typed Storage
 
@@ -408,7 +458,7 @@ Raise.error("Invalid value", ValueError)
 
 Upewnij się że wszystkie pliki dokumentacji zawierają:
 
-1. **ReadOnlyClass** - Trzy wzorce (inside class, module level, public) - jeśli używasz JskToolBox
+1. **ReadOnlyClass** - Trzy wzorce kluczy: `__Keys` (subklasa prywatna), `_Keys` (moduł-level), `NazwaKeys` w `disco2/keys.py` - jeśli używasz JskToolBox
 2. **Raise.error()** - Zawsze z `raise` keyword - jeśli używasz JskToolBox
 3. **BClasses properties** - `_c_name` i `_f_name` NIE SĄ deklarowane - jeśli używasz JskToolBox
 4. **Lazy imports** - Preferowane krótkie formy - jeśli używasz JskToolBox

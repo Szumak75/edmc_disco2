@@ -657,7 +657,11 @@ class StarSystemGui(
         try:
             response: DbResponseMessage = reply_queue.get(timeout=5.0)
 
-            if response and response.status == "OK" and response.data:
+            if (
+                response
+                and response.status == ResponseDbQueryStatusKeys.OK
+                and response.data
+            ):
                 data: Optional[Union[Dict, List[Dict]]] = response.data
                 if not isinstance(data, Dict):
                     self.logger.message_warning = f"Unexpected response data type for '{system_name}': {type(data)}"
@@ -691,7 +695,7 @@ class StarSystemGui(
                 if frame:
                     frame.after_idle(self.__update_frame, sss)
 
-            elif response.status == "ERROR":
+            elif response.status == ResponseDbQueryStatusKeys.ERROR:
                 self.logger.message_warning = (
                     f"Search query failed for '{system_name}': {response.error_msg}"
                 )
@@ -763,7 +767,9 @@ class StarSystemGui(
                 # Wait for response (blocking is safe here - not UI thread)
                 try:
                     response: DbResponseMessage = reply_queue.get(timeout=2.0)
-                    if response.status == "OK" and isinstance(response.data, dict):
+                    if response.status == ResponseDbQueryStatusKeys.OK and isinstance(
+                        response.data, dict
+                    ):
                         suggestions: List[str] = response.data.get("names", [])
                     else:
                         suggestions = []

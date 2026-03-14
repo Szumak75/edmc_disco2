@@ -28,6 +28,7 @@ from inspect import currentframe
 from typing import Any, Dict, List, Optional, Union, TYPE_CHECKING
 import tkinter as tk
 from disco2.jsktoolbox.tktool import CreateToolTip
+from disco2.keys import ResponseDbQueryStatusKeys
 from disco2.modules import (
     PicConverter,
     StatusProcessor,
@@ -680,7 +681,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         try:
             response: DbResponseMessage = reply_queue.get(timeout=3.0)
 
-            if response.status == "OK" and response.data:
+            if response.status == ResponseDbQueryStatusKeys.OK and response.data:
                 # Update star_system with DB data
                 data: Optional[Union[Dict[str, Any], List]] = response.data
                 if not data:
@@ -707,7 +708,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
                 )
                 # update UI with enriched data
                 self.__update_location(star_system)
-            elif response.status == "ERROR":
+            elif response.status == ResponseDbQueryStatusKeys.ERROR:
                 self.logger.message_warning = (
                     f"DB enrichment failed: {response.error_msg}"
                 )
