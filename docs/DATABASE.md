@@ -584,7 +584,8 @@ def safe_database_operation():
 ### Database Operations
 
 - SQLite limitations: Single writer, multiple readers
-- DbProcessor sets `PRAGMA journal_mode = PERSIST` on each SQLite connection
+- DbProcessor sets `PRAGMA journal_mode = TRUNCATE` on each SQLite connection
+  - Journal file is truncated to zero after each successful commit (reused, not deleted), reducing I/O overhead vs DELETE mode.
 - Use batch inserts for better performance
 - Consider periodic VACUUM for database maintenance
 - Monitor database file size growth
@@ -638,6 +639,14 @@ class TestDbProcessor(unittest.TestCase):
 ---
 
 ## Future Enhancements
+
+### DbProcessor Shutdown Behavior
+
+`DbProcessor.stop()` calls `db.disconnect()` after the worker thread joins, ensuring all pending data is flushed to disk before application exit.
+
+All write handlers (`_handle_notes_update`, `_handle_probes`, `_handle_archival`) call explicit `commit()` within their `db_session` blocks to ensure immediate persistence.
+
+---
 
 ### Planned Features
 

@@ -1,6 +1,6 @@
 # EDMC-Disco2 Plugin
 
-**Version:** 0.7.39  
+**Version:** 0.9.6  
 **Author:** Jacek 'Szumak' Kotlarski  
 **License:** MIT
 
@@ -8,14 +8,20 @@ Elite Dangerous Market Connector (EDMC) plugin for tracking discoveries and expl
 
 ---
 
-## Recent Changes (v0.5.0)
+## Recent Changes (v0.9.x)
 
-**Architecture Refactoring:**
+**Package Refactoring:**
 
-- Removed `comm.wrappers` module - functionality integrated into processor classes
-- Message-driven architecture with typed message classes
-- Improved separation of concerns between processors and converters
-- Queue-based asynchronous communication patterns
+- `disco2/core.py` → `disco2/core/` package (`app.py`, `disco2.py`, `logs.py`)
+- `disco2/data.py` → `disco2/data/` package (`config.py`, `starsystem.py`, `gfx.py`)
+- `disco2/gfx_data.py` → `disco2/data/gfx.py`
+- `disco2/dialogs.py` → `disco2/dialogs/` package (`form_container.py`, `main_dialog.py`)
+- `disco2/widgets.py` → `disco2/widgets/` package (`labeled_entry.py`, `tabbed_form.py`, `rotating_label.py`, `rotating_multi_label.py`, `notes_editor.py`, `probes_dialog.py`)
+- `disco2/config_panels.py` → `disco2/prefs/` package (`screenshot_config_panel.py`)
+- `disco2/logs.py` → `disco2/core/logs.py`
+- `disco2/models.py` → `disco2/models/` package (`system.py`, `body.py`, `signals.py`, `bio.py`, `codex.py`, `notes.py`, `probes.py`, `helpers.py`)
+- All existing imports remain unchanged — each package's `__init__.py` re-exports everything
+- SQLite journal_mode changed from `PERSIST` to `TRUNCATE` in `comm/db_processor.py`
 
 ---
 
@@ -172,9 +178,10 @@ See [EXAMPLES.md](docs/EXAMPLES.md) for complete templates and patterns.
 
 **Core Application:**
 
-- **`disco2/core.py`** - Core application logic
-  - `App` - Application lifecycle manager with logging infrastructure
-  - `Disco2` - Main plugin controller coordinating event processing
+- **`disco2/core/`** - Core application logic (package)
+  - `app.py` - `App` — Application lifecycle manager with logging infrastructure
+  - `disco2.py` - `Disco2` — Main plugin controller coordinating event processing
+  - `logs.py` - `LogsBackgroundWorker` — Background logging worker
 
 **Communication Layer:**
 
@@ -194,15 +201,22 @@ See [EXAMPLES.md](docs/EXAMPLES.md) for complete templates and patterns.
 
 **Data & Models:**
 
-- **`disco2/data.py`** - Data models (StarSystem, CurrentStarSystem, JumpToStarSystem)
-- **`disco2/models.py`** - Database entity models (Pony ORM)
+- **`disco2/data/`** - Data models (package)
+  - `config.py` - Configuration data models
+  - `starsystem.py` - StarSystem, CurrentStarSystem, JumpToStarSystem
+  - `gfx.py` - Graphics data (formerly `gfx_data.py`)
+- **`disco2/models/`** - Database entity models (package, Pony ORM)
+  - `system.py`, `body.py`, `signals.py`, `bio.py`, `codex.py`, `notes.py`, `probes.py`, `helpers.py`
 - **`disco2/keys.py`** - Constants and key definitions
 
 **UI Components:**
 
-- **`disco2/widgets.py`** - Custom UI widgets (TabbedForm, RotatingLabel, RotatingMultiLabel, etc.)
-- **`disco2/config_panels.py`** - EDMC configuration panels
-- **`disco2/dialogs.py`** - Application dialogs
+- **`disco2/widgets/`** - Custom UI widgets (package)
+  - `labeled_entry.py`, `tabbed_form.py`, `rotating_label.py`, `rotating_multi_label.py`, `notes_editor.py`, `probes_dialog.py`
+- **`disco2/prefs/`** - EDMC configuration panels (package)
+  - `screenshot_config_panel.py`
+- **`disco2/dialogs/`** - Application dialogs (package)
+  - `form_container.py`, `main_dialog.py`
 
 **External Libraries (READ ONLY):**
 

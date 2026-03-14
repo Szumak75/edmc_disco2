@@ -443,7 +443,7 @@ msg = RawJournalMessage(cmdr="Test", is_beta=False, raw_data={
 
 ### Integration with App and Disco2
 
-**File:** `disco2/core.py`
+**File:** `disco2/core/` (package)
 
 ```python
 from disco2.core import App, Disco2
@@ -616,7 +616,7 @@ self.logger.message_warning = f"Unknown message type: {type(msg)}"
 self.logger.message_error = f"Error processing: {e}"
 ```
 
-**Log Location:** See `disco2/logs.py` for configuration
+**Log Location:** See `disco2/core/logs.py` for configuration
 
 ### Message Tracking
 
