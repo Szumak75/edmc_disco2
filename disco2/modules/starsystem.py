@@ -42,17 +42,11 @@ from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.tktool import TkBase
 from disco2.jsktoolbox.tktool.widgets import CreateToolTip, VerticalScrolledTkFrame
+from disco2.keys import ResponseDbQueryStatusKeys
 from disco2.models import date_formatter
 
 if TYPE_CHECKING:
     from disco2.core import App
-
-
-class ResponseStatusKeys(object, metaclass=ReadOnlyClass):
-    """Constants for DB query response status."""
-
-    OK: str = "OK"
-    ERROR: str = "ERROR"
 
 
 class _Keys(object, metaclass=ReadOnlyClass):
@@ -474,7 +468,7 @@ class StarSystemGui(
         try:
             response: DbResponseMessage = reply_queue.get(timeout=3.0)
 
-            if response.status == ResponseStatusKeys.OK and response.data:
+            if response.status == ResponseDbQueryStatusKeys.OK and response.data:
                 # Update star_system with DB data
                 data: Optional[Union[Dict, List]] = response.data
                 if not data:
@@ -488,7 +482,7 @@ class StarSystemGui(
                 if star_system.system_address == data.get("system_address", None):
                     star_system.star_system_data_dict = data
                     self.__update_frame(star_system)
-            elif response.status == ResponseStatusKeys.ERROR:
+            elif response.status == ResponseDbQueryStatusKeys.ERROR:
                 self.logger.message_warning = (
                     f"DB enrichment failed: {response.error_msg}"
                 )

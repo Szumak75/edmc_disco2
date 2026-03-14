@@ -1238,4 +1238,11 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
     }
 
 
+class ResponseDbQueryStatusKeys(object, metaclass=ReadOnlyClass):
+    """Constants for DB query response status."""
+
+    OK: str = "OK"
+    ERROR: str = "ERROR"
+
+
 # #[EOF]#######################################################################
