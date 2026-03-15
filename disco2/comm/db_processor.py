@@ -71,20 +71,11 @@ from disco2.comm.mixins import MessageConsumerMixin
 from disco2.models import define_entities_star_system, timestamp_formatter
 from disco2.keys import ResponseDbQueryStatusKeys
 
-class _Keys(object, metaclass=ReadOnlyClass):
-    """Internal keys for DbProcessor."""
-
-    DB: str = "__db__"
-    DB_PATH: str = "__db_path__"
-    ENTITIES: str = "__entities__"
-    THREAD: str = "__thread__"
-    SCAN_ORGANIC: str = "__scan_organic__"
-
 
 class ScanOrganic(BData):
     """ScanOrganic data class."""
 
-    class _Keys(object, metaclass=ReadOnlyClass):
+    class __Keys(object, metaclass=ReadOnlyClass):
         BODY_ID: str = "BodyID"
         SYSTEM_ADDRESS: str = "SystemAddress"
         SCAN_TYPE: str = "ScanType"
@@ -95,12 +86,12 @@ class ScanOrganic(BData):
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self) -> None:
         """Initialize ScanOrganic."""
-        self._set_data(key=self._Keys.BODY_ID, value=-1, set_default_type=int)
-        self._set_data(key=self._Keys.SYSTEM_ADDRESS, value=-1, set_default_type=int)
-        self._set_data(key=self._Keys.SCAN_TYPE, value="", set_default_type=str)
-        self._set_data(key=self._Keys.GENUS, value="", set_default_type=str)
-        self._set_data(key=self._Keys.SPECIES, value="", set_default_type=str)
-        self._set_data(key=self._Keys.VARIANT, value="", set_default_type=str)
+        self._set_data(key=self.__Keys.BODY_ID, value=-1, set_default_type=int)
+        self._set_data(key=self.__Keys.SYSTEM_ADDRESS, value=-1, set_default_type=int)
+        self._set_data(key=self.__Keys.SCAN_TYPE, value="", set_default_type=str)
+        self._set_data(key=self.__Keys.GENUS, value="", set_default_type=str)
+        self._set_data(key=self.__Keys.SPECIES, value="", set_default_type=str)
+        self._set_data(key=self.__Keys.VARIANT, value="", set_default_type=str)
 
     # #[PUBLIC METHODS]####################################################################
     def __str__(self) -> str:
@@ -132,7 +123,7 @@ class ScanOrganic(BData):
         ### Returns:
         int - The body ID.
         """
-        out: Optional[int] = self._get_data(key=self._Keys.BODY_ID)
+        out: Optional[int] = self._get_data(key=self.__Keys.BODY_ID)
         if out is None:
             raise Raise.error(
                 "Body ID is None",
@@ -149,7 +140,7 @@ class ScanOrganic(BData):
         ### Arguments:
         * value: int - The body ID.
         """
-        self._set_data(key=self._Keys.BODY_ID, value=value)
+        self._set_data(key=self.__Keys.BODY_ID, value=value)
 
     @property
     def genus(self) -> str:
@@ -158,7 +149,7 @@ class ScanOrganic(BData):
         ### Returns:
         str - The genus.
         """
-        out: Optional[str] = self._get_data(key=self._Keys.GENUS)
+        out: Optional[str] = self._get_data(key=self.__Keys.GENUS)
         if out is None:
             raise Raise.error(
                 "Genus is None",
@@ -175,7 +166,7 @@ class ScanOrganic(BData):
         ### Arguments:
         * value: str - The genus.
         """
-        self._set_data(key=self._Keys.GENUS, value=value)
+        self._set_data(key=self.__Keys.GENUS, value=value)
 
     @property
     def scan_type(self) -> str:
@@ -184,7 +175,7 @@ class ScanOrganic(BData):
         ### Returns:
         str - The scan type.
         """
-        out: Optional[str] = self._get_data(key=self._Keys.SCAN_TYPE)
+        out: Optional[str] = self._get_data(key=self.__Keys.SCAN_TYPE)
         if out is None:
             raise Raise.error(
                 "Scan type is None",
@@ -201,7 +192,7 @@ class ScanOrganic(BData):
         ### Arguments:
         * value: str - The scan type.
         """
-        self._set_data(key=self._Keys.SCAN_TYPE, value=value)
+        self._set_data(key=self.__Keys.SCAN_TYPE, value=value)
 
     @property
     def species(self) -> str:
@@ -210,7 +201,7 @@ class ScanOrganic(BData):
         ### Returns:
         str - The species.
         """
-        out: Optional[str] = self._get_data(key=self._Keys.SPECIES)
+        out: Optional[str] = self._get_data(key=self.__Keys.SPECIES)
         if out is None:
             raise Raise.error(
                 "Species is None",
@@ -227,7 +218,7 @@ class ScanOrganic(BData):
         ### Arguments:
         * value: str - The species.
         """
-        self._set_data(key=self._Keys.SPECIES, value=value)
+        self._set_data(key=self.__Keys.SPECIES, value=value)
 
     @property
     def system_address(self) -> int:
@@ -236,7 +227,7 @@ class ScanOrganic(BData):
         ### Returns:
         int - The system address.
         """
-        out: Optional[int] = self._get_data(key=self._Keys.SYSTEM_ADDRESS)
+        out: Optional[int] = self._get_data(key=self.__Keys.SYSTEM_ADDRESS)
         if out is None:
             raise Raise.error(
                 "System address is None",
@@ -253,7 +244,7 @@ class ScanOrganic(BData):
         ### Arguments:
         * value: int - The system address.
         """
-        self._set_data(key=self._Keys.SYSTEM_ADDRESS, value=value)
+        self._set_data(key=self.__Keys.SYSTEM_ADDRESS, value=value)
 
     @property
     def variant(self) -> str:
@@ -262,7 +253,7 @@ class ScanOrganic(BData):
         ### Returns:
         str - The variant.
         """
-        out: Optional[str] = self._get_data(key=self._Keys.VARIANT)
+        out: Optional[str] = self._get_data(key=self.__Keys.VARIANT)
         if out is None:
             raise Raise.error(
                 "Variant is None",
@@ -279,7 +270,7 @@ class ScanOrganic(BData):
         ### Arguments:
         * value: str - The variant.
         """
-        self._set_data(key=self._Keys.VARIANT, value=value)
+        self._set_data(key=self.__Keys.VARIANT, value=value)
 
 
 class _DEntities_Keys(object, metaclass=ReadOnlyClass):
@@ -505,6 +496,15 @@ class Disco2Entities(BData):
 class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
     """Database processor handling Pony ORM operations in a background thread."""
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Internal keys for DbProcessor."""
+
+        DB: str = "__db__"
+        DB_PATH: str = "__db_path__"
+        ENTITIES: str = "__entities__"
+        THREAD: str = "__thread__"
+        SCAN_ORGANIC: str = "__scan_organic__"
+
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, app: "App", db_path: str) -> None:
         """Initialize DbProcessor.
@@ -517,12 +517,16 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         self._init_consumer()
         self.attach_logger(server=app.logging_server, name=self._c_name)
 
-        self._set_data(key=_Keys.DB_PATH, value=db_path, set_default_type=str)
+        self._set_data(key=self.__Keys.DB_PATH, value=db_path, set_default_type=str)
         self._set_data(
-            key=_Keys.ENTITIES, value=Disco2Entities(), set_default_type=Disco2Entities
+            key=self.__Keys.ENTITIES,
+            value=Disco2Entities(),
+            set_default_type=Disco2Entities,
         )
         self._set_data(
-            key=_Keys.SCAN_ORGANIC, value=ScanOrganic(), set_default_type=ScanOrganic
+            key=self.__Keys.SCAN_ORGANIC,
+            value=ScanOrganic(),
+            set_default_type=ScanOrganic,
         )
 
         # Initialize DB immediately (or lazy? Better immediately to fail fast)
@@ -536,7 +540,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         ### Returns:
         Disco2Entities - The entities container.
         """
-        obj: Optional[Disco2Entities] = self._get_data(key=_Keys.ENTITIES)
+        obj: Optional[Disco2Entities] = self._get_data(key=self.__Keys.ENTITIES)
         if obj is None:
             raise Raise.error(
                 "Entities container not properly initialized",
@@ -553,7 +557,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         ### Returns:
         ScanOrganic - The scan organic container.
         """
-        obj: Optional[ScanOrganic] = self._get_data(key=_Keys.SCAN_ORGANIC)
+        obj: Optional[ScanOrganic] = self._get_data(key=self.__Keys.SCAN_ORGANIC)
         if obj is None:
             raise Raise.error(
                 "ScanOrganic container not properly initialized",
@@ -570,7 +574,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         ### Returns:
         Database - Pony ORM Database instance.
         """
-        obj: Optional[Database] = self._get_data(key=_Keys.DB)
+        obj: Optional[Database] = self._get_data(key=self.__Keys.DB)
         if obj is None:
             raise Raise.error(
                 "Database not properly initialized",
@@ -664,7 +668,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             ent.EProbes = TProbes
 
             # Bind to SQLite
-            db_path = self._get_data(key=_Keys.DB_PATH)
+            db_path = self._get_data(key=self.__Keys.DB_PATH)
 
             @db.on_connect(provider="sqlite")
             def _set_sqlite_journal_mode(_: Any, connection: Any) -> None:
@@ -702,7 +706,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             db.bind(provider="sqlite", filename=db_path, create_db=True)
             db.generate_mapping(create_tables=True)
 
-            self._set_data(key=_Keys.DB, value=db, set_default_type=Database)
+            self._set_data(key=self.__Keys.DB, value=db, set_default_type=Database)
             self.logger.message_info = f"Database initialized at {db_path}"
 
         except Exception as e:
@@ -739,7 +743,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             target=self._run, name="DbProcessorThread", daemon=False
         )
         self._set_data(
-            key=_Keys.THREAD, value=thread, set_default_type=threading.Thread
+            key=self.__Keys.THREAD, value=thread, set_default_type=threading.Thread
         )
         thread.start()
 
@@ -749,12 +753,12 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         if self._stop_event:
             self._stop_event.set()
 
-        thread: Optional[threading.Thread] = self._get_data(key=_Keys.THREAD)
+        thread: Optional[threading.Thread] = self._get_data(key=self.__Keys.THREAD)
         if thread and thread.is_alive():
             thread.join()
 
         try:
-            db: Optional[Database] = self._get_data(key=_Keys.DB)
+            db: Optional[Database] = self._get_data(key=self.__Keys.DB)
             if db is not None:
                 db.disconnect()
                 self.logger.message_info = "Database disconnected"
@@ -1284,7 +1288,9 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
 
         except Exception as e:
             self.logger.message_error = f"Query failed: {e}"
-            response = DbResponseMessage(status=ResponseDbQueryStatusKeys.ERROR, error_msg=str(e))
+            response = DbResponseMessage(
+                status=ResponseDbQueryStatusKeys.ERROR, error_msg=str(e)
+            )
             reply_q.put(response)
 
     def _query_system_name_search(self, query: Dict) -> Dict:

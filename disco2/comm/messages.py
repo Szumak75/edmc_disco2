@@ -45,77 +45,25 @@ from disco2.keys import EDKeys
 from disco2.data import StarSystem, CurrentStarSystem, JumpToStarSystem
 
 
-class _Keys(object, metaclass=ReadOnlyClass):
-    """Keys for internal storage in message objects."""
-
-    # Base keys
-    ID: str = "__msg_id__"
-    TIMESTAMP: str = "__msg_timestamp__"
-
-    # RawJournalMessage
-    CMDR: str = "__cmdr__"
-    IS_BETA: str = "__is_beta__"
-    RAW_DATA: str = "__raw_data__"
-
-    # DbArchivalMessage
-    DATA: str = "__data__"
-    TABLE_NAME: str = "__table_name__"
-
-    # ScreenshotProcessingMessage
-    FILENAME: str = "__filename__"
-    SYSTEM: str = "__system__"
-    BODY: str = "__body__"
-    WIDTH: str = "__width__"
-    HEIGHT: str = "__height__"
-
-    # GuiUpdateMessage
-    WIDGET_ID: str = "__widget_id__"
-    KEY: str = "__key__"
-    VALUE: str = "__value__"
-
-    # DbQueryMessage
-    QUERY_OBJECT: str = "__query_object__"
-    REPLY_QUEUE: str = "__reply_queue__"
-
-    # DbResponseMessage
-    STATUS: str = "__status__"
-    ERROR_MSG: str = "__error_msg__"
-
-    # ScanMessage (Live Feed)
-    STAR_SYSTEM: str = "__star_system__"
-    SYSTEM_ADDRESS: str = "__system_address__"
-    STAR_POS: str = "__star_pos__"
-    SCAN_DATA: str = "__scan_data__"
-
-    # StatusMessage
-    MESSAGE: str = "__message__"
-    TIMEOUT: str = "__timeout__"
-
-    # InfoMessage
-    INFO_MSG: str = "__info_msg__"
-    INFO_BG: str = "__info_bg__"
-    INFO_FG: str = "__info_fg__"
-    INFO_FONT: str = "__info_font__"
-
-    # NotesUpdateMessage
-    NOTE_BODY_ID: str = "__note_body_id__"
-    NOTE_STAR_SYSTEM_NAME: str = "__note_star_system_name__"
-    NOTE_SYSTEM_ADDRESS: str = "__note_system_address__"
-    NOTE_TEXT: str = "__note_text__"
-
-    # ProbesMessage
-    PROBES_COUNT: str = "__probes_count__"
-    PROBES_RADIUS: str = "__probes_radius__"
-
-
 class DiscoMessage(BData):
     """Base class for all Disco2 system messages."""
+
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for internal storage in message objects."""
+
+        # Base keys
+        ID: str = "__dm_id__"
+        TIMESTAMP: str = "__dm_timestamp__"
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self) -> None:
         """Initialize base message with ID and Timestamp."""
-        self._set_data(key=_Keys.ID, value=str(uuid.uuid4()), set_default_type=str)
-        self._set_data(key=_Keys.TIMESTAMP, value=time.time(), set_default_type=float)
+        self._set_data(
+            key=self.__Keys.ID, value=str(uuid.uuid4()), set_default_type=str
+        )
+        self._set_data(
+            key=self.__Keys.TIMESTAMP, value=time.time(), set_default_type=float
+        )
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
@@ -125,7 +73,7 @@ class DiscoMessage(BData):
         ### Returns:
         str - UUID of the message.
         """
-        out: Optional[str] = self._get_data(key=_Keys.ID)
+        out: Optional[str] = self._get_data(key=self.__Keys.ID)
         if out is None:
             raise Raise.error(
                 "Message ID is None",
@@ -142,7 +90,7 @@ class DiscoMessage(BData):
         ### Returns:
         float - Timestamp of creation.
         """
-        out: Optional[float] = self._get_data(key=_Keys.TIMESTAMP)
+        out: Optional[float] = self._get_data(key=self.__Keys.TIMESTAMP)
         if out is None:
             raise Raise.error(
                 "Message timestamp is None",
@@ -156,6 +104,14 @@ class DiscoMessage(BData):
 class RawJournalMessage(DiscoMessage):
     """Message carrying raw journal event data from load.py."""
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for internal storage in message objects."""
+
+        # RawJournalMessage
+        CMDR: str = "__rjm_cmdr__"
+        IS_BETA: str = "__rjm_is_beta__"
+        RAW_DATA: str = "__rjm_raw_data__"
+
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, cmdr: str, is_beta: bool, raw_data: Dict[str, Any]) -> None:
         """Initialize RawJournalMessage.
@@ -166,9 +122,9 @@ class RawJournalMessage(DiscoMessage):
         * raw_data: Dict[str, Any] - The raw journal entry.
         """
         super().__init__()
-        self._set_data(key=_Keys.CMDR, value=cmdr, set_default_type=str)
-        self._set_data(key=_Keys.IS_BETA, value=is_beta, set_default_type=bool)
-        self._set_data(key=_Keys.RAW_DATA, value=raw_data, set_default_type=Dict)
+        self._set_data(key=self.__Keys.CMDR, value=cmdr, set_default_type=str)
+        self._set_data(key=self.__Keys.IS_BETA, value=is_beta, set_default_type=bool)
+        self._set_data(key=self.__Keys.RAW_DATA, value=raw_data, set_default_type=Dict)
 
     # #[PUBLIC METHODS]####################################################################
     def get_event_type(self) -> str:
@@ -187,7 +143,7 @@ class RawJournalMessage(DiscoMessage):
         ### Returns:
         str - Commander name.
         """
-        out: Optional[str] = self._get_data(key=_Keys.CMDR)
+        out: Optional[str] = self._get_data(key=self.__Keys.CMDR)
         if out is None:
             raise Raise.error(
                 "Commander name is None",
@@ -204,7 +160,7 @@ class RawJournalMessage(DiscoMessage):
         ### Returns:
         bool - True if beta, False otherwise.
         """
-        out: Optional[bool] = self._get_data(key=_Keys.IS_BETA)
+        out: Optional[bool] = self._get_data(key=self.__Keys.IS_BETA)
         if out is None:
             # is_beta defaults to False if not set in some logic? No, constructor sets it.
             # But here we enforce non-None.
@@ -223,7 +179,7 @@ class RawJournalMessage(DiscoMessage):
         ### Returns:
         Dict[str, Any] - Raw journal entry.
         """
-        out: Optional[Dict[str, Any]] = self._get_data(key=_Keys.RAW_DATA)
+        out: Optional[Dict[str, Any]] = self._get_data(key=self.__Keys.RAW_DATA)
         if out is None:
             raise Raise.error(
                 "Raw data is None",
@@ -243,6 +199,13 @@ class RawJournalMessage(DiscoMessage):
 class DbArchivalMessage(DiscoMessage):
     """Message carrying data to be archived in database."""
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for internal storage in message objects."""
+
+        # DbArchivalMessage
+        DATA: str = "__dam_data__"
+        TABLE_NAME: str = "__dam_table_name__"
+
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, data: Dict[str, Any]) -> None:
         """Initialize DbArchivalMessage.
@@ -251,7 +214,7 @@ class DbArchivalMessage(DiscoMessage):
         * data: Dict[str, Any] - Data to archive.
         """
         super().__init__()
-        self._set_data(key=_Keys.DATA, value=data, set_default_type=Dict)
+        self._set_data(key=self.__Keys.DATA, value=data, set_default_type=Dict)
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
@@ -261,7 +224,7 @@ class DbArchivalMessage(DiscoMessage):
         ### Returns:
         Dict[str, Any] - The data dictionary.
         """
-        out: Optional[Dict[str, Any]] = self._get_data(key=_Keys.DATA)
+        out: Optional[Dict[str, Any]] = self._get_data(key=self.__Keys.DATA)
         if out is None:
             raise Raise.error(
                 "Data is None",
@@ -279,6 +242,18 @@ class DbArchivalMessage(DiscoMessage):
 
 class ScreenshotProcessingMessage(DiscoMessage):
     """Message carrying screenshot metadata for processing."""
+
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for internal storage in message objects."""
+
+        # ScreenshotProcessingMessage
+        BODY: str = "__spm_body__"
+        CMDR: str = "__spm_cmdr__"
+        FILENAME: str = "__spm_filename__"
+        HEIGHT: str = "__spm_height__"
+        TIMESTAMP: str = "__spm_timestamp__"
+        SYSTEM: str = "__spm_system__"
+        WIDTH: str = "__spm_width__"
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(
@@ -303,13 +278,13 @@ class ScreenshotProcessingMessage(DiscoMessage):
         * timestamp: str - Event timestamp (ISO 8601 string).
         """
         super().__init__()
-        self._set_data(key=_Keys.FILENAME, value=filename, set_default_type=str)
-        self._set_data(key=_Keys.WIDTH, value=width, set_default_type=int)
-        self._set_data(key=_Keys.HEIGHT, value=height, set_default_type=int)
-        self._set_data(key=_Keys.SYSTEM, value=system, set_default_type=str)
-        self._set_data(key=_Keys.BODY, value=body, set_default_type=str)
-        self._set_data(key=_Keys.CMDR, value=cmdr, set_default_type=str)
-        self._set_data(key=EDKeys.TIMESTAMP, value=timestamp, set_default_type=str)
+        self._set_data(key=self.__Keys.FILENAME, value=filename, set_default_type=str)
+        self._set_data(key=self.__Keys.WIDTH, value=width, set_default_type=int)
+        self._set_data(key=self.__Keys.HEIGHT, value=height, set_default_type=int)
+        self._set_data(key=self.__Keys.SYSTEM, value=system, set_default_type=str)
+        self._set_data(key=self.__Keys.BODY, value=body, set_default_type=str)
+        self._set_data(key=self.__Keys.CMDR, value=cmdr, set_default_type=str)
+        self._set_data(key=self.__Keys.TIMESTAMP, value=timestamp, set_default_type=str)
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
@@ -319,7 +294,7 @@ class ScreenshotProcessingMessage(DiscoMessage):
         ### Returns:
         str - Event timestamp string.
         """
-        out: Optional[str] = self._get_data(key=EDKeys.TIMESTAMP)
+        out: Optional[str] = self._get_data(key=self.__Keys.TIMESTAMP)
         if out is None:
             raise Raise.error(
                 "Event timestamp is None",
@@ -336,7 +311,7 @@ class ScreenshotProcessingMessage(DiscoMessage):
         ### Returns:
         str - Body name.
         """
-        out: Optional[str] = self._get_data(key=_Keys.BODY)
+        out: Optional[str] = self._get_data(key=self.__Keys.BODY)
         if out is None:
             raise Raise.error(
                 "Body name is None",
@@ -353,7 +328,7 @@ class ScreenshotProcessingMessage(DiscoMessage):
         ### Returns:
         str - Commander name.
         """
-        out: Optional[str] = self._get_data(key=_Keys.CMDR)
+        out: Optional[str] = self._get_data(key=self.__Keys.CMDR)
         if out is None:
             raise Raise.error(
                 "Commander name is None",
@@ -370,7 +345,7 @@ class ScreenshotProcessingMessage(DiscoMessage):
         ### Returns:
         str - Filename.
         """
-        out: Optional[str] = self._get_data(key=_Keys.FILENAME)
+        out: Optional[str] = self._get_data(key=self.__Keys.FILENAME)
         if out is None:
             raise Raise.error(
                 "Filename is None",
@@ -387,7 +362,7 @@ class ScreenshotProcessingMessage(DiscoMessage):
         ### Returns:
         int - Screenshot height.
         """
-        out: Optional[int] = self._get_data(key=_Keys.HEIGHT)
+        out: Optional[int] = self._get_data(key=self.__Keys.HEIGHT)
         if out is None:
             raise Raise.error(
                 "Height is None",
@@ -404,7 +379,7 @@ class ScreenshotProcessingMessage(DiscoMessage):
         ### Returns:
         str - System name.
         """
-        out: Optional[str] = self._get_data(key=_Keys.SYSTEM)
+        out: Optional[str] = self._get_data(key=self.__Keys.SYSTEM)
         if out is None:
             raise Raise.error(
                 "System name is None",
@@ -421,7 +396,7 @@ class ScreenshotProcessingMessage(DiscoMessage):
         ### Returns:
         int - Screenshot width.
         """
-        out: Optional[int] = self._get_data(key=_Keys.WIDTH)
+        out: Optional[int] = self._get_data(key=self.__Keys.WIDTH)
         if out is None:
             raise Raise.error(
                 "Width is None",
@@ -444,6 +419,14 @@ class ScreenshotProcessingMessage(DiscoMessage):
 class GuiUpdateMessage(DiscoMessage):
     """Message carrying data to update a specific GUI element."""
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for internal storage in message objects."""
+
+        # GuiUpdateMessage
+        WIDGET_ID: str = "__gum_widget_id__"
+        KEY: str = "__gum_key__"
+        VALUE: str = "__gum_value__"
+
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, widget_id: str, key: str, value: Any) -> None:
         """Initialize GuiUpdateMessage.
@@ -454,10 +437,10 @@ class GuiUpdateMessage(DiscoMessage):
         * value: Any - New value.
         """
         super().__init__()
-        self._set_data(key=_Keys.WIDGET_ID, value=widget_id, set_default_type=str)
-        self._set_data(key=_Keys.KEY, value=key, set_default_type=str)
+        self._set_data(key=self.__Keys.WIDGET_ID, value=widget_id, set_default_type=str)
+        self._set_data(key=self.__Keys.KEY, value=key, set_default_type=str)
         # Value can be any type, so we don't set default type strictly or use Any if supported
-        self._set_data(key=_Keys.VALUE, value=value)
+        self._set_data(key=self.__Keys.VALUE, value=value)
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
@@ -467,7 +450,7 @@ class GuiUpdateMessage(DiscoMessage):
         ### Returns:
         str - Update key.
         """
-        out: Optional[str] = self._get_data(key=_Keys.KEY)
+        out: Optional[str] = self._get_data(key=self.__Keys.KEY)
         if out is None:
             raise Raise.error(
                 "Key is None",
@@ -486,7 +469,7 @@ class GuiUpdateMessage(DiscoMessage):
         """
         # Value can be None, so no None check here unless we decide Value cannot be None.
         # But Any implies it can be anything. However, _get_data returns Optional[Any] which is Any.
-        return self._get_data(key=_Keys.VALUE)
+        return self._get_data(key=self.__Keys.VALUE)
 
     @property
     def widget_id(self) -> str:
@@ -495,7 +478,7 @@ class GuiUpdateMessage(DiscoMessage):
         ### Returns:
         str - Widget ID.
         """
-        out: Optional[str] = self._get_data(key=_Keys.WIDGET_ID)
+        out: Optional[str] = self._get_data(key=self.__Keys.WIDGET_ID)
         if out is None:
             raise Raise.error(
                 "Widget ID is None",
@@ -514,6 +497,11 @@ class GuiUpdateMessage(DiscoMessage):
 class GuiRefreshMessage(DiscoMessage):
     """Message to trigger a full GUI refresh, optionally with a target star system."""
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for internal storage in message objects."""
+
+        SYSTEM_ADDRESS: str = "__grm_system_address__"
+
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, system_address: int) -> None:
         """Initialize GuiRefreshMessage.
@@ -523,7 +511,7 @@ class GuiRefreshMessage(DiscoMessage):
         """
         super().__init__()
         self._set_data(
-            key=_Keys.SYSTEM_ADDRESS,
+            key=self.__Keys.SYSTEM_ADDRESS,
             value=system_address,
             set_default_type=int,
         )
@@ -536,7 +524,7 @@ class GuiRefreshMessage(DiscoMessage):
         ### Returns:
         int - Target system address.
         """
-        out: Optional[int] = self._get_data(key=_Keys.SYSTEM_ADDRESS)
+        out: Optional[int] = self._get_data(key=self.__Keys.SYSTEM_ADDRESS)
         if out is None:
             raise Raise.error(
                 "System address is None",
@@ -555,6 +543,13 @@ class GuiRefreshMessage(DiscoMessage):
 class DbQueryMessage(DiscoMessage):
     """Message carrying a database query request."""
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for internal storage in message objects."""
+
+        # DbQueryMessage
+        QUERY_OBJECT: str = "__dqm_query_object__"
+        REPLY_QUEUE: str = "__dqm_reply_queue__"
+
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, query_object: Any, reply_queue: Queue) -> None:
         """Initialize DbQueryMessage.
@@ -565,8 +560,10 @@ class DbQueryMessage(DiscoMessage):
         """
         super().__init__()
         # query_object can be any DTO class
-        self._set_data(key=_Keys.QUERY_OBJECT, value=query_object)
-        self._set_data(key=_Keys.REPLY_QUEUE, value=reply_queue, set_default_type=Queue)
+        self._set_data(key=self.__Keys.QUERY_OBJECT, value=query_object)
+        self._set_data(
+            key=self.__Keys.REPLY_QUEUE, value=reply_queue, set_default_type=Queue
+        )
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
@@ -576,7 +573,7 @@ class DbQueryMessage(DiscoMessage):
         ### Returns:
         Any - The query object.
         """
-        return self._get_data(key=_Keys.QUERY_OBJECT)
+        return self._get_data(key=self.__Keys.QUERY_OBJECT)
 
     @property
     def reply_queue(self) -> Queue:
@@ -585,7 +582,7 @@ class DbQueryMessage(DiscoMessage):
         ### Returns:
         Queue - The reply queue.
         """
-        out: Optional[Queue] = self._get_data(key=_Keys.REPLY_QUEUE)
+        out: Optional[Queue] = self._get_data(key=self.__Keys.REPLY_QUEUE)
         if out is None:
             raise Raise.error(
                 "Reply queue is None",
@@ -604,6 +601,14 @@ class DbQueryMessage(DiscoMessage):
 class DbResponseMessage(DiscoMessage):
     """Message carrying response from database processor."""
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for internal storage in message objects."""
+
+        # DbResponseMessage
+        DATA: str = "__drm_data__"
+        ERROR_MSG: str = "__drm_error_msg__"
+        STATUS: str = "__drm_status__"
+
     # #[CONSTRUCTOR]#######################################################################
     def __init__(
         self,
@@ -619,14 +624,14 @@ class DbResponseMessage(DiscoMessage):
         * error_msg: Optional[str] - Error message if status is ERROR.
         """
         super().__init__()
-        self._set_data(key=_Keys.STATUS, value=status, set_default_type=str)
+        self._set_data(key=self.__Keys.STATUS, value=status, set_default_type=str)
         self._set_data(
-            key=_Keys.DATA,
+            key=self.__Keys.DATA,
             value=data,
             set_default_type=Optional[Union[Dict, List[Dict]]],
         )
         self._set_data(
-            key=_Keys.ERROR_MSG, value=error_msg, set_default_type=Optional[str]
+            key=self.__Keys.ERROR_MSG, value=error_msg, set_default_type=Optional[str]
         )
 
     # #[PUBLIC PROPERTIES]#################################################################
@@ -638,7 +643,7 @@ class DbResponseMessage(DiscoMessage):
         Optional[Union[Dict, List[Dict]]] - The data or None.
         """
         # Return type is Optional, so direct return is fine
-        return self._get_data(key=_Keys.DATA)
+        return self._get_data(key=self.__Keys.DATA)
 
     @property
     def error_msg(self) -> Optional[str]:
@@ -648,7 +653,7 @@ class DbResponseMessage(DiscoMessage):
         Optional[str] - Error message or None.
         """
         # Return type is Optional, so direct return is fine
-        return self._get_data(key=_Keys.ERROR_MSG)
+        return self._get_data(key=self.__Keys.ERROR_MSG)
 
     @property
     def status(self) -> str:
@@ -657,7 +662,7 @@ class DbResponseMessage(DiscoMessage):
         ### Returns:
         str - Status code.
         """
-        out: Optional[str] = self._get_data(key=_Keys.STATUS)
+        out: Optional[str] = self._get_data(key=self.__Keys.STATUS)
         if out is None:
             raise Raise.error(
                 "Status is None",
@@ -678,6 +683,15 @@ class DbResponseMessage(DiscoMessage):
 class ScanMessage(DiscoMessage):
     """Message carrying normalized scan data (DTO) for Live Feed."""
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for internal storage in message objects."""
+
+        # ScanMessage (Live Feed)
+        STAR_SYSTEM: str = "__sm_star_system__"
+        SYSTEM_ADDRESS: str = "__sm_system_address__"
+        STAR_POS: str = "__sm_star_pos__"
+        SCAN_DATA: str = "__sm_scan_data__"
+
     # #[CONSTRUCTOR]#######################################################################
     def __init__(
         self,
@@ -695,12 +709,18 @@ class ScanMessage(DiscoMessage):
         * scan_data: Dict[str, Any] - Full scan event data.
         """
         super().__init__()
-        self._set_data(key=_Keys.STAR_SYSTEM, value=star_system, set_default_type=str)
         self._set_data(
-            key=_Keys.SYSTEM_ADDRESS, value=system_address, set_default_type=int
+            key=self.__Keys.STAR_SYSTEM, value=star_system, set_default_type=str
         )
-        self._set_data(key=_Keys.STAR_POS, value=star_pos, set_default_type=List[float])
-        self._set_data(key=_Keys.SCAN_DATA, value=scan_data, set_default_type=Dict)
+        self._set_data(
+            key=self.__Keys.SYSTEM_ADDRESS, value=system_address, set_default_type=int
+        )
+        self._set_data(
+            key=self.__Keys.STAR_POS, value=star_pos, set_default_type=List[float]
+        )
+        self._set_data(
+            key=self.__Keys.SCAN_DATA, value=scan_data, set_default_type=Dict
+        )
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
@@ -710,7 +730,7 @@ class ScanMessage(DiscoMessage):
         ### Returns:
         Dict[str, Any] - Scan data.
         """
-        out: Optional[Dict[str, Any]] = self._get_data(key=_Keys.SCAN_DATA)
+        out: Optional[Dict[str, Any]] = self._get_data(key=self.__Keys.SCAN_DATA)
         if out is None:
             raise Raise.error(
                 "Scan data is None",
@@ -727,7 +747,7 @@ class ScanMessage(DiscoMessage):
         ### Returns:
         List[float] - [x, y, z].
         """
-        out: Optional[List[float]] = self._get_data(key=_Keys.STAR_POS)
+        out: Optional[List[float]] = self._get_data(key=self.__Keys.STAR_POS)
         if out is None:
             raise Raise.error(
                 "Star position is None",
@@ -744,7 +764,7 @@ class ScanMessage(DiscoMessage):
         ### Returns:
         str - System name.
         """
-        out: Optional[str] = self._get_data(key=_Keys.STAR_SYSTEM)
+        out: Optional[str] = self._get_data(key=self.__Keys.STAR_SYSTEM)
         if out is None:
             raise Raise.error(
                 "Star system name is None",
@@ -761,7 +781,7 @@ class ScanMessage(DiscoMessage):
         ### Returns:
         int - System address.
         """
-        out: Optional[int] = self._get_data(key=_Keys.SYSTEM_ADDRESS)
+        out: Optional[int] = self._get_data(key=self.__Keys.SYSTEM_ADDRESS)
         if out is None:
             raise Raise.error(
                 "System address is None",
@@ -784,6 +804,15 @@ class ScanMessage(DiscoMessage):
 class InfoMessage(DiscoMessage):
     """Message carrying informational updates for GUI."""
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for internal storage in message objects."""
+
+        # InfoMessage
+        INFO_MSG: str = "__im_info_msg__"
+        INFO_BG: str = "__im_info_bg__"
+        INFO_FG: str = "__im_info_fg__"
+        INFO_FONT: str = "__im_info_font__"
+
     # #[CONSTRUCTOR]#######################################################################
     def __init__(
         self,
@@ -802,16 +831,22 @@ class InfoMessage(DiscoMessage):
         """
         super().__init__()
         self._set_data(
-            key=_Keys.INFO_MSG, value=message, set_default_type=Union[str, tk.StringVar]
+            key=self.__Keys.INFO_MSG,
+            value=message,
+            set_default_type=Union[str, tk.StringVar],
         )
         self._set_data(
-            key=_Keys.INFO_BG, value=background_color, set_default_type=Optional[str]
+            key=self.__Keys.INFO_BG,
+            value=background_color,
+            set_default_type=Optional[str],
         )
         self._set_data(
-            key=_Keys.INFO_FG, value=foreground_color, set_default_type=Optional[str]
+            key=self.__Keys.INFO_FG,
+            value=foreground_color,
+            set_default_type=Optional[str],
         )
         self._set_data(
-            key=_Keys.INFO_FONT,
+            key=self.__Keys.INFO_FONT,
             value=font,
             set_default_type=Optional[Union[str, tkFont.Font]],
         )
@@ -824,7 +859,9 @@ class InfoMessage(DiscoMessage):
         ### Returns:
         Union[str, tk.StringVar] - The message.
         """
-        out: Optional[Union[str, tk.StringVar]] = self._get_data(key=_Keys.INFO_MSG)
+        out: Optional[Union[str, tk.StringVar]] = self._get_data(
+            key=self.__Keys.INFO_MSG
+        )
         if out is None:
             raise Raise.error(
                 "Info message is None",
@@ -841,7 +878,7 @@ class InfoMessage(DiscoMessage):
         ### Returns:
         Optional[str] - Background color or None.
         """
-        return self._get_data(key=_Keys.INFO_BG)
+        return self._get_data(key=self.__Keys.INFO_BG)
 
     @property
     def foreground_color(self) -> Optional[str]:
@@ -850,7 +887,7 @@ class InfoMessage(DiscoMessage):
         ### Returns:
         Optional[str] - Foreground color or None.
         """
-        return self._get_data(key=_Keys.INFO_FG)
+        return self._get_data(key=self.__Keys.INFO_FG)
 
     @property
     def font(self) -> Optional[Union[str, tkFont.Font]]:
@@ -859,7 +896,7 @@ class InfoMessage(DiscoMessage):
         ### Returns:
         Optional[Union[str, tkFont.Font]] - Font or None.
         """
-        return self._get_data(key=_Keys.INFO_FONT)
+        return self._get_data(key=self.__Keys.INFO_FONT)
 
     # #[PRIVATE METHODS]###################################################################
     def __str__(self) -> str:
@@ -870,6 +907,13 @@ class InfoMessage(DiscoMessage):
 class StatusMessage(DiscoMessage):
     """Message carrying status bar updates."""
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for internal storage in message objects."""
+
+        # StatusMessage
+        MESSAGE: str = "__stm_message__"
+        TIMEOUT: str = "__stm_timeout__"
+
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, message: str, timeout: float = 5.0) -> None:
         """Initialize StatusMessage.
@@ -879,8 +923,10 @@ class StatusMessage(DiscoMessage):
         * timeout: float - Display duration in seconds.
         """
         super().__init__()
-        self._set_data(key=_Keys.MESSAGE, value=message, set_default_type=str)
-        self._set_data(key=_Keys.TIMEOUT, value=float(timeout), set_default_type=float)
+        self._set_data(key=self.__Keys.MESSAGE, value=message, set_default_type=str)
+        self._set_data(
+            key=self.__Keys.TIMEOUT, value=float(timeout), set_default_type=float
+        )
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
@@ -890,7 +936,7 @@ class StatusMessage(DiscoMessage):
         ### Returns:
         str - The message.
         """
-        out: Optional[str] = self._get_data(key=_Keys.MESSAGE)
+        out: Optional[str] = self._get_data(key=self.__Keys.MESSAGE)
         if out is None:
             raise Raise.error(
                 "Message is None",
@@ -907,7 +953,7 @@ class StatusMessage(DiscoMessage):
         ### Returns:
         float - Timeout in seconds.
         """
-        out: Optional[float] = self._get_data(key=_Keys.TIMEOUT)
+        out: Optional[float] = self._get_data(key=self.__Keys.TIMEOUT)
         if out is None:
             raise Raise.error(
                 "Timeout is None",
@@ -926,6 +972,11 @@ class StatusMessage(DiscoMessage):
 class LocationMessage(DiscoMessage):
     """Message carrying location updates for GUI."""
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for internal storage in message objects."""
+
+        STAR_SYSTEM: str = "__lm_star_system__"
+
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, star_system: Union[CurrentStarSystem, JumpToStarSystem]) -> None:
         """Initialize LocationMessage.
@@ -935,7 +986,7 @@ class LocationMessage(DiscoMessage):
         """
         super().__init__()
         self._set_data(
-            key=_Keys.STAR_SYSTEM,
+            key=self.__Keys.STAR_SYSTEM,
             value=star_system,
             set_default_type=Union[CurrentStarSystem, JumpToStarSystem],
         )
@@ -949,7 +1000,7 @@ class LocationMessage(DiscoMessage):
         Union[CurrentStarSystem, JumpToStarSystem] - Star system.
         """
         out: Optional[Union[CurrentStarSystem, JumpToStarSystem]] = self._get_data(
-            key=_Keys.STAR_SYSTEM
+            key=self.__Keys.STAR_SYSTEM
         )
         if out is None:
             raise Raise.error(
@@ -973,6 +1024,15 @@ class NotesUpdateMessage(DiscoMessage):
     if ``body_id`` is set the note belongs to that body within the system.
     """
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for internal storage in message objects."""
+
+        # NotesUpdateMessage
+        NOTE_BODY_ID: str = "__num_note_body_id__"
+        NOTE_STAR_SYSTEM_NAME: str = "__num_note_star_system_name__"
+        NOTE_SYSTEM_ADDRESS: str = "__num_note_system_address__"
+        NOTE_TEXT: str = "__num_note_text__"
+
     # #[CONSTRUCTOR]#######################################################################
     def __init__(
         self,
@@ -991,18 +1051,18 @@ class NotesUpdateMessage(DiscoMessage):
         """
         super().__init__()
         self._set_data(
-            key=_Keys.NOTE_SYSTEM_ADDRESS,
+            key=self.__Keys.NOTE_SYSTEM_ADDRESS,
             value=system_address,
             set_default_type=int,
         )
         self._set_data(
-            key=_Keys.NOTE_STAR_SYSTEM_NAME,
+            key=self.__Keys.NOTE_STAR_SYSTEM_NAME,
             value=star_system_name,
             set_default_type=str,
         )
-        self._set_data(key=_Keys.NOTE_TEXT, value=note_text, set_default_type=str)
+        self._set_data(key=self.__Keys.NOTE_TEXT, value=note_text, set_default_type=str)
         self._set_data(
-            key=_Keys.NOTE_BODY_ID, value=body_id, set_default_type=Optional[int]
+            key=self.__Keys.NOTE_BODY_ID, value=body_id, set_default_type=Optional[int]
         )
 
     # #[PUBLIC PROPERTIES]#################################################################
@@ -1013,7 +1073,7 @@ class NotesUpdateMessage(DiscoMessage):
         ### Returns:
         Optional[int] - Body ID or None.
         """
-        return self._get_data(key=_Keys.NOTE_BODY_ID)
+        return self._get_data(key=self.__Keys.NOTE_BODY_ID)
 
     @property
     def note_text(self) -> str:
@@ -1022,7 +1082,7 @@ class NotesUpdateMessage(DiscoMessage):
         ### Returns:
         str - The note text.
         """
-        value: Optional[str] = self._get_data(key=_Keys.NOTE_TEXT)
+        value: Optional[str] = self._get_data(key=self.__Keys.NOTE_TEXT)
         if value is None:
             return ""
         return value
@@ -1034,7 +1094,7 @@ class NotesUpdateMessage(DiscoMessage):
         ### Returns:
         str - The star system name.
         """
-        value: Optional[str] = self._get_data(key=_Keys.NOTE_STAR_SYSTEM_NAME)
+        value: Optional[str] = self._get_data(key=self.__Keys.NOTE_STAR_SYSTEM_NAME)
         if value is None:
             return ""
         return value
@@ -1046,7 +1106,7 @@ class NotesUpdateMessage(DiscoMessage):
         ### Returns:
         int - The system address.
         """
-        value: Optional[int] = self._get_data(key=_Keys.NOTE_SYSTEM_ADDRESS)
+        value: Optional[int] = self._get_data(key=self.__Keys.NOTE_SYSTEM_ADDRESS)
         if value is None:
             raise Raise.error(
                 "system_address is None",
@@ -1068,6 +1128,13 @@ class NotesUpdateMessage(DiscoMessage):
 class ProbesMessage(DiscoMessage):
     """Message requesting persistence of a probe scan result to TProbes."""
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for internal storage in message objects."""
+
+        # ProbesMessage
+        PROBES_COUNT: str = "__pm_probes_count__"
+        PROBES_RADIUS: str = "__pm_probes_radius__"
+
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, radius: float, count: int) -> None:
         """Initialize ProbesMessage.
@@ -1077,8 +1144,10 @@ class ProbesMessage(DiscoMessage):
         * count: int - Number of probes used.
         """
         super().__init__()
-        self._set_data(key=_Keys.PROBES_RADIUS, value=radius, set_default_type=float)
-        self._set_data(key=_Keys.PROBES_COUNT, value=count, set_default_type=int)
+        self._set_data(
+            key=self.__Keys.PROBES_RADIUS, value=radius, set_default_type=float
+        )
+        self._set_data(key=self.__Keys.PROBES_COUNT, value=count, set_default_type=int)
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
@@ -1088,7 +1157,7 @@ class ProbesMessage(DiscoMessage):
         ### Returns:
         int - Number of probes used.
         """
-        value: Optional[int] = self._get_data(key=_Keys.PROBES_COUNT)
+        value: Optional[int] = self._get_data(key=self.__Keys.PROBES_COUNT)
         if value is None:
             return 0
         return value
@@ -1100,7 +1169,7 @@ class ProbesMessage(DiscoMessage):
         ### Returns:
         float - Body radius in km.
         """
-        value: Optional[float] = self._get_data(key=_Keys.PROBES_RADIUS)
+        value: Optional[float] = self._get_data(key=self.__Keys.PROBES_RADIUS)
         if value is None:
             return 0.0
         return value

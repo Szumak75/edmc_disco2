@@ -55,26 +55,16 @@ from disco2.comm.mixins import MessageConsumerMixin, MessageProducerMixin
 from disco2.data import CurrentStarSystem, JumpToStarSystem, StarSystem
 
 
-class _Keys(object, metaclass=ReadOnlyClass):
-    """Internal keys for Dispatcher storage."""
-
-    # Threads
-    INPUT_THREAD: str = "__input_thread__"
-    OUTPUT_THREAD: str = "__output_thread__"
-
-    # Queues (Targets)
-    DB_QUEUE: str = "__db_queue__"
-    SCREENSHOT_QUEUE: str = "__screenshot_queue__"
-    GUI_QUEUES: str = "__gui_queues__"  # List/Dict of queues
-    PARENT: str = "__parent__"
-
-    # Sub-dispatchers
-    INPUT_DISPATCHER: str = "__input_dispatcher__"
-    OUTPUT_DISPATCHER: str = "__output_dispatcher__"
-
-
 class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
     """Handles incoming requests and routes them to processors."""
+
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Internal keys for Dispatcher storage."""
+
+        # Queues (Targets)
+        DB_QUEUE: str = "__db_queue__"
+        SCREENSHOT_QUEUE: str = "__screenshot_queue__"
+        PARENT: str = "__parent__"
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, app: App, parent: "Dispatcher") -> None:
@@ -84,15 +74,19 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         * app: App - Application instance.
         * parent: Dispatcher - Parent dispatcher instance.
         """
-        self._set_data(key=_Keys.PARENT, value=parent, set_default_type=Dispatcher)
+        self._set_data(
+            key=self.__Keys.PARENT, value=parent, set_default_type=Dispatcher
+        )
         self._stop_event = threading.Event()  # Initialize thread control
         self._init_consumer()
         self.attach_logger(server=app.logging_server, name=self._c_name)
 
         # Target queues (set via setters)
-        self._set_data(key=_Keys.DB_QUEUE, value=None, set_default_type=Optional[Queue])
         self._set_data(
-            key=_Keys.SCREENSHOT_QUEUE,
+            key=self.__Keys.DB_QUEUE, value=None, set_default_type=Optional[Queue]
+        )
+        self._set_data(
+            key=self.__Keys.SCREENSHOT_QUEUE,
             value=None,
             set_default_type=Optional[Queue],
         )
@@ -121,7 +115,7 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         ### Arguments:
         * q: Queue - The queue to register.
         """
-        self._set_data(key=_Keys.DB_QUEUE, value=q)
+        self._set_data(key=self.__Keys.DB_QUEUE, value=q)
 
     def register_screenshot_queue(self, q: Queue) -> None:
         """Register screenshot processor queue.
@@ -129,7 +123,7 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         ### Arguments:
         * q: Queue - The queue to register.
         """
-        self._set_data(key=_Keys.SCREENSHOT_QUEUE, value=q)
+        self._set_data(key=self.__Keys.SCREENSHOT_QUEUE, value=q)
 
     # #[PROTECTED METHODS]#################################################################
     def _handle_db_query(self, msg: DbQueryMessage) -> None:
@@ -138,7 +132,7 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         ### Arguments:
         * msg: DbQueryMessage - The query message.
         """
-        db_queue: Optional[Queue] = self._get_data(key=_Keys.DB_QUEUE)
+        db_queue: Optional[Queue] = self._get_data(key=self.__Keys.DB_QUEUE)
         if db_queue:
             db_queue.put(msg)
         else:
@@ -155,7 +149,7 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         ### Arguments:
         * msg: NotesUpdateMessage - The notes update message.
         """
-        db_queue: Optional[Queue] = self._get_data(key=_Keys.DB_QUEUE)
+        db_queue: Optional[Queue] = self._get_data(key=self.__Keys.DB_QUEUE)
         if db_queue:
             db_queue.put(msg)
         else:
@@ -172,11 +166,13 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         ### Arguments:
         * msg: ProbesMessage - The probes message to persist.
         """
-        db_queue: Optional[Queue] = self._get_data(key=_Keys.DB_QUEUE)
+        db_queue: Optional[Queue] = self._get_data(key=self.__Keys.DB_QUEUE)
         if db_queue:
             db_queue.put(msg)
         else:
-            self.logger.message_error = "DB Queue not registered, dropping probes message"
+            self.logger.message_error = (
+                "DB Queue not registered, dropping probes message"
+            )
 
     def _handle_raw_journal(self, msg: RawJournalMessage) -> None:
         """Analyze and transform raw journal data.
@@ -203,7 +199,7 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
 
         if is_db_event:
             db_msg = DbArchivalMessage(data=raw_data)
-            db_queue: Optional[Queue] = self._get_data(key=_Keys.DB_QUEUE)
+            db_queue: Optional[Queue] = self._get_data(key=self.__Keys.DB_QUEUE)
             if db_queue:
                 db_queue.put(db_msg)
 
@@ -223,7 +219,7 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
                 timestamp=ts_str,
             )
 
-            ss_queue: Optional[Queue] = self._get_data(key=_Keys.SCREENSHOT_QUEUE)
+            ss_queue: Optional[Queue] = self._get_data(key=self.__Keys.SCREENSHOT_QUEUE)
             if ss_queue:
                 ss_queue.put(ss_msg)
 
@@ -328,7 +324,7 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         ### Returns:
         Dispatcher - Parent dispatcher instance.
         """
-        obj: Optional["Dispatcher"] = self._get_data(key=_Keys.PARENT)
+        obj: Optional["Dispatcher"] = self._get_data(key=self.__Keys.PARENT)
         if obj is None:
             raise Raise.error(
                 "Dispatcher not properly initialized",
@@ -342,6 +338,12 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
 class OutputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
     """Handles outgoing notifications and broadcasts them to GUI components."""
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Internal keys for Dispatcher storage."""
+
+        # Queues (Targets)
+        GUI_QUEUES: str = "__gui_queues__"  # List/Dict of queues
+
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, app: App) -> None:
         """Initialize OutputDispatcher.
@@ -354,7 +356,9 @@ class OutputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin
         self.attach_logger(server=app.logging_server, name=self._c_name)
 
         # Registry of GUI queues
-        self._set_data(key=_Keys.GUI_QUEUES, value=[], set_default_type=List[Queue])
+        self._set_data(
+            key=self.__Keys.GUI_QUEUES, value=[], set_default_type=List[Queue]
+        )
 
     # #[PUBLIC METHODS]####################################################################
     def process_message(self, msg: DiscoMessage) -> None:
@@ -366,7 +370,7 @@ class OutputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin
         # Simple broadcast for now.
         # Future: Route to specific widget based on msg content (e.g. GuiUpdateMessage.widget_id)
 
-        queues: Optional[List[Queue]] = self._get_data(key=_Keys.GUI_QUEUES)
+        queues: Optional[List[Queue]] = self._get_data(key=self.__Keys.GUI_QUEUES)
         if queues is None:
             self.logger.message_error = (
                 "GUI Queues not initialized, cannot broadcast message"
@@ -384,7 +388,7 @@ class OutputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin
         ### Arguments:
         * q: Queue - The queue to register.
         """
-        queues: Optional[List[Queue]] = self._get_data(key=_Keys.GUI_QUEUES)
+        queues: Optional[List[Queue]] = self._get_data(key=self.__Keys.GUI_QUEUES)
         if queues is None:
             self.logger.message_error = (
                 "GUI Queues not initialized, cannot register queue"
@@ -409,6 +413,17 @@ class OutputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin
 class Dispatcher(ThBaseObject, LoggingComponentMixin):
     """Main Dispatcher facade managing Input and Output threads."""
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Internal keys for Dispatcher storage."""
+
+        # Threads
+        INPUT_THREAD: str = "__input_thread__"
+        OUTPUT_THREAD: str = "__output_thread__"
+
+        # Sub-dispatchers
+        INPUT_DISPATCHER: str = "__input_dispatcher__"
+        OUTPUT_DISPATCHER: str = "__output_dispatcher__"
+
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, app: App) -> None:
         """Initialize Dispatcher.
@@ -421,12 +436,12 @@ class Dispatcher(ThBaseObject, LoggingComponentMixin):
 
         # Initialize sub-dispatchers
         self._set_data(
-            key=_Keys.INPUT_DISPATCHER,
+            key=self.__Keys.INPUT_DISPATCHER,
             value=InputDispatcher(app, self),
             set_default_type=InputDispatcher,
         )
         self._set_data(
-            key=_Keys.OUTPUT_DISPATCHER,
+            key=self.__Keys.OUTPUT_DISPATCHER,
             value=OutputDispatcher(app),
             set_default_type=OutputDispatcher,
         )
@@ -486,7 +501,7 @@ class Dispatcher(ThBaseObject, LoggingComponentMixin):
             name="InputDispatcherThread",
             daemon=False,
         )
-        self.input_dispatcher._set_data(key=_Keys.INPUT_THREAD, value=t_in)
+        self.input_dispatcher._set_data(key=self.__Keys.INPUT_THREAD, value=t_in)
         t_in.start()
 
         # Output Thread
@@ -495,7 +510,7 @@ class Dispatcher(ThBaseObject, LoggingComponentMixin):
             name="OutputDispatcherThread",
             daemon=False,
         )
-        self.output_dispatcher._set_data(key=_Keys.OUTPUT_THREAD, value=t_out)
+        self.output_dispatcher._set_data(key=self.__Keys.OUTPUT_THREAD, value=t_out)
         t_out.start()
 
     def stop(self) -> None:
@@ -510,13 +525,13 @@ class Dispatcher(ThBaseObject, LoggingComponentMixin):
 
         # Join threads
         t_in: Optional[threading.Thread] = self.input_dispatcher._get_data(
-            key=_Keys.INPUT_THREAD
+            key=self.__Keys.INPUT_THREAD
         )
         if t_in and t_in.is_alive():
             t_in.join()
 
         t_out: Optional[threading.Thread] = self.output_dispatcher._get_data(
-            key=_Keys.OUTPUT_THREAD
+            key=self.__Keys.OUTPUT_THREAD
         )
         if t_out and t_out.is_alive():
             t_out.join()
@@ -531,7 +546,9 @@ class Dispatcher(ThBaseObject, LoggingComponentMixin):
         ### Returns:
         InputDispatcher - The input dispatcher instance.
         """
-        obj: Optional[InputDispatcher] = self._get_data(key=_Keys.INPUT_DISPATCHER)
+        obj: Optional[InputDispatcher] = self._get_data(
+            key=self.__Keys.INPUT_DISPATCHER
+        )
         if obj is None:
             raise Raise.error(
                 "InputDispatcher not properly initialized",
@@ -548,7 +565,9 @@ class Dispatcher(ThBaseObject, LoggingComponentMixin):
         ### Returns:
         OutputDispatcher - The output dispatcher instance.
         """
-        obj: Optional[OutputDispatcher] = self._get_data(key=_Keys.OUTPUT_DISPATCHER)
+        obj: Optional[OutputDispatcher] = self._get_data(
+            key=self.__Keys.OUTPUT_DISPATCHER
+        )
         if obj is None:
             raise Raise.error(
                 "OutputDispatcher not properly initialized",
