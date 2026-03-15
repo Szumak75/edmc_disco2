@@ -31,31 +31,24 @@ from disco2.jsktoolbox.raisetool import Raise
 from disco2.comm.messages import DiscoMessage, DbQueryMessage, DbResponseMessage
 
 
-class _Keys(object, metaclass=ReadOnlyClass):
-    """Keys for internal storage in mixins."""
-
-    # MessageProducerMixin
-    DISPATCHER_QUEUE: str = "__dispatcher_queue__"
-
-    # MessageConsumerMixin
-    INPUT_QUEUE: str = "__input_queue__"
-
-    # QueryableMixin
-    QUERY_TIMEOUT: str = "__query_timeout__"
-
-
 class MessageProducerMixin(BData):
     """Mixin for components that produce messages (send to Dispatcher).
 
     Examples: GUI Widgets, Load.py (Client).
     """
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for internal storage in mixins."""
+
+        # MessageProducerMixin
+        DISPATCHER_QUEUE: str = "__dispatcher_queue__"
+
     # #[PUBLIC PROPERTIES]#################################################################
 
     @property
     def dispatcher_queue(self) -> Queue:
         """Get dispatcher queue."""
-        queue_var = self._get_data(key=_Keys.DISPATCHER_QUEUE)
+        queue_var = self._get_data(key=self.__Keys.DISPATCHER_QUEUE)
         if queue_var is None:
             raise Raise.error(
                 "Dispatcher queue not initialized in Producer",
@@ -92,7 +85,9 @@ class MessageProducerMixin(BData):
         * dispatcher_queue: Queue - The main input queue of the Dispatcher.
         """
         self._set_data(
-            key=_Keys.DISPATCHER_QUEUE, value=dispatcher_queue, set_default_type=Queue
+            key=self.__Keys.DISPATCHER_QUEUE,
+            value=dispatcher_queue,
+            set_default_type=Queue,
         )
 
 
@@ -102,12 +97,18 @@ class MessageConsumerMixin(BData):
     Examples: DbProcessor, ScreenshotProcessor.
     """
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for internal storage in mixins."""
+
+        # MessageConsumerMixin
+        INPUT_QUEUE: str = "__input_queue__"
+
     # #[PUBLIC PROPERTIES]#################################################################
 
     @property
     def input_queue(self) -> Queue:
         """Get consumer's input queue."""
-        queue_var = self._get_data(key=_Keys.INPUT_QUEUE)
+        queue_var = self._get_data(key=self.__Keys.INPUT_QUEUE)
         if queue_var is None:
             # Auto-initialize if accessed before init (fail-safe or raise error?)
             # Better to raise error to enforce proper initialization lifecycle
@@ -138,7 +139,9 @@ class MessageConsumerMixin(BData):
         if input_queue is None:
             input_queue = Queue()
 
-        self._set_data(key=_Keys.INPUT_QUEUE, value=input_queue, set_default_type=Queue)
+        self._set_data(
+            key=self.__Keys.INPUT_QUEUE, value=input_queue, set_default_type=Queue
+        )
 
 
 class QueryableMixin(MessageProducerMixin):
