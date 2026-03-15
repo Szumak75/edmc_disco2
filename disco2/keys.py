@@ -1246,5 +1246,9 @@ class ResponseDbQueryStatusKeys(object, metaclass=ReadOnlyClass):
     OK: str = "OK"
     WARNING: str = "WARNING"
 
+class DialogKeys(object, metaclass=ReadOnlyClass):
+    """Constants for Dialog keys."""
+
+    PIC_CONVERTER: str = "__pic_converter__"
 
 # #[EOF]#######################################################################

@@ -53,27 +53,6 @@ from disco2.dialogs import Disco2MainDialog
 from disco2.data import CurrentStarSystem, JumpToStarSystem
 
 
-class _Keys(object, metaclass=ReadOnlyClass):
-    """Disco2 keys class."""
-
-    APP: str = "__app__"
-    BACKGROUND_WORKERS: str = "__background_workers__"
-    CONFIGURATION: str = "__configuration__"
-    DBP: str = "__database_processor__"
-    DISP: str = "__dispatcher__"
-    DISP_OUTPUT_QUEUE: str = "__dispatcher_output_queue__"
-    DISP_OUTPUT_STOP: str = "__dispatcher_output_stop__"
-    DISP_OUTPUT_THREAD: str = "__dispatcher_output_thread__"
-    DISP_QUEUE: str = "__dispatcher_queue__"
-    JT_LABEL: str = "__jump_to_label__"
-    MASTER: str = "__master_widget__"
-    SSP: str = "__screenshot_processor__"
-    SS_LABEL: str = "__star_system_label__"
-    SSysQ: str = "__starsystem_queue__"
-    STATUS_PROC: str = "__status_processor__"
-    WINDOW: str = "__main_window__"
-
-
 class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixin):
     """Main controller for Disco2 plugin journal event coordination.
 
@@ -89,6 +68,26 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         disco.logger.message_info = "Plugin initialized"
         disco.journal_dispatcher(cmdr, journal_entry)
     """
+
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Disco2 keys class."""
+
+        APP: str = "__app__"
+        BACKGROUND_WORKERS: str = "__background_workers__"
+        CONFIGURATION: str = "__configuration__"
+        DBP: str = "__database_processor__"
+        DISP: str = "__dispatcher__"
+        DISP_OUTPUT_QUEUE: str = "__dispatcher_output_queue__"
+        DISP_OUTPUT_STOP: str = "__dispatcher_output_stop__"
+        DISP_OUTPUT_THREAD: str = "__dispatcher_output_thread__"
+        DISP_QUEUE: str = "__dispatcher_queue__"
+        JT_LABEL: str = "__jump_to_label__"
+        MASTER: str = "__master_widget__"
+        SSP: str = "__screenshot_processor__"
+        SS_LABEL: str = "__star_system_label__"
+        SSysQ: str = "__starsystem_queue__"
+        STATUS_PROC: str = "__status_processor__"
+        WINDOW: str = "__main_window__"
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(
@@ -108,14 +107,14 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
 
         # Store app reference for lazy dialog initialization
         self._set_data(
-            key=_Keys.APP,
+            key=self.__Keys.APP,
             value=app,
             set_default_type=App,
         )
 
         # Initialize configuration data structure
         self._set_data(
-            key=_Keys.CONFIGURATION,
+            key=self.__Keys.CONFIGURATION,
             value=config,
             set_default_type=Configuration,
         )
@@ -126,7 +125,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         # Initialize V2 Dispatcher
         dispatcher = Dispatcher(app)
         self._set_data(
-            key=_Keys.DISP,
+            key=self.__Keys.DISP,
             value=dispatcher,
             set_default_type=Dispatcher,
         )
@@ -141,7 +140,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         db_processor = DbProcessor(app, db_path)
 
         self._set_data(
-            key=_Keys.DBP,
+            key=self.__Keys.DBP,
             value=db_processor,
             set_default_type=DbProcessor,
         )
@@ -149,7 +148,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         # Initialize Adapters
         screenshot_processor = ScreenshotProcessor(app)
         self._set_data(
-            key=_Keys.SSP,
+            key=self.__Keys.SSP,
             value=screenshot_processor,
             set_default_type=ScreenshotProcessor,
         )
@@ -157,7 +156,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         # Create dedicated queue for Dispatcher → StarSystemGui communication
         starsystem_queue = Queue()
         self._set_data(
-            key=_Keys.SSysQ,
+            key=self.__Keys.SSysQ,
             value=starsystem_queue,
             set_default_type=Queue,
         )
@@ -165,7 +164,9 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         # Initialize output queue for Dispatcher to send messages to the main dialog (loose coupling)
         output_queue = Queue()
         self._set_data(
-            key=_Keys.DISP_OUTPUT_QUEUE, value=output_queue, set_default_type=Queue
+            key=self.__Keys.DISP_OUTPUT_QUEUE,
+            value=output_queue,
+            set_default_type=Queue,
         )
 
         # Register Queues with Dispatcher
@@ -178,7 +179,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
 
         # Initialize status processor
         self._set_data(
-            key=_Keys.STATUS_PROC,
+            key=self.__Keys.STATUS_PROC,
             value=StatusProcessor(app),
             set_default_type=StatusProcessor,
         )
@@ -196,7 +197,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         # Store master widget reference for lazy dialog creation
         if master is not None:
             self._set_data(
-                key=_Keys.MASTER,
+                key=self.__Keys.MASTER,
                 value=master,
                 set_default_type=tk.Misc,
             )
@@ -214,7 +215,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         """
         from disco2.comm.db_processor import DbProcessor
 
-        dbp: Optional[DbProcessor] = self._get_data(_Keys.DBP)
+        dbp: Optional[DbProcessor] = self._get_data(self.__Keys.DBP)
         if dbp is None:
             raise Raise.error(
                 "Database processor not properly initialized",
@@ -236,7 +237,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         """
         from disco2.comm.dispatcher import Dispatcher
 
-        dispatcher: Optional[Dispatcher] = self._get_data(_Keys.DISP)
+        dispatcher: Optional[Dispatcher] = self._get_data(self.__Keys.DISP)
         if dispatcher is None:
             raise Raise.error(
                 "Journal dispatcher not properly initialized",
@@ -256,17 +257,17 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         Disco2MainDialog - The main dialog instance.
         """
         dialog: Optional[Disco2MainDialog] = self._get_data(
-            key=_Keys.WINDOW, default_value=None
+            key=self.__Keys.WINDOW, default_value=None
         )
 
         # Lazy initialization - create dialog on first access
         if dialog is None:
-            master = self._get_data(key=_Keys.MASTER, default_value=None)
-            app: Optional[App] = self._get_data(key=_Keys.APP, default_value=None)
+            master = self._get_data(key=self.__Keys.MASTER, default_value=None)
+            app: Optional[App] = self._get_data(key=self.__Keys.APP, default_value=None)
             screenshot_processor: "ScreenshotProcessor" = self._screenshot_processor
             starsystem_queue: Queue = self._starsystem_queue
             configuration: Optional[Configuration] = self._get_data(
-                key=_Keys.CONFIGURATION, default_value=None
+                key=self.__Keys.CONFIGURATION, default_value=None
             )
 
             if app is None:
@@ -299,7 +300,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
                 )
 
             self._set_data(
-                key=_Keys.WINDOW,
+                key=self.__Keys.WINDOW,
                 value=dialog,
                 set_default_type=Disco2MainDialog,
             )
@@ -319,7 +320,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         """
         from disco2.modules import ScreenshotProcessor
 
-        ssp: Optional[ScreenshotProcessor] = self._get_data(_Keys.SSP)
+        ssp: Optional[ScreenshotProcessor] = self._get_data(self.__Keys.SSP)
         if ssp is None:
             raise Raise.error(
                 "Screenshot processor not properly initialized",
@@ -339,7 +340,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         ### Raises:
         * RuntimeError: Star system queue not properly initialized.
         """
-        ssysq: Optional[Queue] = self._get_data(_Keys.SSysQ)
+        ssysq: Optional[Queue] = self._get_data(self.__Keys.SSysQ)
         if ssysq is None:
             raise Raise.error(
                 "Star system queue not properly initialized",
@@ -359,7 +360,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         ### Raises:
         * RuntimeError: Status processor not properly initialized.
         """
-        stat_proc: Optional[StatusProcessor] = self._get_data(_Keys.STATUS_PROC)
+        stat_proc: Optional[StatusProcessor] = self._get_data(self.__Keys.STATUS_PROC)
         if stat_proc is None:
             raise Raise.error(
                 "Status processor not properly initialized",
@@ -380,7 +381,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         ### Raises:
         * RuntimeError: If App instance is not initialized.
         """
-        app: Optional[App] = self._get_data(key=_Keys.APP, default_value=None)
+        app: Optional[App] = self._get_data(key=self.__Keys.APP, default_value=None)
         if app is None:
             raise Raise.error(
                 "App instance not properly initialized",
@@ -401,7 +402,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         * RuntimeError: If jump to label is not initialized.
         """
         label: Optional[tk.Label] = self._get_data(
-            key=_Keys.JT_LABEL, default_value=None
+            key=self.__Keys.JT_LABEL, default_value=None
         )
         if label is None:
             raise Raise.error(
@@ -423,7 +424,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         * RuntimeError: If output queue is not initialized.
         """
         queue_obj: Optional[Queue] = self._get_data(
-            key=_Keys.DISP_OUTPUT_QUEUE, default_value=None
+            key=self.__Keys.DISP_OUTPUT_QUEUE, default_value=None
         )
         if queue_obj is None:
             raise Raise.error(
@@ -445,7 +446,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         * RuntimeError: If stop event is not initialized.
         """
         stop_event: Optional[threading.Event] = self._get_data(
-            key=_Keys.DISP_OUTPUT_STOP, default_value=None
+            key=self.__Keys.DISP_OUTPUT_STOP, default_value=None
         )
         if stop_event is None:
             raise Raise.error(
@@ -467,7 +468,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         * RuntimeError: If star system label is not initialized.
         """
         label: Optional[tk.Label] = self._get_data(
-            key=_Keys.SS_LABEL, default_value=None
+            key=self.__Keys.SS_LABEL, default_value=None
         )
         if label is None:
             raise Raise.error(
@@ -506,13 +507,13 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         jump_to_label = tk.Label(frame, text="")
 
         self._set_data(
-            key=_Keys.SS_LABEL,
+            key=self.__Keys.SS_LABEL,
             value=system_label,
             set_default_type=tk.Label,
         )
 
         self._set_data(
-            key=_Keys.JT_LABEL,
+            key=self.__Keys.JT_LABEL,
             value=jump_to_label,
             set_default_type=tk.Label,
         )
@@ -558,7 +559,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         """
         # Check if dialog exists (lazy initialization - might not exist yet)
         dialog: Optional[Disco2MainDialog] = self._get_data(
-            key=_Keys.WINDOW, default_value=None
+            key=self.__Keys.WINDOW, default_value=None
         )
         if dialog is None:
             # Dialog doesn't exist yet, nothing to refresh
@@ -568,7 +569,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
             # Access PicConverter using the dialog's _Keys
             try:
                 # Import _Keys from dialogs module
-                from disco2.dialogs import _Keys as DialogKeys
+                from disco2.keys import DialogKeys
 
                 pic_converter: Optional[PicConverter] = dialog._get_data(
                     key=DialogKeys.PIC_CONVERTER, default_value=None
@@ -593,7 +594,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         * master: tk.Misc - Parent widget (typically EDMC main window).
         """
         self._set_data(
-            key=_Keys.MASTER,
+            key=self.__Keys.MASTER,
             value=master,
             set_default_type=tk.Misc,
         )
@@ -608,7 +609,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
 
         # close main dialog if open (only if already created)
         dialog: Optional[Disco2MainDialog] = self._get_data(
-            key=_Keys.WINDOW, default_value=None
+            key=self.__Keys.WINDOW, default_value=None
         )
         if dialog:
             self._status_processor.detach_dialog()
@@ -775,7 +776,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         """Initialize and start the output listener thread."""
         stop_event = threading.Event()
         self._set_data(
-            key=_Keys.DISP_OUTPUT_STOP,
+            key=self.__Keys.DISP_OUTPUT_STOP,
             value=stop_event,
             set_default_type=threading.Event,
         )
@@ -783,7 +784,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
             target=self.__output_listener, name="OutputListener", daemon=True
         )
         self._set_data(
-            key=_Keys.DISP_OUTPUT_THREAD,
+            key=self.__Keys.DISP_OUTPUT_THREAD,
             value=thread,
             set_default_type=threading.Thread,
         )
@@ -792,13 +793,13 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
     def __stop_output_listener(self) -> None:
         """Stop the output listener thread."""
         stop_event: Optional[threading.Event] = self._get_data(
-            key=_Keys.DISP_OUTPUT_STOP, default_value=None
+            key=self.__Keys.DISP_OUTPUT_STOP, default_value=None
         )
         if stop_event:
             stop_event.set()
 
         thread: Optional[threading.Thread] = self._get_data(
-            key=_Keys.DISP_OUTPUT_THREAD, default_value=None
+            key=self.__Keys.DISP_OUTPUT_THREAD, default_value=None
         )
         if thread and thread.is_alive():
             thread.join(timeout=1.0)

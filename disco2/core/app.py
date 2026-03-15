@@ -29,16 +29,6 @@ if TYPE_CHECKING:
 from disco2.jsktoolbox.systemtool import Path, PathChecker
 
 
-class _Keys(object, metaclass=ReadOnlyClass):
-    """App keys class."""
-
-    DEBUG: str = "__debug_mode__"
-    DISP: str = "__dispatcher__"
-    LOGGER_ENGINE_CONFIG: str = "__logger_engine_config__"
-    LOG_SRV: str = "__logging_server__"
-    PLUGIN_DIR: str = "__plugin_directory__"
-
-
 class App(BData):
     """Application lifecycle manager for Disco2 plugin.
 
@@ -55,6 +45,15 @@ class App(BData):
         app.stop()    # Clean shutdown
     """
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """App keys class."""
+
+        DEBUG: str = "__debug_mode__"
+        DISP: str = "__dispatcher__"
+        LOGGER_ENGINE_CONFIG: str = "__logger_engine_config__"
+        LOG_SRV: str = "__logging_server__"
+        PLUGIN_DIR: str = "__plugin_directory__"
+
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self) -> None:
         """Initialize App object.
@@ -69,7 +68,7 @@ class App(BData):
         # WARNING: this default will be overridden by plugin_dir setter
         # in plugin_start3() function, this is a key to proper initialization
         self._set_data(
-            key=_Keys.PLUGIN_DIR,
+            key=self.__Keys.PLUGIN_DIR,
             value="/tmp",
             set_default_type=str,
         )
@@ -78,12 +77,14 @@ class App(BData):
         # type is Optional[LoggingServer] because it starts as None
         # and is only initialized in commit()
         self._set_data(
-            key=_Keys.LOG_SRV, value=None, set_default_type=Optional[LoggingServer]
+            key=self.__Keys.LOG_SRV,
+            value=None,
+            set_default_type=Optional[LoggingServer],
         )
 
         # logger engine config placeholder
         self._set_data(
-            key=_Keys.LOGGER_ENGINE_CONFIG,
+            key=self.__Keys.LOGGER_ENGINE_CONFIG,
             value=LoggerEngineConfig(),
             set_default_type=LoggerEngineConfig,
         )
@@ -96,7 +97,7 @@ class App(BData):
         ### Returns:
         bool - True if debug mode is enabled, False otherwise.
         """
-        debug: Optional[bool] = self._get_data(key=_Keys.DEBUG)
+        debug: Optional[bool] = self._get_data(key=self.__Keys.DEBUG)
         if debug is None:
             debug = False
         return cast(bool, debug)
@@ -120,7 +121,7 @@ class App(BData):
             )
 
         self._set_data(
-            key=_Keys.DEBUG,
+            key=self.__Keys.DEBUG,
             value=value,
         )
 
@@ -136,7 +137,7 @@ class App(BData):
         """
         from disco2.comm.dispatcher import Dispatcher
 
-        dispatcher: Optional[Dispatcher] = self._get_data(_Keys.DISP)
+        dispatcher: Optional[Dispatcher] = self._get_data(self.__Keys.DISP)
         if dispatcher is None:
             raise Raise.error(
                 "Journal dispatcher not properly initialized",
@@ -167,7 +168,7 @@ class App(BData):
             )
 
         self._set_data(
-            key=_Keys.DISP,
+            key=self.__Keys.DISP,
             value=value,
             set_default_type=Dispatcher,
         )
@@ -180,7 +181,7 @@ class App(BData):
         LoggerEngineConfig - The logger engine configuration instance.
         """
         lec: Optional[LoggerEngineConfig] = self._get_data(
-            key=_Keys.LOGGER_ENGINE_CONFIG
+            key=self.__Keys.LOGGER_ENGINE_CONFIG
         )
         if lec is None:
             raise Raise.error(
@@ -198,7 +199,7 @@ class App(BData):
         ### Returns:
         LoggingServer - The logging server instance.
         """
-        log_srv: Optional[LoggingServer] = self._get_data(key=_Keys.LOG_SRV)
+        log_srv: Optional[LoggingServer] = self._get_data(key=self.__Keys.LOG_SRV)
         if log_srv is None:
             raise Raise.error(
                 "Logging server not properly initialized",
@@ -233,7 +234,7 @@ class App(BData):
         ### Returns:
         str - The plugin directory path.
         """
-        dir: Optional[str] = self._get_data(key=_Keys.PLUGIN_DIR)
+        dir: Optional[str] = self._get_data(key=self.__Keys.PLUGIN_DIR)
         if dir is None:
             raise Raise.error(
                 "Plugin directory not properly initialized",
@@ -262,7 +263,7 @@ class App(BData):
             )
 
         self._set_data(
-            key=_Keys.PLUGIN_DIR,
+            key=self.__Keys.PLUGIN_DIR,
             value=value,
         )
 
@@ -330,7 +331,7 @@ class App(BData):
         server: LoggingServer = self.logging_server
         server.stop()
         self._set_data(
-            key=_Keys.LOG_SRV,
+            key=self.__Keys.LOG_SRV,
             value=None,
             set_default_type=Optional[LoggingServer],
         )
@@ -356,7 +357,7 @@ class App(BData):
             )
 
         self._set_data(
-            key=_Keys.DISP,
+            key=self.__Keys.DISP,
             value=value,
             set_default_type=Dispatcher,
         )
@@ -392,7 +393,7 @@ class App(BData):
 
         # Don't change the type - it's already set as Optional[LoggingServer]
         self._set_data(
-            key=_Keys.LOG_SRV,
+            key=self.__Keys.LOG_SRV,
             value=log_srv,
         )
 

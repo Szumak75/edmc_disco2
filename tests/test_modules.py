@@ -115,14 +115,14 @@ class TestStatusProcessor(TestModulesBase):
 
     def test_status_message_initialization(self):
         """Test StatusMessage creation and properties."""
-        msg = StatusMessage("Test message", timeout=5.0)
+        msg = StatusMessage("Test message", timeout=3.0)
         self.assertEqual(msg.message, "Test message")
-        self.assertEqual(msg.timeout, 5.0)
+        self.assertEqual(msg.timeout, 3.0)
 
         # Test defaults
         msg_default = StatusMessage("")
         self.assertEqual(msg_default.message, "")
-        self.assertEqual(msg_default.timeout, 3.0)
+        self.assertEqual(msg_default.timeout, 5.0)
 
     def test_status_processor_initialization(self):
         """Test StatusProcessor initialization."""
