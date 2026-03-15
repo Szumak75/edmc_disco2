@@ -25,23 +25,29 @@ class ProbesDialog(tk.Toplevel, TkBase, BData):
     BData so they remain readable after the dialog is destroyed.
 
     ### BData Pattern:
-    * _Keys.CONFIRMED (bool) - whether OK was clicked
-    * _Keys.COUNT (int) - current probe count value
-    * _Keys.RADIUS (float) - radius value (read-only display)
-    * _Keys.COUNT_LABEL (tk.Label) - label showing current count
+    * __Keys.CONFIRMED (bool) - whether OK was clicked
+    * __Keys.COUNT (int) - current probe count value
+    * __Keys.RADIUS (float) - radius value (read-only display)
+    * __Keys.COUNT_LABEL (tk.Label) - label showing current count
     """
 
-    class _Keys(object, metaclass=ReadOnlyClass):
+    class __Keys(object, metaclass=ReadOnlyClass):
         """Internal storage keys for ProbesDialog."""
 
         CONFIRMED: str = "__confirmed__"
         COUNT: str = "__count__"
         COUNT_LABEL: str = "__count_label__"
         RADIUS: str = "__radius__"
+        COUNT_MIN: str = "__count_min__"
+        COUNT_MAX: str = "__count_max__"
+        COUNT_DEFAULT: str = "__count_default__"
 
-    _COUNT_MIN: int = 0
-    _COUNT_MAX: int = 100
-    _COUNT_DEFAULT: int = 6
+    class __Static(object, metaclass=ReadOnlyClass):
+        """Static constants for ProbesDialog."""
+
+        COUNT_MIN: int = 0
+        COUNT_MAX: int = 100
+        COUNT_DEFAULT: int = 6
 
     # #[CONSTRUCTOR]###############################################################
     def __init__(
@@ -58,13 +64,13 @@ class ProbesDialog(tk.Toplevel, TkBase, BData):
         tk.Toplevel.__init__(self, parent)
         self.title(title)
         self.resizable(False, False)
-        self._set_data(key=self._Keys.CONFIRMED, value=False, set_default_type=bool)
+        self._set_data(key=self.__Keys.CONFIRMED, value=False, set_default_type=bool)
         self._set_data(
-            key=self._Keys.COUNT,
-            value=self._COUNT_DEFAULT,
+            key=self.__Keys.COUNT,
+            value=self.__Static.COUNT_DEFAULT,
             set_default_type=int,
         )
-        self._set_data(key=self._Keys.RADIUS, value=0.0, set_default_type=float)
+        self._set_data(key=self.__Keys.RADIUS, value=0.0, set_default_type=float)
 
         # Frame with GROOVE relief
         frame = tk.Frame(self, relief=tk.GROOVE, borderwidth=2)
@@ -74,7 +80,7 @@ class ProbesDialog(tk.Toplevel, TkBase, BData):
         radius_label = tk.Label(frame, text="Radius: 0.0", anchor=tk.W)
         radius_label.pack(fill=tk.X, padx=8, pady=(8, 4))
         self._set_data(
-            key=self._Keys.RADIUS,
+            key=self.__Keys.RADIUS,
             value=0.0,
             set_default_type=float,
         )
@@ -91,13 +97,15 @@ class ProbesDialog(tk.Toplevel, TkBase, BData):
         tk.Button(count_row, text="<", width=2, command=self.__decrement).pack(
             side=tk.LEFT, padx=2
         )
-        count_label = tk.Label(count_row, text=str(self._COUNT_DEFAULT), width=4)
+        count_label = tk.Label(
+            count_row, text=str(self.__Static.COUNT_DEFAULT), width=4
+        )
         count_label.pack(side=tk.LEFT)
         tk.Button(count_row, text=">", width=2, command=self.__increment).pack(
             side=tk.LEFT, padx=2
         )
         self._set_data(
-            key=self._Keys.COUNT_LABEL, value=count_label, set_default_type=tk.Label
+            key=self.__Keys.COUNT_LABEL, value=count_label, set_default_type=tk.Label
         )
 
         # Buttons
@@ -121,7 +129,7 @@ class ProbesDialog(tk.Toplevel, TkBase, BData):
         ### Returns:
         bool - True if OK was clicked, False otherwise.
         """
-        value: Optional[bool] = self._get_data(key=self._Keys.CONFIRMED)
+        value: Optional[bool] = self._get_data(key=self.__Keys.CONFIRMED)
         return bool(value)
 
     @property
@@ -131,9 +139,9 @@ class ProbesDialog(tk.Toplevel, TkBase, BData):
         ### Returns:
         int - Probe count in range 0–100.
         """
-        value: Optional[int] = self._get_data(key=self._Keys.COUNT)
+        value: Optional[int] = self._get_data(key=self.__Keys.COUNT)
         if value is None:
-            return self._COUNT_DEFAULT
+            return self.__Static.COUNT_DEFAULT
         return value
 
     @count.setter
@@ -143,9 +151,9 @@ class ProbesDialog(tk.Toplevel, TkBase, BData):
         ### Arguments:
         * value: int - Probe count; clamped to 0–100.
         """
-        clamped: int = max(self._COUNT_MIN, min(self._COUNT_MAX, value))
-        self._set_data(key=self._Keys.COUNT, value=clamped)
-        label: Optional[tk.Label] = self._get_data(key=self._Keys.COUNT_LABEL)
+        clamped: int = max(self.__Static.COUNT_MIN, min(self.__Static.COUNT_MAX, value))
+        self._set_data(key=self.__Keys.COUNT, value=clamped)
+        label: Optional[tk.Label] = self._get_data(key=self.__Keys.COUNT_LABEL)
         if label is not None:
             label.config(text=str(clamped))
 
@@ -156,7 +164,7 @@ class ProbesDialog(tk.Toplevel, TkBase, BData):
         ### Returns:
         float - The scan radius.
         """
-        value: Optional[float] = self._get_data(key=self._Keys.RADIUS)
+        value: Optional[float] = self._get_data(key=self.__Keys.RADIUS)
         if value is None:
             return 0.0
         return value
@@ -168,7 +176,7 @@ class ProbesDialog(tk.Toplevel, TkBase, BData):
         ### Arguments:
         * value: float - The scan radius to display.
         """
-        self._set_data(key=self._Keys.RADIUS, value=value)
+        self._set_data(key=self.__Keys.RADIUS, value=value)
         label: Optional[tk.Label] = self._get_data(key="__radius_label__")
         if label is not None:
             label.config(text=f"Radius: {value}")
@@ -176,7 +184,7 @@ class ProbesDialog(tk.Toplevel, TkBase, BData):
     # #[PRIVATE METHODS]###########################################################
     def __cancel_cb(self) -> None:
         """Handle Cancel button or window-close event."""
-        self._set_data(key=self._Keys.CONFIRMED, value=False)
+        self._set_data(key=self.__Keys.CONFIRMED, value=False)
         self.destroy()
 
     def __decrement(self) -> None:
@@ -189,7 +197,7 @@ class ProbesDialog(tk.Toplevel, TkBase, BData):
 
     def __ok_cb(self) -> None:
         """Handle OK button click."""
-        self._set_data(key=self._Keys.CONFIRMED, value=True)
+        self._set_data(key=self.__Keys.CONFIRMED, value=True)
         self.destroy()
 
     # #[STATIC/CLASS METHODS]######################################################

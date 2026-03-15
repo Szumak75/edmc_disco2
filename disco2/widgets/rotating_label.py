@@ -19,14 +19,6 @@ from disco2.jsktoolbox.tktool import TkBase
 
 
 # #[CLASSES]###################################################################
-class _Keys(object, metaclass=ReadOnlyClass):
-    """Internal keys for RotatingLabel storage."""
-
-    CAPACITY: str = "__capacity__"
-    DIRECTION: str = "__direction__"
-    DISPLAY_LABEL: str = "__display_label__"
-    HISTORY: str = "__history__"
-    STRING_VAR: str = "__string_var__"
 
 
 class RotatingLabel(tk.Frame, TkBase, BData):
@@ -84,6 +76,16 @@ class RotatingLabel(tk.Frame, TkBase, BData):
     """
 
     # #[CONSTANTS]#################################################################
+
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Internal keys for RotatingLabel storage."""
+
+        CAPACITY: str = "__capacity__"
+        DIRECTION: str = "__direction__"
+        DISPLAY_LABEL: str = "__display_label__"
+        HISTORY: str = "__history__"
+        STRING_VAR: str = "__string_var__"
+
     class Direction(object, metaclass=ReadOnlyClass):
         """Rotation direction constants."""
 
@@ -135,25 +137,29 @@ class RotatingLabel(tk.Frame, TkBase, BData):
         tk.Frame.__init__(self, parent, *args, **kwargs)
 
         # Initialize BData storage
-        self._set_data(key=_Keys.HISTORY, value=[], set_default_type=List)
-        self._set_data(key=_Keys.CAPACITY, value=capacity, set_default_type=int)
-        self._set_data(key=_Keys.DIRECTION, value=direction, set_default_type=str)
+        self._set_data(key=self.__Keys.HISTORY, value=[], set_default_type=List)
+        self._set_data(key=self.__Keys.CAPACITY, value=capacity, set_default_type=int)
+        self._set_data(key=self.__Keys.DIRECTION, value=direction, set_default_type=str)
 
         # Create display label
         label = tk.Label(self, text="")
-        self._set_data(key=_Keys.DISPLAY_LABEL, value=label, set_default_type=tk.Label)
+        self._set_data(
+            key=self.__Keys.DISPLAY_LABEL, value=label, set_default_type=tk.Label
+        )
         label.pack(fill=tk.BOTH, expand=True)
 
         # Setup StringVar binding if provided
         if textvariable:
             self._set_data(
-                key=_Keys.STRING_VAR, value=textvariable, set_default_type=tk.StringVar
+                key=self.__Keys.STRING_VAR,
+                value=textvariable,
+                set_default_type=tk.StringVar,
             )
             # Add trace callback for automatic updates
             textvariable.trace_add("write", self._on_stringvar_changed)
         else:
             self._set_data(
-                key=_Keys.STRING_VAR,
+                key=self.__Keys.STRING_VAR,
                 value=None,
                 set_default_type=Optional[tk.StringVar],
             )
@@ -166,7 +172,7 @@ class RotatingLabel(tk.Frame, TkBase, BData):
         ### Returns:
         int - The current capacity value.
         """
-        value: Optional[int] = self._get_data(key=_Keys.CAPACITY)
+        value: Optional[int] = self._get_data(key=self.__Keys.CAPACITY)
         if value is None:
             raise Raise.error(
                 "Internal 'capacity' value is unexpectedly None.",
@@ -194,7 +200,7 @@ class RotatingLabel(tk.Frame, TkBase, BData):
                 currentframe=currentframe(),
             )
 
-        self._set_data(key=_Keys.CAPACITY, value=value)
+        self._set_data(key=self.__Keys.CAPACITY, value=value)
         self._trim_history()
         self._update_display()
 
@@ -205,7 +211,7 @@ class RotatingLabel(tk.Frame, TkBase, BData):
         ### Returns:
         str - Current direction: "newest_first" or "oldest_first".
         """
-        value: Optional[str] = self._get_data(key=_Keys.DIRECTION)
+        value: Optional[str] = self._get_data(key=self.__Keys.DIRECTION)
         if value is None:
             raise Raise.error(
                 "Internal 'direction' value is unexpectedly None.",
@@ -233,7 +239,7 @@ class RotatingLabel(tk.Frame, TkBase, BData):
                 currentframe=currentframe(),
             )
 
-        self._set_data(key=_Keys.DIRECTION, value=value)
+        self._set_data(key=self.__Keys.DIRECTION, value=value)
         # Note: Changing direction doesn't reorder existing history,
         # only affects future additions
 
@@ -244,7 +250,7 @@ class RotatingLabel(tk.Frame, TkBase, BData):
         ### Returns:
         tk.Label - The label widget displaying the history.
         """
-        value: Optional[tk.Label] = self._get_data(key=_Keys.DISPLAY_LABEL)
+        value: Optional[tk.Label] = self._get_data(key=self.__Keys.DISPLAY_LABEL)
         if value is None:
             raise Raise.error(
                 "Internal 'label' widget is unexpectedly None.",
@@ -257,7 +263,7 @@ class RotatingLabel(tk.Frame, TkBase, BData):
     # #[PUBLIC METHODS]############################################################
     def clear(self) -> None:
         """Clear all history and update display."""
-        history = self._get_data(key=_Keys.HISTORY)
+        history = self._get_data(key=self.__Keys.HISTORY)
 
         if history is None:
             raise Raise.error(
@@ -276,7 +282,7 @@ class RotatingLabel(tk.Frame, TkBase, BData):
         ### Returns:
         str - The text currently displayed in the label.
         """
-        label = self._get_data(key=_Keys.DISPLAY_LABEL)
+        label = self._get_data(key=self.__Keys.DISPLAY_LABEL)
 
         if label is None:
             raise Raise.error(
@@ -294,7 +300,7 @@ class RotatingLabel(tk.Frame, TkBase, BData):
         ### Returns:
         List[str] - Copy of the history list.
         """
-        history = self._get_data(key=_Keys.HISTORY)
+        history = self._get_data(key=self.__Keys.HISTORY)
 
         if history is None:
             raise Raise.error(
@@ -321,9 +327,9 @@ class RotatingLabel(tk.Frame, TkBase, BData):
         if not text:  # Skip empty strings
             return
 
-        history = self._get_data(key=_Keys.HISTORY)
-        capacity = self._get_data(key=_Keys.CAPACITY)
-        direction = self._get_data(key=_Keys.DIRECTION)
+        history = self._get_data(key=self.__Keys.HISTORY)
+        capacity = self._get_data(key=self.__Keys.CAPACITY)
+        direction = self._get_data(key=self.__Keys.DIRECTION)
 
         if history is None:
             raise Raise.error(
@@ -354,7 +360,7 @@ class RotatingLabel(tk.Frame, TkBase, BData):
         ### Arguments:
         * args: Any - Tkinter trace callback arguments (unused).
         """
-        string_var = self._get_data(key=_Keys.STRING_VAR)
+        string_var = self._get_data(key=self.__Keys.STRING_VAR)
         if string_var and isinstance(string_var, tk.StringVar):
             value = string_var.get()
             if value:  # Only add non-empty strings
@@ -362,9 +368,9 @@ class RotatingLabel(tk.Frame, TkBase, BData):
 
     def _trim_history(self) -> None:
         """Trim history to fit current capacity."""
-        history = self._get_data(key=_Keys.HISTORY)
-        capacity = self._get_data(key=_Keys.CAPACITY)
-        direction = self._get_data(key=_Keys.DIRECTION)
+        history = self._get_data(key=self.__Keys.HISTORY)
+        capacity = self._get_data(key=self.__Keys.CAPACITY)
+        direction = self._get_data(key=self.__Keys.DIRECTION)
 
         if history is None:
             raise Raise.error(
@@ -391,8 +397,8 @@ class RotatingLabel(tk.Frame, TkBase, BData):
 
     def _update_display(self) -> None:
         """Update the display label with current history content."""
-        history = self._get_data(key=_Keys.HISTORY)
-        label = self._get_data(key=_Keys.DISPLAY_LABEL)
+        history = self._get_data(key=self.__Keys.HISTORY)
+        label = self._get_data(key=self.__Keys.DISPLAY_LABEL)
 
         if history is None:
             raise Raise.error(

@@ -25,12 +25,6 @@ except ImportError:
 
 
 # #[CLASSES]###################################################################
-class _Keys(object, metaclass=ReadOnlyClass):
-    """Internal keys for TabbedForm storage."""
-
-    CALLBACKS: str = "__callbacks__"
-    METADATA: str = "__metadata__"
-    TABS: str = "__tabs__"
 
 
 class TabbedForm(ttk.Notebook, TkBase, BData):
@@ -101,6 +95,13 @@ class TabbedForm(ttk.Notebook, TkBase, BData):
     Tkinter thread. Use TkBase._f_name and _c_name for debugging.
     """
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Internal keys for TabbedForm storage."""
+
+        CALLBACKS: str = "__callbacks__"
+        METADATA: str = "__metadata__"
+        TABS: str = "__tabs__"
+
     # #[CONSTRUCTOR]###############################################################
     def __init__(
         self, parent: Union[tk.Frame, tk.Tk, tk.Misc], *args: Any, **kwargs: Any
@@ -116,9 +117,9 @@ class TabbedForm(ttk.Notebook, TkBase, BData):
         # Initialize Notebook first
         ttk.Notebook.__init__(self, parent, *args, **kwargs)
 
-        self._set_data(key=_Keys.TABS, value=[], set_default_type=List)
-        self._set_data(key=_Keys.CALLBACKS, value=[], set_default_type=List)
-        self._set_data(key=_Keys.METADATA, value=[], set_default_type=List)
+        self._set_data(key=self.__Keys.TABS, value=[], set_default_type=List)
+        self._set_data(key=self.__Keys.CALLBACKS, value=[], set_default_type=List)
+        self._set_data(key=self.__Keys.METADATA, value=[], set_default_type=List)
 
         # Bind tab change event
         self.bind("<<NotebookTabChanged>>", self._on_tab_changed)
@@ -164,8 +165,8 @@ class TabbedForm(ttk.Notebook, TkBase, BData):
         if frame is None:
             frame = tk.Frame(self)
 
-        tabs = self._get_data(key=_Keys.TABS)
-        metadata_list = self._get_data(key=_Keys.METADATA)
+        tabs = self._get_data(key=self.__Keys.TABS)
+        metadata_list = self._get_data(key=self.__Keys.METADATA)
         if tabs is None:
             raise Raise.error(
                 f"TabbedForm internal tabs storage is None, expected List.",
@@ -204,7 +205,7 @@ class TabbedForm(ttk.Notebook, TkBase, BData):
         ### Returns:
         int - The number of tabs.
         """
-        tabs = self._get_data(key=_Keys.TABS)
+        tabs = self._get_data(key=self.__Keys.TABS)
         if tabs is None:
             raise Raise.error(
                 f"TabbedForm internal tabs storage is None, expected List.",
@@ -223,7 +224,7 @@ class TabbedForm(ttk.Notebook, TkBase, BData):
         ### Returns:
         tk.Frame - The content frame of the specified tab.
         """
-        tabs = self._get_data(key=_Keys.TABS)
+        tabs = self._get_data(key=self.__Keys.TABS)
         if tabs is None:
             raise Raise.error(
                 f"TabbedForm internal tabs storage is None, expected List.",
@@ -252,7 +253,7 @@ class TabbedForm(ttk.Notebook, TkBase, BData):
         ### Raises:
         * IndexError: If index is out of range.
         """
-        metadata_list = self._get_data(key=_Keys.METADATA)
+        metadata_list = self._get_data(key=self.__Keys.METADATA)
         if metadata_list is None:
             raise Raise.error(
                 f"TabbedForm internal metadata storage is None, expected List.",
@@ -329,7 +330,7 @@ class TabbedForm(ttk.Notebook, TkBase, BData):
         ### Arguments:
         * callback: Callable[[int], None] - Function called with tab index when tab changes.
         """
-        callbacks = self._get_data(key=_Keys.CALLBACKS)
+        callbacks = self._get_data(key=self.__Keys.CALLBACKS)
         if callbacks is None:
             raise Raise.error(
                 f"TabbedForm internal callbacks storage is None, expected List.",
@@ -348,8 +349,8 @@ class TabbedForm(ttk.Notebook, TkBase, BData):
         ### Raises:
         * IndexError: If index is out of range.
         """
-        tabs = self._get_data(key=_Keys.TABS)
-        metadata_list = self._get_data(key=_Keys.METADATA)
+        tabs = self._get_data(key=self.__Keys.TABS)
+        metadata_list = self._get_data(key=self.__Keys.METADATA)
         if tabs is None:
             raise Raise.error(
                 f"TabbedForm internal tabs storage is None, expected List.",
@@ -464,7 +465,7 @@ class TabbedForm(ttk.Notebook, TkBase, BData):
         ### Arguments:
         * event: Any - The Tkinter event object.
         """
-        callbacks = self._get_data(key=_Keys.CALLBACKS)
+        callbacks = self._get_data(key=self.__Keys.CALLBACKS)
         if callbacks is None:
             return
 

@@ -20,13 +20,6 @@ from disco2.jsktoolbox.tktool import TkBase
 
 
 # #[CLASSES]###################################################################
-class _Keys(object, metaclass=ReadOnlyClass):
-    """Internal keys for RotatingMultiLabel storage."""
-
-    CAPACITY: str = "__capacity__"
-    DIRECTION: str = "__direction__"
-    HISTORY: str = "__history__"
-    ROW_LABELS: str = "__row_labels__"
 
 
 class RotatingMultiLabel(tk.Frame, TkBase, BData):
@@ -39,6 +32,15 @@ class RotatingMultiLabel(tk.Frame, TkBase, BData):
     """
 
     # #[CONSTANTS]#################################################################
+
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Internal keys for RotatingMultiLabel storage."""
+
+        CAPACITY: str = "__capacity__"
+        DIRECTION: str = "__direction__"
+        HISTORY: str = "__history__"
+        ROW_LABELS: str = "__row_labels__"
+
     class Direction(object, metaclass=ReadOnlyClass):
         """Rotation direction constants."""
 
@@ -82,10 +84,10 @@ class RotatingMultiLabel(tk.Frame, TkBase, BData):
 
         tk.Frame.__init__(self, parent, *args, **kwargs)
 
-        self._set_data(key=_Keys.HISTORY, value=[], set_default_type=List)
-        self._set_data(key=_Keys.CAPACITY, value=capacity, set_default_type=int)
-        self._set_data(key=_Keys.DIRECTION, value=direction, set_default_type=str)
-        self._set_data(key=_Keys.ROW_LABELS, value=[], set_default_type=List)
+        self._set_data(key=self.__Keys.HISTORY, value=[], set_default_type=List)
+        self._set_data(key=self.__Keys.CAPACITY, value=capacity, set_default_type=int)
+        self._set_data(key=self.__Keys.DIRECTION, value=direction, set_default_type=str)
+        self._set_data(key=self.__Keys.ROW_LABELS, value=[], set_default_type=List)
 
     # #[PUBLIC PROPERTIES]#########################################################
     @property
@@ -95,7 +97,7 @@ class RotatingMultiLabel(tk.Frame, TkBase, BData):
         ### Returns:
         int - The current capacity value.
         """
-        value: Optional[int] = self._get_data(key=_Keys.CAPACITY)
+        value: Optional[int] = self._get_data(key=self.__Keys.CAPACITY)
         if value is None:
             raise Raise.error(
                 "Internal 'capacity' value is unexpectedly None.",
@@ -122,7 +124,7 @@ class RotatingMultiLabel(tk.Frame, TkBase, BData):
                 self._c_name,
                 currentframe=currentframe(),
             )
-        self._set_data(key=_Keys.CAPACITY, value=value)
+        self._set_data(key=self.__Keys.CAPACITY, value=value)
         self._trim_history()
         self._update_display()
 
@@ -133,7 +135,7 @@ class RotatingMultiLabel(tk.Frame, TkBase, BData):
         ### Returns:
         str - Current direction: "newest_first" or "oldest_first".
         """
-        value: Optional[str] = self._get_data(key=_Keys.DIRECTION)
+        value: Optional[str] = self._get_data(key=self.__Keys.DIRECTION)
         if value is None:
             raise Raise.error(
                 "Internal 'direction' value is unexpectedly None.",
@@ -160,7 +162,7 @@ class RotatingMultiLabel(tk.Frame, TkBase, BData):
                 self._c_name,
                 currentframe=currentframe(),
             )
-        self._set_data(key=_Keys.DIRECTION, value=value)
+        self._set_data(key=self.__Keys.DIRECTION, value=value)
 
     # #[PROTECTED PROPERTIES]######################################################
     # (no content)
@@ -171,7 +173,7 @@ class RotatingMultiLabel(tk.Frame, TkBase, BData):
     # #[PUBLIC METHODS]############################################################
     def clear(self) -> None:
         """Clear all history and update display."""
-        history = self._get_data(key=_Keys.HISTORY)
+        history = self._get_data(key=self.__Keys.HISTORY)
         if history is None:
             raise Raise.error(
                 "RotatingMultiLabel internal history storage is None, expected List.",
@@ -188,7 +190,7 @@ class RotatingMultiLabel(tk.Frame, TkBase, BData):
         ### Returns:
         List[str] - Copy of the history list.
         """
-        history = self._get_data(key=_Keys.HISTORY)
+        history = self._get_data(key=self.__Keys.HISTORY)
         if history is None:
             raise Raise.error(
                 "RotatingMultiLabel internal history storage is None, expected List.",
@@ -221,8 +223,8 @@ class RotatingMultiLabel(tk.Frame, TkBase, BData):
         if not text:
             return
 
-        history = self._get_data(key=_Keys.HISTORY)
-        direction = self._get_data(key=_Keys.DIRECTION)
+        history = self._get_data(key=self.__Keys.HISTORY)
+        direction = self._get_data(key=self.__Keys.DIRECTION)
 
         if history is None:
             raise Raise.error(
@@ -269,9 +271,9 @@ class RotatingMultiLabel(tk.Frame, TkBase, BData):
 
     def _trim_history(self) -> None:
         """Trim history to fit current capacity."""
-        history = self._get_data(key=_Keys.HISTORY)
-        capacity = self._get_data(key=_Keys.CAPACITY)
-        direction = self._get_data(key=_Keys.DIRECTION)
+        history = self._get_data(key=self.__Keys.HISTORY)
+        capacity = self._get_data(key=self.__Keys.CAPACITY)
+        direction = self._get_data(key=self.__Keys.DIRECTION)
 
         if history is None:
             raise Raise.error(
@@ -296,8 +298,8 @@ class RotatingMultiLabel(tk.Frame, TkBase, BData):
 
     def _update_display(self) -> None:
         """Update labels to reflect current history."""
-        history = self._get_data(key=_Keys.HISTORY)
-        labels = self._get_data(key=_Keys.ROW_LABELS)
+        history = self._get_data(key=self.__Keys.HISTORY)
+        labels = self._get_data(key=self.__Keys.ROW_LABELS)
 
         if history is None:
             raise Raise.error(

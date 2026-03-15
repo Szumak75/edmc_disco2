@@ -49,21 +49,6 @@ if TYPE_CHECKING:
     from disco2.core import App
 
 
-class _Keys(object, metaclass=ReadOnlyClass):
-    """Keys for StarSystemGui internal storage."""
-
-    AFTER_ID: str = "__after_id__"
-    GUI_REF: str = "__gui_ref__"
-
-    # PANEL
-    CS_BUTTON: str = "__cs_button__"
-    INFO_PANEL: str = "__info_panel__"
-    SSS_INFO_PANEL: str = "__sss_info_panel__"
-    SSS_PANEL: str = "__sss_panel__"
-    SS_BUTTON: str = "__ss_button__"
-    SS_ENTRY: str = "__ss_entry__"
-    SS_ENTRY_VAR: str = "__ss_entry_var__"
-    STAR_SYSTEM_FRAME: str = "__star_system_name__"
 
 
 class _SSGuiKeys(object, metaclass=ReadOnlyClass):
@@ -2447,6 +2432,21 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
     The frame maintains reference to its parent StarSystemGui instance
     for bidirectional communication.
     """
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for StarSystemGui internal storage."""
+
+        AFTER_ID: str = "__after_id__"
+        GUI_REF: str = "__gui_ref__"
+
+        # PANEL
+        CS_BUTTON: str = "__cs_button__"
+        INFO_PANEL: str = "__info_panel__"
+        SSS_INFO_PANEL: str = "__sss_info_panel__"
+        SSS_PANEL: str = "__sss_panel__"
+        SS_BUTTON: str = "__ss_button__"
+        SS_ENTRY: str = "__ss_entry__"
+        SS_ENTRY_VAR: str = "__ss_entry_var__"
+        STAR_SYSTEM_FRAME: str = "__star_system_frame__"
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, parent: tk.Widget, gui: StarSystemGui) -> None:
@@ -2461,7 +2461,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
 
         # Store reference to parent GUI manager
         self._set_data(
-            key=_Keys.GUI_REF,
+            key=self.__Keys.GUI_REF,
             value=gui,
             set_default_type=StarSystemGui,
         )
@@ -2496,7 +2496,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         * suggestions: List[str] - List of system name suggestions to display.
         """
         combo: Optional[ttk.Combobox] = self._get_data(
-            key=_Keys.SS_ENTRY, default_value=None
+            key=self.__Keys.SS_ENTRY, default_value=None
         )
         if combo is None:
             return
@@ -2534,7 +2534,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
             row=0, rowspan=2, column=0, sticky=tk.NSEW, padx=5, pady=5
         )
         self._set_data(
-            key=_Keys.STAR_SYSTEM_FRAME,
+            key=self.__Keys.STAR_SYSTEM_FRAME,
             value=star_system_frame,
             set_default_type=tk.LabelFrame,
         )
@@ -2596,7 +2596,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         ### Arguments:
         * name: str - The name or identifier for configuring the frame.
         """
-        ssf: Optional[tk.LabelFrame] = self._get_data(key=_Keys.STAR_SYSTEM_FRAME)
+        ssf: Optional[tk.LabelFrame] = self._get_data(key=self.__Keys.STAR_SYSTEM_FRAME)
         if ssf is None:
             raise Raise.error(
                 "Star System Frame not initialized",
@@ -2617,12 +2617,12 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         VerticalScrolledTkFrame - The created scrolled panel.
         """
         panel: Optional[VerticalScrolledTkFrame] = self._get_data(
-            key=_Keys.SSS_PANEL, default_value=None
+            key=self.__Keys.SSS_PANEL, default_value=None
         )
         if panel is None:
             panel = VerticalScrolledTkFrame(parent)
             self._set_data(
-                key=_Keys.SSS_PANEL,
+                key=self.__Keys.SSS_PANEL,
                 value=panel,
                 set_default_type=VerticalScrolledTkFrame,
             )
@@ -2638,12 +2638,12 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         VerticalScrolledTkFrame - The created scrolled panel.
         """
         panel: Optional[VerticalScrolledTkFrame] = self._get_data(
-            key=_Keys.SSS_INFO_PANEL, default_value=None
+            key=self.__Keys.SSS_INFO_PANEL, default_value=None
         )
         if panel is None:
             panel = VerticalScrolledTkFrame(parent)
             self._set_data(
-                key=_Keys.SSS_INFO_PANEL,
+                key=self.__Keys.SSS_INFO_PANEL,
                 value=panel,
                 set_default_type=VerticalScrolledTkFrame,
             )
@@ -2659,7 +2659,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         tk.Button - The created button.
         """
         button: Optional[tk.Button] = self._get_data(
-            key=_Keys.CS_BUTTON, default_value=None
+            key=self.__Keys.CS_BUTTON, default_value=None
         )
         if button is None:
             button = tk.Button(
@@ -2668,7 +2668,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
                 command=self.__on_cs_button_click,
             )
             self._set_data(
-                key=_Keys.CS_BUTTON,
+                key=self.__Keys.CS_BUTTON,
                 value=button,
                 set_default_type=tk.Button,
             )
@@ -2685,7 +2685,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         tk.Button - The created button.
         """
         button: Optional[tk.Button] = self._get_data(
-            key=_Keys.SS_BUTTON, default_value=None
+            key=self.__Keys.SS_BUTTON, default_value=None
         )
         if button is None:
             button = tk.Button(
@@ -2695,7 +2695,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
                 command=self.__on_ss_button_click,
             )
             self._set_data(
-                key=_Keys.SS_BUTTON,
+                key=self.__Keys.SS_BUTTON,
                 value=button,
                 set_default_type=tk.Button,
             )
@@ -2712,18 +2712,18 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         ttk.Combobox - The created combobox entry.
         """
         entry: Optional[ttk.Combobox] = self._get_data(
-            key=_Keys.SS_ENTRY, default_value=None
+            key=self.__Keys.SS_ENTRY, default_value=None
         )
         if entry is None:
             var = tk.StringVar(value="")
             self._set_data(
-                key=_Keys.SS_ENTRY_VAR,
+                key=self.__Keys.SS_ENTRY_VAR,
                 value=var,
                 set_default_type=tk.StringVar,
             )
             # Initialize debounce after-id storage
             self._set_data(
-                key=_Keys.AFTER_ID,
+                key=self.__Keys.AFTER_ID,
                 value=None,
                 set_default_type=Optional[str],
             )
@@ -2736,7 +2736,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
             # fires on the entry widget – trigger search immediately.
             entry.bind("<<ComboboxSelected>>", lambda e: self.__on_ss_button_click())
             self._set_data(
-                key=_Keys.SS_ENTRY,
+                key=self.__Keys.SS_ENTRY,
                 value=entry,
                 set_default_type=ttk.Combobox,
             )
@@ -2749,7 +2749,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         Delegates to StarSystemGui.show_current_star_system to reload
         and display the live current star system in the panel.
         """
-        gui: Optional[StarSystemGui] = self._get_data(key=_Keys.GUI_REF)
+        gui: Optional[StarSystemGui] = self._get_data(key=self.__Keys.GUI_REF)
         if gui is None:
             return
         gui.show_current_star_system()
@@ -2760,13 +2760,13 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         Retrieves the text from the search entry and passes it to the parent
         StarSystemGui instance for search processing.
         """
-        var: Optional[tk.StringVar] = self._get_data(key=_Keys.SS_ENTRY_VAR)
+        var: Optional[tk.StringVar] = self._get_data(key=self.__Keys.SS_ENTRY_VAR)
         if var is None:
             return
         search_text: str = var.get().strip()
         if not search_text:
             return
-        gui: Optional[StarSystemGui] = self._get_data(key=_Keys.GUI_REF)
+        gui: Optional[StarSystemGui] = self._get_data(key=self.__Keys.GUI_REF)
         if gui is None:
             return
         gui.search_star_system(search_text)
@@ -2781,26 +2781,26 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         ### Arguments:
         * args: Any - Trace callback arguments (name, index, mode) - not used.
         """
-        var: Optional[tk.StringVar] = self._get_data(key=_Keys.SS_ENTRY_VAR)
+        var: Optional[tk.StringVar] = self._get_data(key=self.__Keys.SS_ENTRY_VAR)
         if var is None:
             return
         text: str = var.get().strip()
-        btn: Optional[tk.Button] = self._get_data(key=_Keys.SS_BUTTON)
+        btn: Optional[tk.Button] = self._get_data(key=self.__Keys.SS_BUTTON)
         if btn is not None:
             btn.config(state=tk.NORMAL if text else tk.DISABLED)
 
         # Cancel any pending autocomplete call
-        after_id: Optional[str] = self._get_data(key=_Keys.AFTER_ID, default_value=None)
+        after_id: Optional[str] = self._get_data(key=self.__Keys.AFTER_ID, default_value=None)
         if after_id is not None:
             try:
                 self.after_cancel(after_id)
             except Exception:
                 pass
-            self._set_data(key=_Keys.AFTER_ID, value=None)
+            self._set_data(key=self.__Keys.AFTER_ID, value=None)
 
         if len(text) >= 2:
             new_id: str = self.after(250, self.__trigger_autocomplete)
-            self._set_data(key=_Keys.AFTER_ID, value=new_id)
+            self._set_data(key=self.__Keys.AFTER_ID, value=new_id)
         else:
             self.update_suggestions([])
 
@@ -2816,7 +2816,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         """
         if not event.char or len(event.char) != 1 or not event.char.isprintable():
             return
-        combo: Optional[ttk.Combobox] = self._get_data(key=_Keys.SS_ENTRY)
+        combo: Optional[ttk.Combobox] = self._get_data(key=self.__Keys.SS_ENTRY)
         if combo is None:
             return
         if combo.selection_present():
@@ -2828,14 +2828,14 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         Called by the Tkinter after() scheduler. Reads current entry text
         and forwards the request to the parent StarSystemGui if text >= 2 chars.
         """
-        self._set_data(key=_Keys.AFTER_ID, value=None)
-        var: Optional[tk.StringVar] = self._get_data(key=_Keys.SS_ENTRY_VAR)
+        self._set_data(key=self.__Keys.AFTER_ID, value=None)
+        var: Optional[tk.StringVar] = self._get_data(key=self.__Keys.SS_ENTRY_VAR)
         if var is None:
             return
         text: str = var.get().strip()
         if len(text) < 2:
             return
-        gui: Optional[StarSystemGui] = self._get_data(key=_Keys.GUI_REF)
+        gui: Optional[StarSystemGui] = self._get_data(key=self.__Keys.GUI_REF)
         if gui is None:
             return
         gui.request_autocomplete(text)
@@ -2849,7 +2849,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         VerticalScrolledTkFrame - The scrolled panel instance.
         """
         sss: Optional[VerticalScrolledTkFrame] = self._get_data(
-            key=_Keys.SSS_PANEL, default_value=None
+            key=self.__Keys.SSS_PANEL, default_value=None
         )
         if sss is None:
             raise Raise.error(
@@ -2868,7 +2868,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         VerticalScrolledTkFrame - The info scrolled panel instance.
         """
         sss_info: Optional[VerticalScrolledTkFrame] = self._get_data(
-            key=_Keys.SSS_INFO_PANEL, default_value=None
+            key=self.__Keys.SSS_INFO_PANEL, default_value=None
         )
         if sss_info is None:
             raise Raise.error(
@@ -2887,7 +2887,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         tk.Button - The current star system button instance.
         """
         cs_btn: Optional[tk.Button] = self._get_data(
-            key=_Keys.CS_BUTTON, default_value=None
+            key=self.__Keys.CS_BUTTON, default_value=None
         )
         if cs_btn is None:
             raise Raise.error(
@@ -2906,7 +2906,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         tk.Button - The star system search button instance.
         """
         ss_btn: Optional[tk.Button] = self._get_data(
-            key=_Keys.SS_BUTTON, default_value=None
+            key=self.__Keys.SS_BUTTON, default_value=None
         )
         if ss_btn is None:
             raise Raise.error(
@@ -2925,7 +2925,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         ttk.Combobox - The star system search combobox instance.
         """
         ss_entry: Optional[ttk.Combobox] = self._get_data(
-            key=_Keys.SS_ENTRY, default_value=None
+            key=self.__Keys.SS_ENTRY, default_value=None
         )
         if ss_entry is None:
             raise Raise.error(

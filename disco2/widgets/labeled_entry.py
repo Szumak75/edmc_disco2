@@ -18,11 +18,6 @@ from disco2.jsktoolbox.tktool import Pack, TkBase
 
 
 # #[CLASSES]###################################################################
-class _Keys(object, metaclass=ReadOnlyClass):
-    """Internal keys for LabeledEntry storage."""
-
-    ENTRY: str = "__entry__"
-    LABEL: str = "__label__"
 
 
 class LabeledEntry(tk.Frame, TkBase, BData):
@@ -64,6 +59,12 @@ class LabeledEntry(tk.Frame, TkBase, BData):
     ```
     """
 
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Internal keys for LabeledEntry storage."""
+
+        ENTRY: str = "__entry__"
+        LABEL: str = "__label__"
+
     # #[CONSTRUCTOR]###############################################################
     def __init__(
         self,
@@ -89,11 +90,11 @@ class LabeledEntry(tk.Frame, TkBase, BData):
 
         # Create label widget and store in BData
         label = tk.Label(self, text=label_text)
-        self._set_data(key=_Keys.LABEL, value=label, set_default_type=tk.Label)
+        self._set_data(key=self.__Keys.LABEL, value=label, set_default_type=tk.Label)
 
         # Create entry widget and store in BData
         entry = tk.Entry(self, width=entry_width)
-        self._set_data(key=_Keys.ENTRY, value=entry, set_default_type=tk.Entry)
+        self._set_data(key=self.__Keys.ENTRY, value=entry, set_default_type=tk.Entry)
 
         # Layout widgets
         label.pack(side=Pack.Side.LEFT, padx=(0, 5))
@@ -125,7 +126,7 @@ class LabeledEntry(tk.Frame, TkBase, BData):
         ### Returns:
         tk.Entry - The entry widget instance.
         """
-        value: Optional[tk.Entry] = self._get_data(key=_Keys.ENTRY)
+        value: Optional[tk.Entry] = self._get_data(key=self.__Keys.ENTRY)
         if value is None:
             raise Raise.error(
                 "Internal 'entry' widget is unexpectedly None.",
@@ -142,7 +143,7 @@ class LabeledEntry(tk.Frame, TkBase, BData):
         ### Returns:
         tk.Label - The label widget instance.
         """
-        value: Optional[tk.Label] = self._get_data(key=_Keys.LABEL)
+        value: Optional[tk.Label] = self._get_data(key=self.__Keys.LABEL)
         if value is None:
             raise Raise.error(
                 "Internal 'label' widget is unexpectedly None.",

@@ -30,7 +30,7 @@ class NotesEditorDialog(tk.Toplevel, TkBase, BData):
     * _Keys.TEXT_WIDGET (tk.Text) - the multi-line editor widget
     """
 
-    class _Keys(object, metaclass=ReadOnlyClass):
+    class __Keys(object, metaclass=ReadOnlyClass):
         """Internal storage keys for NotesEditorDialog."""
 
         CONFIRMED: str = "__confirmed__"
@@ -55,8 +55,8 @@ class NotesEditorDialog(tk.Toplevel, TkBase, BData):
         tk.Toplevel.__init__(self, parent)
         self.title(title)
         self.resizable(True, True)
-        self._set_data(key=self._Keys.CONFIRMED, value=False, set_default_type=bool)
-        self._set_data(key=self._Keys.TEXT_VALUE, value="", set_default_type=str)
+        self._set_data(key=self.__Keys.CONFIRMED, value=False, set_default_type=bool)
+        self._set_data(key=self.__Keys.TEXT_VALUE, value="", set_default_type=str)
 
         # Frame with GROOVE relief
         frame = tk.Frame(self, relief=tk.GROOVE, borderwidth=2)
@@ -69,7 +69,7 @@ class NotesEditorDialog(tk.Toplevel, TkBase, BData):
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         text_widget.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
         self._set_data(
-            key=self._Keys.TEXT_WIDGET, value=text_widget, set_default_type=tk.Text
+            key=self.__Keys.TEXT_WIDGET, value=text_widget, set_default_type=tk.Text
         )
 
         # Buttons
@@ -93,7 +93,7 @@ class NotesEditorDialog(tk.Toplevel, TkBase, BData):
         ### Returns:
         bool - True if OK was clicked, False if Cancel or window was closed.
         """
-        value: Optional[bool] = self._get_data(key=self._Keys.CONFIRMED)
+        value: Optional[bool] = self._get_data(key=self.__Keys.CONFIRMED)
         return bool(value)
 
     @property
@@ -103,7 +103,7 @@ class NotesEditorDialog(tk.Toplevel, TkBase, BData):
         ### Returns:
         str - The saved text value stripped of trailing whitespace.
         """
-        value: Optional[str] = self._get_data(key=self._Keys.TEXT_VALUE)
+        value: Optional[str] = self._get_data(key=self.__Keys.TEXT_VALUE)
         if value is None:
             return ""
         return value
@@ -115,8 +115,8 @@ class NotesEditorDialog(tk.Toplevel, TkBase, BData):
         ### Arguments:
         * value: str - The text to load into the editor.
         """
-        self._set_data(key=self._Keys.TEXT_VALUE, value=value)
-        widget: Optional[tk.Text] = self._get_data(key=self._Keys.TEXT_WIDGET)
+        self._set_data(key=self.__Keys.TEXT_VALUE, value=value)
+        widget: Optional[tk.Text] = self._get_data(key=self.__Keys.TEXT_WIDGET)
         if widget is not None:
             widget.delete("1.0", tk.END)
             widget.insert("1.0", value)
@@ -124,17 +124,17 @@ class NotesEditorDialog(tk.Toplevel, TkBase, BData):
     # #[PRIVATE METHODS]###########################################################
     def __cancel_cb(self) -> None:
         """Handle Cancel button or window-close event."""
-        self._set_data(key=self._Keys.CONFIRMED, value=False)
+        self._set_data(key=self.__Keys.CONFIRMED, value=False)
         self.destroy()
 
     def __ok_cb(self) -> None:
         """Handle OK button click."""
-        widget: Optional[tk.Text] = self._get_data(key=self._Keys.TEXT_WIDGET)
+        widget: Optional[tk.Text] = self._get_data(key=self.__Keys.TEXT_WIDGET)
         if widget is not None:
             self._set_data(
-                key=self._Keys.TEXT_VALUE, value=widget.get("1.0", tk.END).strip()
+                key=self.__Keys.TEXT_VALUE, value=widget.get("1.0", tk.END).strip()
             )
-        self._set_data(key=self._Keys.CONFIRMED, value=True)
+        self._set_data(key=self.__Keys.CONFIRMED, value=True)
         self.destroy()
 
     # #[STATIC/CLASS METHODS]######################################################

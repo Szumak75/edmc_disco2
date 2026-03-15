@@ -32,20 +32,18 @@ if TYPE_CHECKING:
     from disco2.dialogs import Disco2MainDialog
 
 
-class _Keys(object, metaclass=ReadOnlyClass):
-    """Keys for StatusProcessor internal storage."""
-
-    DIALOG_HANDLER: str = "__dialog_handler__"
-    STATUS_INPUT_QUEUE: str = "__status_input_queue__"
-    STATUS_OUTPUT_QUEUE: str = "__status_output_queue__"
-
-
 class StatusProcessor(ThBaseObject, LoggingComponentMixin):
     """Processor for handling status journal events.
 
     Background worker thread that processes status-related journal events
     from the event queue and performs necessary actions based on the events received.
     """
+
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for StatusProcessor internal storage."""
+
+        DIALOG_HANDLER: str = "__dialog_handler__"
+        STATUS_INPUT_QUEUE: str = "__status_input_queue__"
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, app: "App") -> None:
@@ -67,12 +65,12 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
         # StatusProcessor consumes broadcast messages from Dispatcher and
         # filters only StatusMessage objects.
         self._set_data(
-            key=_Keys.STATUS_INPUT_QUEUE,
+            key=self.__Keys.STATUS_INPUT_QUEUE,
             value=Queue(),
             set_default_type=Queue,
         )
         self._set_data(
-            key=_Keys.DIALOG_HANDLER,
+            key=self.__Keys.DIALOG_HANDLER,
             value=None,
         )
 
@@ -83,14 +81,14 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
         * dialog: Disco2MainDialog - Dialog instance that receives StatusMessage objects.
         """
         self._set_data(
-            key=_Keys.DIALOG_HANDLER,
+            key=self.__Keys.DIALOG_HANDLER,
             value=dialog.send_status_message,
         )
 
     def detach_dialog(self) -> None:
         """Detach dialog status handler."""
         self._set_data(
-            key=_Keys.DIALOG_HANDLER,
+            key=self.__Keys.DIALOG_HANDLER,
             value=None,
         )
 
@@ -169,7 +167,7 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
         * RuntimeError: If queue is not initialized.
         """
         queue: Optional[Queue] = self._get_data(
-            key=_Keys.STATUS_INPUT_QUEUE, default_value=None
+            key=self.__Keys.STATUS_INPUT_QUEUE, default_value=None
         )
         if queue is None:
             raise Raise.error(
@@ -184,11 +182,16 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
     @property
     def __dialog_handler(self) -> Optional[Callable[[StatusMessage], None]]:
         """Get dialog handler callback."""
-        return self._get_data(key=_Keys.DIALOG_HANDLER, default_value=None)
+        return self._get_data(key=self.__Keys.DIALOG_HANDLER, default_value=None)
 
 
 class StatusClientMixin(BData):
     """Mixin class for components that need to send status messages."""
+
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for StatusProcessor internal storage."""
+
+        STATUS_OUTPUT_QUEUE: str = "__status_output_queue__"
 
     # #[PUBLIC METHODS]####################################################################
     def attach_status_queue(self, queue: Queue) -> None:
@@ -200,7 +203,7 @@ class StatusClientMixin(BData):
         * queue: Queue - The queue to which status messages will be sent.
         """
         self._set_data(
-            key=_Keys.STATUS_OUTPUT_QUEUE,
+            key=self.__Keys.STATUS_OUTPUT_QUEUE,
             value=queue,
             set_default_type=Queue,
         )
@@ -230,7 +233,7 @@ class StatusClientMixin(BData):
         * RuntimeError: If queue is not initialized.
         """
         queue: Optional[Queue] = self._get_data(
-            key=_Keys.STATUS_OUTPUT_QUEUE, default_value=None
+            key=self.__Keys.STATUS_OUTPUT_QUEUE, default_value=None
         )
         if queue is None:
             raise Raise.error(
