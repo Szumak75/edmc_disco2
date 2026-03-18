@@ -259,7 +259,7 @@ class RotatingMultiLabel(tk.Frame, TkBase, BData):
         ### Returns:
         tk.Label - Configured label widget.
         """
-        label = tk.Label(self, text=item.get("text", ""))
+        label = tk.Label(self, text=item.get("text", ""), anchor=tk.W)
         if item.get("font") is not None:
             label.config(font=item["font"])
         if item.get("foreground") is not None:
