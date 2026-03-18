@@ -869,16 +869,22 @@ class StarSystemGui(
                         ),
                     )
                     if ct:
-                        CreateToolTip(ct, DateTimeHelper.date_formatter(data["create_timestamp"]))
+                        CreateToolTip(
+                            ct, DateTimeHelper.date_formatter(data["create_timestamp"])
+                        )
 
                 # last updated date
                 if "timestamp" in data:
                     lu = self.__info_panel_row(
                         label_text="Last Updated Date",
-                        value_text=DateTimeHelper.date_formatter(data["timestamp"], game_mode=True),
+                        value_text=DateTimeHelper.date_formatter(
+                            data["timestamp"], game_mode=True
+                        ),
                     )
                     if lu:
-                        CreateToolTip(lu, DateTimeHelper.date_formatter(data["timestamp"]))
+                        CreateToolTip(
+                            lu, DateTimeHelper.date_formatter(data["timestamp"])
+                        )
                 if "star_class" in data:
                     self.__info_panel_row(
                         label_text="Star Class",
@@ -1590,13 +1596,17 @@ class StarSystemGui(
                 ),
             )
             if ct:
-                CreateToolTip(ct, DateTimeHelper.date_formatter(body_data["create_timestamp"]))
+                CreateToolTip(
+                    ct, DateTimeHelper.date_formatter(body_data["create_timestamp"])
+                )
 
         # last updated date
         if "timestamp" in body_data:
             lu = self.__info_panel_row(
                 label_text="Last Updated Date",
-                value_text=DateTimeHelper.date_formatter(body_data["timestamp"], game_mode=True),
+                value_text=DateTimeHelper.date_formatter(
+                    body_data["timestamp"], game_mode=True
+                ),
             )
             if lu:
                 CreateToolTip(lu, DateTimeHelper.date_formatter(body_data["timestamp"]))
@@ -1782,7 +1792,12 @@ class StarSystemGui(
                     )
                 )
                 if self.__biological_genuses_toggle_state:
-                    for genus in genus_list:
+                    for genus in sorted(
+                        genus_list,
+                        key=lambda g: (
+                            g.get("genus_localised") or g.get("genus") or "?"
+                        ),
+                    ):
                         genus_name: str = (
                             genus.get("genus_localised") or genus.get("genus") or "?"
                         )
@@ -1840,7 +1855,10 @@ class StarSystemGui(
         codexes: List[Dict] = body_data.get("codexes") or []
         if codexes:
             self.__info_panel_section_header("Codex")
-            for codex in codexes:
+            for codex in sorted(
+                codexes,
+                key=lambda c: (c.get("name_localised") or c.get("name") or "?"),
+            ):
                 lbl: str = codex.get("name_localised") or codex.get("name") or "?"
                 sub_cat: str = codex.get("sub_category_localised") or ""
                 voucher: Optional[int] = codex.get("voucher_amount")
