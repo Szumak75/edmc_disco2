@@ -32,7 +32,8 @@ sys.modules["pony.orm"] = disco2.pony312.orm
 sys.modules["pony.orm.dbproviders"] = disco2.pony312.orm.dbproviders
 
 from disco2.pony312.orm import Database, db_session
-from disco2.models import define_entities_star_system, timestamp_formatter
+from disco2.models import define_entities_star_system
+from disco2.tools import DateTimeHelper
 from disco2.jsktoolbox.edmctool.ed_keys import EDKeys
 
 
@@ -75,13 +76,13 @@ class TestDatabaseModels(unittest.TestCase):
     def test_timestamp_formatter_int(self):
         """Test timestamp formatter with integer input."""
         ts = 1234567890
-        result = timestamp_formatter(ts)
+        result = DateTimeHelper.timestamp_formatter(ts)
         self.assertEqual(result, ts)
 
     def test_timestamp_formatter_string(self):
         """Test timestamp formatter with string input."""
         ts_str = "2023-01-30T12:00:00Z"
-        result = timestamp_formatter(ts_str)
+        result = DateTimeHelper.timestamp_formatter(ts_str)
         self.assertIsInstance(result, int)
         self.assertGreater(result, 0)
 

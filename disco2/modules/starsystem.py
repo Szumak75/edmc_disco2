@@ -43,7 +43,7 @@ from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.tktool import TkBase
 from disco2.jsktoolbox.tktool.widgets import CreateToolTip, VerticalScrolledTkFrame
 from disco2.keys import ResponseDbQueryStatusKeys
-from disco2.models import date_formatter
+from disco2.tools import DateTimeHelper
 
 if TYPE_CHECKING:
     from disco2.core import App
@@ -864,21 +864,21 @@ class StarSystemGui(
                     ct = self.__info_panel_row(
                         label_text="Discovered Date",
                         # convert timestamp to readable format if needed, for now just display raw string
-                        value_text=date_formatter(
+                        value_text=DateTimeHelper.date_formatter(
                             data["create_timestamp"], game_mode=True
                         ),
                     )
                     if ct:
-                        CreateToolTip(ct, date_formatter(data["create_timestamp"]))
+                        CreateToolTip(ct, DateTimeHelper.date_formatter(data["create_timestamp"]))
 
                 # last updated date
                 if "timestamp" in data:
                     lu = self.__info_panel_row(
                         label_text="Last Updated Date",
-                        value_text=date_formatter(data["timestamp"], game_mode=True),
+                        value_text=DateTimeHelper.date_formatter(data["timestamp"], game_mode=True),
                     )
                     if lu:
-                        CreateToolTip(lu, date_formatter(data["timestamp"]))
+                        CreateToolTip(lu, DateTimeHelper.date_formatter(data["timestamp"]))
                 if "star_class" in data:
                     self.__info_panel_row(
                         label_text="Star Class",
@@ -1585,21 +1585,21 @@ class StarSystemGui(
             ct = self.__info_panel_row(
                 label_text="Discovered Date",
                 # convert timestamp to readable format if needed, for now just display raw string
-                value_text=date_formatter(
+                value_text=DateTimeHelper.date_formatter(
                     body_data["create_timestamp"], game_mode=True
                 ),
             )
             if ct:
-                CreateToolTip(ct, date_formatter(body_data["create_timestamp"]))
+                CreateToolTip(ct, DateTimeHelper.date_formatter(body_data["create_timestamp"]))
 
         # last updated date
         if "timestamp" in body_data:
             lu = self.__info_panel_row(
                 label_text="Last Updated Date",
-                value_text=date_formatter(body_data["timestamp"], game_mode=True),
+                value_text=DateTimeHelper.date_formatter(body_data["timestamp"], game_mode=True),
             )
             if lu:
-                CreateToolTip(lu, date_formatter(body_data["timestamp"]))
+                CreateToolTip(lu, DateTimeHelper.date_formatter(body_data["timestamp"]))
 
         if star_type is not None:
             # Star-specific fields

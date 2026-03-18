@@ -68,7 +68,8 @@ from disco2.comm.messages import (
     ScanMessage,
 )
 from disco2.comm.mixins import MessageConsumerMixin
-from disco2.models import define_entities_star_system, timestamp_formatter
+from disco2.models import define_entities_star_system
+from disco2.tools import DateTimeHelper
 from disco2.keys import ResponseDbQueryStatusKeys
 
 
@@ -829,10 +830,10 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                             system_address=system_address,
                             name=name,
                             star_class=event.get(EDKeys.STAR_CLASS, ""),
-                            timestamp=timestamp_formatter(
+                            timestamp=DateTimeHelper.timestamp_formatter(
                                 event.get(EDKeys.TIMESTAMP, 0)
                             ),
-                            create_timestamp=timestamp_formatter(
+                            create_timestamp=DateTimeHelper.timestamp_formatter(
                                 event.get(EDKeys.TIMESTAMP, 0)
                             ),
                         )
@@ -1411,10 +1412,10 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             return updated
 
         # Update fields based on event data
-        if EDKeys.TIMESTAMP in event and star_system.timestamp <= timestamp_formatter(
+        if EDKeys.TIMESTAMP in event and star_system.timestamp <= DateTimeHelper.timestamp_formatter(
             event.get(EDKeys.TIMESTAMP, 0)
         ):
-            star_system.timestamp = timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
+            star_system.timestamp = DateTimeHelper.timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
             updated = True
 
             name = event.get(EDKeys.NAME, None)
@@ -1497,8 +1498,8 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                         system=star_system,
                         body_id=body_id,
                         body_name=body_name,
-                        timestamp=timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0)),
-                        create_timestamp=timestamp_formatter(
+                        timestamp=DateTimeHelper.timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0)),
+                        create_timestamp=DateTimeHelper.timestamp_formatter(
                             event.get(EDKeys.TIMESTAMP, 0)
                         ),
                     )
@@ -1511,10 +1512,10 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                     if body.body_name != body_name:
                         body.body_name = body_name
                         updated = True
-                    if body.timestamp <= timestamp_formatter(
+                    if body.timestamp <= DateTimeHelper.timestamp_formatter(
                         event.get(EDKeys.TIMESTAMP, 0)
                     ):
-                        body.timestamp = timestamp_formatter(
+                        body.timestamp = DateTimeHelper.timestamp_formatter(
                             event.get(EDKeys.TIMESTAMP, 0)
                         )
                         updated = True
@@ -1587,10 +1588,10 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 body = EBody.get(system=star_system, body_id=body_id)
                 if body:
                     # Update existing
-                    if body.timestamp <= timestamp_formatter(
+                    if body.timestamp <= DateTimeHelper.timestamp_formatter(
                         event.get(EDKeys.TIMESTAMP, 0)
                     ):
-                        body.timestamp = timestamp_formatter(
+                        body.timestamp = DateTimeHelper.timestamp_formatter(
                             event.get(EDKeys.TIMESTAMP, 0)
                         )
                         updated = True
@@ -1600,8 +1601,8 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                         system=star_system,
                         body_id=body_id,
                         body_name=body_name or "Unknown",
-                        timestamp=timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0)),
-                        create_timestamp=timestamp_formatter(
+                        timestamp=DateTimeHelper.timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0)),
+                        create_timestamp=DateTimeHelper.timestamp_formatter(
                             event.get(EDKeys.TIMESTAMP, 0)
                         ),
                     )
@@ -1632,7 +1633,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                                         {
                                             "body_id": parent_body_id,
                                             "parents": parents,
-                                            "timestamp": timestamp_formatter(
+                                            "timestamp": DateTimeHelper.timestamp_formatter(
                                                 event.get(EDKeys.TIMESTAMP, 0)
                                             ),
                                         }
@@ -1837,10 +1838,10 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 EBody = self.entities.EBody
                 body = EBody.get(system=star_system, body_id=body_id)
                 if body:
-                    if body.timestamp <= timestamp_formatter(
+                    if body.timestamp <= DateTimeHelper.timestamp_formatter(
                         event.get(EDKeys.TIMESTAMP, 0)
                     ):
-                        body.timestamp = timestamp_formatter(
+                        body.timestamp = DateTimeHelper.timestamp_formatter(
                             event.get(EDKeys.TIMESTAMP, 0)
                         )
                         updated = True
@@ -1849,8 +1850,8 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                         system=star_system,
                         body_id=body_id,
                         body_name=body_name or "Unknown",
-                        timestamp=timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0)),
-                        create_timestamp=timestamp_formatter(
+                        timestamp=DateTimeHelper.timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0)),
+                        create_timestamp=DateTimeHelper.timestamp_formatter(
                             event.get(EDKeys.TIMESTAMP, 0)
                         ),
                     )
@@ -2035,7 +2036,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             updated = True
 
         if updated:
-            features.timestamp = timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
+            features.timestamp = DateTimeHelper.timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
             commit()
 
         return updated
@@ -2072,7 +2073,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                     return updated
                 body_name: str = event.get(EDKeys.BODY_NAME, f"Body {body_id}")
                 EBody = self.entities.EBody
-                ts = timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
+                ts = DateTimeHelper.timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
                 body = EBody(
                     system=star_system,
                     body_id=body_id,
@@ -2085,10 +2086,10 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                     f" in system {system_address} (signals arrived before Scan)"
                 )
 
-            if EDKeys.TIMESTAMP in event and body.timestamp <= timestamp_formatter(
+            if EDKeys.TIMESTAMP in event and body.timestamp <= DateTimeHelper.timestamp_formatter(
                 event.get(EDKeys.TIMESTAMP, 0)
             ):
-                body.timestamp = timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
+                body.timestamp = DateTimeHelper.timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
                 updated = True
 
                 signals = event.get(EDKeys.SIGNALS, [])
@@ -2277,7 +2278,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                     updated = True
 
             if updated:
-                entry_system.timestamp = timestamp_formatter(timestamp)
+                entry_system.timestamp = DateTimeHelper.timestamp_formatter(timestamp)
                 commit()
 
         return updated
@@ -2341,7 +2342,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                     system=entry_system,
                     body_id=body_id,
                     body_name="Unknown",
-                    create_timestamp=timestamp_formatter(timestamp),
+                    create_timestamp=DateTimeHelper.timestamp_formatter(timestamp),
                     timestamp=0,
                 )
 
@@ -2420,7 +2421,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                     f"CodexEntry: saved entry_id={entry_id} name={name}"
                     f" body_id={body_id} system_address={system_address}"
                 )
-                entry_system.timestamp = timestamp_formatter(timestamp)
+                entry_system.timestamp = DateTimeHelper.timestamp_formatter(timestamp)
                 commit()
 
         return updated
@@ -2479,7 +2480,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             if not body:
                 return updated
 
-            if EDKeys.TIMESTAMP in event and body.timestamp <= timestamp_formatter(
+            if EDKeys.TIMESTAMP in event and body.timestamp <= DateTimeHelper.timestamp_formatter(
                 event.get(EDKeys.TIMESTAMP, 0)
             ):
                 scan_type = event.get(EDKeys.SCAN_TYPE, None)
@@ -2497,7 +2498,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 EGenus = self.entities.EGenus
                 EGenus_Scan = self.entities.EGenus_Scan
 
-                body.timestamp = timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
+                body.timestamp = DateTimeHelper.timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
                 updated = True
 
                 body_genuses = body.genuses
