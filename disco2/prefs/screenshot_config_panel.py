@@ -75,7 +75,7 @@ class ScreenshotConfigPanel(BData):
         frame: nb.Frame = nb.Frame(parent)
         self._set_data(key=self.__Keys.FRAME, value=frame, set_default_type=nb.Frame)
 
-        self._create_ui()
+        self.__setup_ui()
         self._load_from_config()
 
     # #[PUBLIC METHODS]####################################################################
@@ -125,7 +125,47 @@ class ScreenshotConfigPanel(BData):
             entry.delete(0, tk.END)
             entry.insert(0, directory)
 
-    def _create_ui(self) -> None:
+    def _load_from_config(self) -> None:
+        """Load settings from EDMC config API."""
+        src_entry: Optional[tk.Entry] = self._get_data(
+            key=self.__Keys.SRC_ENTRY, default_value=None
+        )
+        if src_entry:
+            src: str = config.get_str("disco2.screenshot.src_dir") or ""
+            src_entry.delete(0, tk.END)
+            src_entry.insert(0, src)
+
+        dst_entry: Optional[tk.Entry] = self._get_data(
+            key=self.__Keys.DST_ENTRY, default_value=None
+        )
+        if dst_entry:
+            dst: str = config.get_str("disco2.screenshot.dst_dir") or ""
+            dst_entry.delete(0, tk.END)
+            dst_entry.insert(0, dst)
+
+        move_var: Optional[tk.BooleanVar] = self._get_data(
+            key=self.__Keys.MOVE_VAR, default_value=None
+        )
+        if move_var:
+            move: bool = config.get_bool("disco2.screenshot.move", default=False)
+            move_var.set(move)
+
+        convert_var: Optional[tk.BooleanVar] = self._get_data(
+            key=self.__Keys.CONVERT_VAR, default_value=None
+        )
+        if convert_var:
+            convert: bool = config.get_bool("disco2.screenshot.convert", default=False)
+            convert_var.set(convert)
+
+        type_var: Optional[tk.StringVar] = self._get_data(
+            key=self.__Keys.TYPE_VAR, default_value=None
+        )
+        if type_var:
+            file_type: str = config.get_str("disco2.screenshot.type") or "jpg"
+            type_var.set(file_type)
+
+    # #[PRIVATE METHODS]###################################################################
+    def __setup_ui(self) -> None:
         """Create the configuration UI."""
         frame: nb.Frame = self.frame
 
@@ -230,47 +270,7 @@ class ScreenshotConfigPanel(BData):
         # Apply theme
         theme.update(frame)
 
-    def _load_from_config(self) -> None:
-        """Load settings from EDMC config API."""
-        src_entry: Optional[tk.Entry] = self._get_data(
-            key=self.__Keys.SRC_ENTRY, default_value=None
-        )
-        if src_entry:
-            src: str = config.get_str("disco2.screenshot.src_dir") or ""
-            src_entry.delete(0, tk.END)
-            src_entry.insert(0, src)
-
-        dst_entry: Optional[tk.Entry] = self._get_data(
-            key=self.__Keys.DST_ENTRY, default_value=None
-        )
-        if dst_entry:
-            dst: str = config.get_str("disco2.screenshot.dst_dir") or ""
-            dst_entry.delete(0, tk.END)
-            dst_entry.insert(0, dst)
-
-        move_var: Optional[tk.BooleanVar] = self._get_data(
-            key=self.__Keys.MOVE_VAR, default_value=None
-        )
-        if move_var:
-            move: bool = config.get_bool("disco2.screenshot.move", default=False)
-            move_var.set(move)
-
-        convert_var: Optional[tk.BooleanVar] = self._get_data(
-            key=self.__Keys.CONVERT_VAR, default_value=None
-        )
-        if convert_var:
-            convert: bool = config.get_bool("disco2.screenshot.convert", default=False)
-            convert_var.set(convert)
-
-        type_var: Optional[tk.StringVar] = self._get_data(
-            key=self.__Keys.TYPE_VAR, default_value=None
-        )
-        if type_var:
-            file_type: str = config.get_str("disco2.screenshot.type") or "jpg"
-            type_var.set(file_type)
-
     # #[PUBLIC PROPERTIES]#################################################################
-    @property
     def frame(self) -> nb.Frame:
         """Get the frame widget.
 

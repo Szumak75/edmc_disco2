@@ -120,7 +120,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
                 set_default_type=StarSystemGui,
             )
 
-        self._setup_ui()
+        self.__setup_ui()
         self.__start_status_listener()
         self.__start_info_listener()
         self.withdraw()
@@ -478,7 +478,33 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
             f"+{config.window_x}+{config.window_y}"
         )
 
-    def _setup_ui(self) -> None:
+    # #[PRIVATE METHODS]###################################################################
+    def __info_msg_worker(self) -> None:
+        """Worker thread for processing info messages."""
+        stop_event: threading.Event = self.__info_msg_stop_event
+        queue_obj: Queue = self.__info_msg_queue
+
+        self.logger.message_info = "Info message worker started"
+
+        while not stop_event.is_set():
+            try:
+                msg: InfoMessage = queue_obj.get(timeout=0.5)
+                if isinstance(msg, InfoMessage):
+                    self.after(
+                        0,
+                        lambda m=msg: self.__rotating_label.set(
+                            m.message,
+                            font=m.font,
+                            foreground=m.foreground_color,
+                            background=m.background_color,
+                        ),
+                    )
+            except Empty:
+                pass
+
+        self.logger.message_info = "Info message worker stopped"
+
+    def __setup_ui(self) -> None:
         """Set up the user interface components."""
         self.title(f"{__plugin_name__} v{__version_string__}")
         self.minsize(640, 480)
@@ -549,32 +575,6 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         self.__status_bar.clear()
         self.__status_bar.set("Ready")
         self.update()
-
-    # #[PRIVATE METHODS]###################################################################
-    def __info_msg_worker(self) -> None:
-        """Worker thread for processing info messages."""
-        stop_event: threading.Event = self.__info_msg_stop_event
-        queue_obj: Queue = self.__info_msg_queue
-
-        self.logger.message_info = "Info message worker started"
-
-        while not stop_event.is_set():
-            try:
-                msg: InfoMessage = queue_obj.get(timeout=0.5)
-                if isinstance(msg, InfoMessage):
-                    self.after(
-                        0,
-                        lambda m=msg: self.__rotating_label.set(
-                            m.message,
-                            font=m.font,
-                            foreground=m.foreground_color,
-                            background=m.background_color,
-                        ),
-                    )
-            except Empty:
-                pass
-
-        self.logger.message_info = "Info message worker stopped"
 
     def __start_info_listener(self) -> None:
         """Initialize and start the info message listener thread."""

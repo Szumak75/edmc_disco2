@@ -758,7 +758,7 @@ class PicConverterFrame(ttk.Frame, TkBase, BData):
         )
 
         # Create UI
-        self._create_ui()
+        self.__setup_ui()
 
     # #[PUBLIC METHODS]####################################################################
     def add_status_entry(
@@ -871,8 +871,8 @@ class PicConverterFrame(ttk.Frame, TkBase, BData):
                 state=tk.NORMAL if dst_exists else tk.DISABLED,
             )
 
-    # #[PROTECTED METHODS]#################################################################
-    def _create_ui(self) -> None:
+    # #[PRIVATE METHODS]###################################################################
+    def __setup_ui(self) -> None:
         """Create the user interface.
 
         Creates two rows:
@@ -950,6 +950,7 @@ class PicConverterFrame(ttk.Frame, TkBase, BData):
         # Initialize first entry tracker for reverse order
         self._set_data(key=_IntKeys.FIRST_ENTRY, value=None)
 
+    # #[PROTECTED METHODS]#################################################################
     def _open_directory(self, directory: str) -> None:
         """Open directory in system file browser.
 

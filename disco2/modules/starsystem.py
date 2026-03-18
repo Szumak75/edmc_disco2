@@ -49,8 +49,6 @@ if TYPE_CHECKING:
     from disco2.core import App
 
 
-
-
 class _SSGuiKeys(object, metaclass=ReadOnlyClass):
     """Keys for StarSystemGui internal storage."""
 
@@ -2432,6 +2430,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
     The frame maintains reference to its parent StarSystemGui instance
     for bidirectional communication.
     """
+
     class __Keys(object, metaclass=ReadOnlyClass):
         """Keys for StarSystemGui internal storage."""
 
@@ -2470,7 +2469,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         self.configure(padding=2)
 
         # Create UI components (placeholder)
-        self._create_ui()
+        self.__setup_ui()
 
     # #[PUBLIC METHODS]####################################################################
     def update_display(self, star_system: StarSystem) -> None:
@@ -2502,8 +2501,8 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
             return
         combo["values"] = suggestions
 
-    # #[PROTECTED METHODS]#################################################################
-    def _create_ui(self) -> None:
+    # #[PRIVATE METHODS]#################################################################
+    def __setup_ui(self) -> None:
         """Create and configure UI components for the frame.
 
         Builds the visual layout including inner frame with border and placeholder
@@ -2586,7 +2585,6 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         )
         info_scrolled_panel.pack(expand=True, fill=tk.BOTH)
 
-    # #[PRIVATE METHODS]#################################################################
     def __ssf_set_name(self, name: str) -> None:
         """Configure the star system frame based on the given name.
 
@@ -2790,7 +2788,9 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
             btn.config(state=tk.NORMAL if text else tk.DISABLED)
 
         # Cancel any pending autocomplete call
-        after_id: Optional[str] = self._get_data(key=self.__Keys.AFTER_ID, default_value=None)
+        after_id: Optional[str] = self._get_data(
+            key=self.__Keys.AFTER_ID, default_value=None
+        )
         if after_id is not None:
             try:
                 self.after_cancel(after_id)
