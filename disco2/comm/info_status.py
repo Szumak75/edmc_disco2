@@ -12,6 +12,7 @@ from tkinter import font as tkFont
 from disco2.comm.messages import InfoMessage, StatusMessage
 from disco2.jsktoolbox.attribtool import NoNewAttributes
 from disco2.keys import EDEventNames, EDKeys, EDMCEventFilter
+from disco2.tools import DateTimeHelper
 
 
 class StatusMessageParser(NoNewAttributes):
@@ -88,9 +89,14 @@ class InfoMessageParser(NoNewAttributes):
 
         info_msg = InfoMessage(message="")  # Default empty message
 
+        # Pre-format timestamp if available
+        time_str: str = raw_data.get(EDKeys.TIMESTAMP, "")
+        if time_str:
+            time_str = f"{DateTimeHelper.date_formatter(time_str)}: "
+
         if event_type == EDEventNames.FRIENDS:
             info_msg = InfoMessage(
-                message=f"Commander {raw_data.get(EDKeys.NAME, 'Unknown')} is {str(raw_data.get(EDKeys.STATUS, 'unknown')).lower()} now.",
+                message=f"{time_str}Commander {raw_data.get(EDKeys.NAME, 'Unknown')} is {str(raw_data.get(EDKeys.STATUS, 'unknown')).lower()} now.",
                 foreground_color=(
                     "green" if raw_data.get(EDKeys.STATUS) == "Online" else "gray"
                 ),
@@ -99,60 +105,60 @@ class InfoMessageParser(NoNewAttributes):
             tmp_msg: str = raw_data.get(EDKeys.MESSAGE, "")
             if tmp_msg.startswith("$Pirate_HunterHostile"):
                 info_msg = InfoMessage(
-                    message=f"💀 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} message received: {raw_data.get(EDKeys.MESSAGE_LOCALISED, '')}",
+                    message=f"{time_str}💀 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} message received: {raw_data.get(EDKeys.MESSAGE_LOCALISED, '')}",
                 )
             elif tmp_msg.startswith("$Pirate_StartInterdiction"):
                 info_msg = InfoMessage(
-                    message=f"⚠️ Interdiction by {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} started!",
+                    message=f"{time_str}⚠️ Interdiction by {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} started!",
                 )
             elif tmp_msg.startswith("$Pirate_OnDeclarePiracyAttack"):
                 info_msg = InfoMessage(
-                    message=f"⚔️ Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} declared piracy against you!",
+                    message=f"{time_str}⚔️ Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} declared piracy against you!",
                 )
             elif tmp_msg.startswith("$Pirate_Arrival"):
                 info_msg = InfoMessage(
-                    message=f"🚨 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} has arrived!",
+                    message=f"{time_str}🚨 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} has arrived!",
                 )
             elif tmp_msg.startswith("$Pirate_OnEnemyShipDetection"):
                 info_msg = InfoMessage(
-                    message=f"👀 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} detected your ship!",
+                    message=f"{time_str}👀 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} detected your ship!",
                 )
             elif tmp_msg.startswith("$Pirate_OnStartScanCargo"):
                 info_msg = InfoMessage(
-                    message=f"📦 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} started scanning your cargo!",
+                    message=f"{time_str}📦 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} started scanning your cargo!",
                 )
             elif tmp_msg.startswith("$Pirate_OnCargoFound"):
                 info_msg = InfoMessage(
-                    message=f"📦 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} found your cargo!",
+                    message=f"{time_str}📦 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} found your cargo!",
                 )
             elif tmp_msg.startswith("$Pirate_UnprovokedAttack"):
                 info_msg = InfoMessage(
-                    message=f"⚔️ Unprovoked attack by {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')}!",
+                    message=f"{time_str}⚔️ Unprovoked attack by {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')}!",
                 )
             elif tmp_msg.startswith("$Pirate_LargeCargoIgnoreThreat"):
                 info_msg = InfoMessage(
-                    message=f"⚠️ Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} found your large cargo!",
+                    message=f"{time_str}⚠️ Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} found your large cargo!",
                 )
             elif tmp_msg.startswith("$Pirate_OnTargetFleeing"):
                 info_msg = InfoMessage(
-                    message=f"🏃 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} is fleeing!",
+                    message=f"{time_str}🏃 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} is fleeing!",
                 )
         elif event_type == EDEventNames.UNDER_ATTACK:
             info_msg = InfoMessage(
-                message="🚨 Under attack! Stay alert!",
+                message=f"{time_str}🚨 Under attack! Stay alert!",
                 foreground_color="red",
                 font=tkFont.Font(weight="bold"),
             )
         elif event_type == EDEventNames.DOCKING_DENIED:
             info_msg = InfoMessage(
-                message="⛔ Docking denied! Check your ship status and surroundings.",
+                message=f"{time_str}⛔ Docking denied! Check your ship status and surroundings.",
                 foreground_color="orange",
             )
         elif event_type == EDEventNames.FSS_SIGNAL_DISCOVERED:
             tmp_msg = raw_data.get(EDKeys.SIGNAL_NAME, "")
             if tmp_msg.startswith("$Fixed_Event_Life_Cloud"):
                 info_msg = InfoMessage(
-                    message=f"🔍 {raw_data.get(EDKeys.SIGNAL_NAME_LOCALISED, '')}",
+                    message=f"{time_str}🔍 {raw_data.get(EDKeys.SIGNAL_NAME_LOCALISED, '')}",
                     foreground_color="blue",
                     font=tkFont.Font(weight="bold"),
                 )
@@ -160,17 +166,17 @@ class InfoMessageParser(NoNewAttributes):
         elif event_type in EDMCEventFilter.vessel_event_filter:
             if event_type == EDEventNames.LIFTOFF:
                 if raw_data.get(EDKeys.ON_PLANET, False):
-                    info_msg = InfoMessage(message="🚀 Vessel Liftoff!")
+                    info_msg = InfoMessage(message=f"{time_str}🚀 Vessel Liftoff!")
             elif event_type == EDEventNames.TOUCHDOWN:
                 if raw_data.get(EDKeys.ON_PLANET, False):
-                    info_msg = InfoMessage(message="🛬 Vessel Touchdown!")
+                    info_msg = InfoMessage(message=f"{time_str}🛬 Vessel Touchdown!")
             elif event_type == EDEventNames.APPROACH_BODY:
                 info_msg = InfoMessage(
-                    message=f"🌍 Approaching {raw_data.get(EDKeys.BODY, 'Unknown Body')}!",
+                    message=f"{time_str}🌍 Approaching {raw_data.get(EDKeys.BODY, 'Unknown Body')}!",
                 )
             elif event_type == EDEventNames.LEAVE_BODY:
                 info_msg = InfoMessage(
-                    message=f"🌌 Leaving {raw_data.get(EDKeys.BODY, 'Unknown Body')}!",
+                    message=f"{time_str}🌌 Leaving {raw_data.get(EDKeys.BODY, 'Unknown Body')}!",
                 )
 
         return info_msg
