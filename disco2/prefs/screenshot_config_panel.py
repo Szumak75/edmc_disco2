@@ -271,6 +271,7 @@ class ScreenshotConfigPanel(BData):
         theme.update(frame)
 
     # #[PUBLIC PROPERTIES]#################################################################
+    @property
     def frame(self) -> nb.Frame:
         """Get the frame widget.
 
