@@ -1246,9 +1246,18 @@ class ResponseDbQueryStatusKeys(object, metaclass=ReadOnlyClass):
     OK: str = "OK"
     WARNING: str = "WARNING"
 
+
 class DialogKeys(object, metaclass=ReadOnlyClass):
     """Constants for Dialog keys."""
 
     PIC_CONVERTER: str = "__pic_converter__"
+
+
+class EDCapiEventNames(object, metaclass=ReadOnlyClass):
+    """CAPI event name constants for EDMC plugin CAPI callbacks."""
+
+    CMDR_DATA: str = "cmdr_data"
+    FC_DATA: str = "fc_data"
+
 
 # #[EOF]#######################################################################

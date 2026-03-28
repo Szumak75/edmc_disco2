@@ -17,6 +17,7 @@ from importlib import import_module
 from typing import TYPE_CHECKING, Any, List, Dict, Tuple
 
 if TYPE_CHECKING:
+    from .capi import CapiDiagnosticProcessor as CapiDiagnosticProcessor
     from .screenshot import PicConverter as PicConverter
     from .screenshot import ScreenshotProcessor as ScreenshotProcessor
     from .screenshot import _PCKeys as _PCKeys
@@ -26,6 +27,7 @@ if TYPE_CHECKING:
     from .status import StatusProcessor as StatusProcessor
 
 __all__: List[str] = [
+    "CapiDiagnosticProcessor",
     "PicConverter",
     "ScreenshotProcessor",
     "_PCKeys",
@@ -36,6 +38,7 @@ __all__: List[str] = [
 ]
 
 _EXPORT_MAP: Dict[str, Tuple[str, str]] = {
+    "CapiDiagnosticProcessor": ("capi", "CapiDiagnosticProcessor"),
     "PicConverter": ("screenshot", "PicConverter"),
     "ScreenshotProcessor": ("screenshot", "ScreenshotProcessor"),
     "_PCKeys": ("screenshot", "_PCKeys"),

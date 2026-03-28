@@ -26,7 +26,7 @@ from disco2.jsktoolbox.raisetool import Raise
 import myNotebook as nb
 from theme import theme
 
-from disco2.keys import EDMCEventFilter, EDKeys
+from disco2.keys import EDMCEventFilter, EDKeys, EDCapiEventNames
 from disco2.data import Configuration
 from disco2.jsktoolbox.tktool.widgets import CreateToolTip
 from disco2.widgets import TabbedForm
@@ -48,8 +48,9 @@ disco: Optional[Disco2] = None
 def capi_fleetcarrier(data) -> None:
     """Process Fleet Carrier API data.
 
-    Called by EDMC when Fleet Carrier data is available.
-    Currently a placeholder function.
+    Called by EDMC when Fleet Carrier data is available. Wraps the data
+    with an event identifier and forwards it to the CAPI diagnostic processor
+    for logging to /tmp/edmc_disco2_fc_data.jsonl.
 
     ### Arguments:
     * data: Dict[str, Any] - The Fleet Carrier API data.
@@ -59,42 +60,35 @@ def capi_fleetcarrier(data) -> None:
     """
     if config.get_int("capi_fleetcarrier") == 0:
         return
-    # Placeholder for future Fleet Carrier data processing
-    print(f"FC DATA: {data}")
 
-    # Determining source galaxy for the data
-    if data.source_host == SERVER_LIVE:
-        pass
-
-    elif data.source_host == SERVER_BETA:
-        pass
-
-    elif data.source_host == SERVER_LEGACY:
-        pass
+    if disco:
+        disco.capi_dispatcher(
+            event=EDCapiEventNames.FC_DATA,
+            data=dict(data),
+            is_beta=data.source_host == SERVER_BETA,
+        )
 
 
 def cmdr_data(data, is_beta) -> None:
     """Process Commander Data API information.
 
-    Called by EDMC when Commander Data API information is available.
-    Currently a placeholder function.
+    Called by EDMC when Commander Data API information is available. Wraps
+    the data with an event identifier and forwards it to the CAPI diagnostic
+    processor for logging to /tmp/edmc_disco2_cmdr_data.jsonl.
 
     ### Arguments:
     * data: Dict[str, Any] - The Commander Data API information.
+    * is_beta: bool - True if the game is running in beta mode.
 
     ### Returns:
     None
     """
-    print(f"CMDR DATA: {data}")
-
-    if data.source_host == SERVER_LIVE:
-        pass
-
-    elif data.source_host == SERVER_BETA:
-        pass
-
-    elif data.source_host == SERVER_LEGACY:
-        pass
+    if disco:
+        disco.capi_dispatcher(
+            event=EDCapiEventNames.CMDR_DATA,
+            data=dict(data),
+            is_beta=bool(is_beta),
+        )
 
 
 def journal_entry(

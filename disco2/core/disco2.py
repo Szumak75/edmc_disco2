@@ -17,7 +17,7 @@ import queue
 import threading
 import time
 from queue import Queue
-from disco2.comm.messages import LocationMessage
+from disco2.comm.messages import CapiDataMessage, LocationMessage
 from disco2.core.app import App
 from disco2.data import Configuration, StarSystem
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
@@ -28,8 +28,9 @@ from inspect import currentframe
 from typing import Any, Dict, List, Optional, Union, TYPE_CHECKING
 import tkinter as tk
 from disco2.jsktoolbox.tktool import CreateToolTip
-from disco2.keys import ResponseDbQueryStatusKeys
+from disco2.keys import EDCapiEventNames, ResponseDbQueryStatusKeys
 from disco2.modules import (
+    CapiDiagnosticProcessor,
     PicConverter,
     StatusProcessor,
 )
@@ -72,6 +73,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
     class __Keys(object, metaclass=ReadOnlyClass):
         """Disco2 keys class."""
 
+        CAPI_PROC: str = "__capi_processor__"
         APP: str = "__app__"
         BACKGROUND_WORKERS: str = "__background_workers__"
         CONFIGURATION: str = "__configuration__"
@@ -185,10 +187,18 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         )
         dispatcher.register_gui_queue(self._status_processor.input_queue)
 
+        # Initialize CAPI diagnostic processor
+        self._set_data(
+            key=self.__Keys.CAPI_PROC,
+            value=CapiDiagnosticProcessor(app),
+            set_default_type=CapiDiagnosticProcessor,
+        )
+
         # Start Processors
         self._db_processor.start()
         self._screenshot_processor.start()
         self._status_processor.start()
+        self._capi_processor.start()
 
         # Start Dispatcher last
         self._dispatcher.start()
@@ -369,6 +379,26 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
                 currentframe(),
             )
         return stat_proc
+
+    @property
+    def _capi_processor(self) -> CapiDiagnosticProcessor:
+        """Get CAPI diagnostic processor instance.
+
+        ### Returns:
+        CapiDiagnosticProcessor - The CAPI diagnostic processor instance.
+
+        ### Raises:
+        * RuntimeError: CAPI processor not properly initialized.
+        """
+        proc: Optional[CapiDiagnosticProcessor] = self._get_data(self.__Keys.CAPI_PROC)
+        if proc is None:
+            raise Raise.error(
+                "CAPI diagnostic processor not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return proc
 
     # #[PRIVATE PROPERTIES]################################################################
     @property
@@ -551,6 +581,22 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         dispatcher: "Dispatcher" = self._dispatcher
         dispatcher.journal_dispatcher(cmdr, journal)
 
+    def capi_dispatcher(
+        self, event: str, data: Dict[str, Any], is_beta: bool = False
+    ) -> None:
+        """Dispatch CAPI data to the diagnostic processor.
+
+        Non-blocking method that queues CAPI data received from EDMC's
+        capi_fleetcarrier() or cmdr_data() callbacks for diagnostic logging.
+
+        ### Arguments:
+        * event: str - Event identifier, use EDCapiEventNames constants.
+        * data: Dict[str, Any] - The raw CAPI data payload.
+        * is_beta: bool - True if the game is running in beta mode. Defaults to False.
+        """
+        msg = CapiDataMessage(event=event, data=data, is_beta=is_beta)
+        self._capi_processor.input_queue.put(msg)
+
     def refresh_screenshot_converter(self) -> None:
         """Refresh screenshot converter configuration and GUI.
 
@@ -628,6 +674,10 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         # Stop status processor
         self._status_processor.stop()
         time.sleep(0.2)  # Allow status processor to stop
+
+        # Stop CAPI diagnostic processor
+        self._capi_processor.stop()
+        time.sleep(0.2)  # Allow CAPI processor to stop
 
         # Stop database processor
         self._db_processor.stop()

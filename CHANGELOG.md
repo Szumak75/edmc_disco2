@@ -5,7 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.9.17] - 2026-03-19
+## [0.9.18] - 2026-03-28
+
+### Added
+- `CapiDiagnosticProcessor` in `disco2/modules/capi.py` — background thread that logs raw CAPI data as JSON lines to `/tmp/edmc_disco2_fc_data.jsonl` and `/tmp/edmc_disco2_cmdr_data.jsonl`.
+- `CapiDataMessage` in `disco2/comm/messages.py` — message type carrying CAPI event identifier, data payload and beta flag.
+- `EDCapiEventNames` in `disco2/keys.py` — constants `FC_DATA` and `CMDR_DATA` for CAPI event identification.
+- `capi_dispatcher()` method in `Disco2` class for non-blocking dispatch of CAPI data to the diagnostic processor.
+
+### Changed
+- `capi_fleetcarrier()` and `cmdr_data()` in `load.py` — replaced placeholder `print()` calls with `disco.capi_dispatcher()` forwarding data to the new diagnostic processor.
+
+
 
 ### Added
 - Add frame property to ScreenshotConfigPanel

@@ -1180,4 +1180,76 @@ class ProbesMessage(DiscoMessage):
         return f"ProbesMessage(radius={self.radius}, count={self.count})"
 
 
+class CapiDataMessage(DiscoMessage):
+    """Message carrying raw CAPI data from EDMC callbacks.
+
+    Used to transport Fleet Carrier or Commander data received from EDMC's
+    capi_fleetcarrier() and cmdr_data() callbacks to the CapiDiagnosticProcessor
+    for diagnostic logging.
+    """
+
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for CapiDataMessage internal storage."""
+
+        DATA: str = "__cdm_data__"
+        EVENT: str = "__cdm_event__"
+        IS_BETA: str = "__cdm_is_beta__"
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(self, event: str, data: Dict[str, Any], is_beta: bool = False) -> None:
+        """Initialize CapiDataMessage.
+
+        ### Arguments:
+        * event: str - Event identifier (e.g. 'fc_data', 'cmdr_data').
+        * data: Dict[str, Any] - The raw CAPI data payload.
+        * is_beta: bool - True if the game is running in beta mode. Defaults to False.
+        """
+        super().__init__()
+        self._set_data(key=self.__Keys.EVENT, value=event, set_default_type=str)
+        self._set_data(key=self.__Keys.DATA, value=data, set_default_type=Dict)
+        self._set_data(key=self.__Keys.IS_BETA, value=is_beta, set_default_type=bool)
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def data(self) -> Dict[str, Any]:
+        """Get raw CAPI data payload.
+
+        ### Returns:
+        Dict[str, Any] - The CAPI data payload.
+        """
+        value: Optional[Dict[str, Any]] = self._get_data(key=self.__Keys.DATA)
+        if value is None:
+            return {}
+        return value
+
+    @property
+    def event(self) -> str:
+        """Get event identifier.
+
+        ### Returns:
+        str - Event identifier string.
+        """
+        value: Optional[str] = self._get_data(key=self.__Keys.EVENT)
+        if value is None:
+            return ""
+        return value
+
+    @property
+    def is_beta(self) -> bool:
+        """Get beta mode flag.
+
+        ### Returns:
+        bool - True if running in beta mode.
+        """
+        value: Optional[bool] = self._get_data(key=self.__Keys.IS_BETA)
+        if value is None:
+            return False
+        return value
+
+    # #[PRIVATE METHODS]###################################################################
+    def __str__(self) -> str:
+        """String representation for debugging."""
+        return f"CapiDataMessage(event={self.event}, is_beta={self.is_beta})"
+
+
 # #[EOF]#############################################################################
