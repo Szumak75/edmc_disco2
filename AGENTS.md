@@ -58,9 +58,41 @@ Current: 0.2.3
    __version_info__: tuple[int, int, int] = (0, 2, 0)  # ← Update here
    ```
 
+### CHANGELOG.md Maintenance
+
+**MANDATORY:** Every version change **MUST** include an update to `CHANGELOG.md`.
+
+**Format (Keep a Changelog standard):**
+
+```markdown
+## [X.Y.Z] - YYYY-MM-DD
+
+### Added
+- New features added in this version.
+
+### Changed
+- Changes to existing functionality.
+
+### Fixed
+- Bug fixes.
+
+### Removed
+- Features or code removed in this version.
+```
+
+**Rules:**
+- Keep unreleased changes under `## [Unreleased]` section at the top.
+- Move `[Unreleased]` entries to a new versioned section when releasing.
+- **Date = version release date**, not individual commit dates. One section per version, regardless of how many commits were made that day.
+- Changes are grouped **by version** (Added / Changed / Fixed / Removed), not by date or commit.
+- Use past tense in descriptions (e.g., "Added X", "Fixed Y").
+- Each entry should be a single line; add detail only when necessary.
+- Do not leave CHANGELOG.md empty or outdated - it is the official release history.
+
 **Checklist:**
 - [ ] Determine change type (MAJOR/MINOR/PATCH)
 - [ ] Update both files with matching version
+- [ ] Update `CHANGELOG.md` with a new versioned section
 - [ ] Commit: `chore: bump version to X.Y.Z`
 - [ ] Tag: `git tag vX.Y.Z`
 
@@ -435,6 +467,7 @@ Raise.error("Invalid value", ValueError)
 - Przy zmianach obejmujących wiele plików przedstaw plan i poproś o akceptację.
 - **ZAWSZE aktualizuj dokumentację** po zmianach w kodzie.
 - **ZAWSZE przeprowadzaj versioning projektu** po zmianach w kodzie.
+- **ZAWSZE aktualizuj CHANGELOG.md** po każdej zmianie wersji - opisz co zostało dodane, zmienione lub naprawione.
 
 ### Checklist aktualizacji dokumentacji
 
@@ -452,7 +485,7 @@ Raise.error("Invalid value", ValueError)
 - [ ] **Dokumentacja API** (automatyczna) - **PO DOCSTRINGACH**
 - [ ] **README.md** - Główna dokumentacja projektu (EN)
 - [ ] **docs/\*.md** - Dokumentacja użytkownika (jeśli istnieje)
-- [ ] **CHANGELOG.md** - Historia zmian (jeśli istnieje)
+- [ ] **CHANGELOG.md** - **OBOWIĄZKOWE** - Historia zmian z opisem co zmieniono w danej wersji
 
 ### Wzorce do sprawdzenia w dokumentacji
 

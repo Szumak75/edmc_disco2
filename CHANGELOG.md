@@ -1,0 +1,534 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.9.17] - 2026-03-19
+
+### Added
+- Add frame property to ScreenshotConfigPanel
+
+## [0.9.15] - 2026-03-18
+
+### Added
+- Refactor tooltip creation in StarSystemGui
+- Add timestamp formatting to InfoMessageParser for event messages
+
+## [0.9.14] - 2026-03-18
+
+### Added
+- Refactor timestamp handling with DateTimeHelper
+
+## [0.9.12] - 2026-03-18
+
+### Added
+- Update label anchor alignment in RotatingMultiLabel widget
+
+## [0.9.11] - 2026-03-18
+
+### Added
+- Refactor UI setup methods for consistency
+- Move internal keys to respective mixin classes for better encapsulation
+- Refactor DB response handling to use ResponseDbQueryStatusKeys for improved consistency
+- Introduce ResponseDbQueryStatusKeys for consistent DB response status handling in StarSystemGui
+- Introduce ResponseStatusKeys for improved DB response handling in StarSystemGui
+
+### Changed
+- Refactor internal storage keys in various widgets to use nested classes
+- Refactor internal key management in dispatcher and message classes
+- Refactor key management in Disco2 and Configuration classes
+
+## [0.9.7] - 2026-03-14
+
+### Changed
+- Version bump.
+
+## [0.9.6] - 2026-03-14
+
+### Added
+- Enhance SQLite journal_mode settings with detailed documentation and set default to TRUNCATE
+
+### Changed
+- Update README and documentation for version 0.9.6, including package refactoring and SQLite journal_mode change
+- Refactor example modules: remove old examplemp.py, add new example.py and examplemp.py
+- Add RotatingLabel, RotatingMultiLabel, and TabbedForm widgets
+- Add detailed game event logs for March 13, 2026, including materials, ranks, progress, reputation, engineer progress, and statistics
+
+## [0.9.1] - 2026-03-13
+
+### Added
+- Implement probe estimation functionality and update version to 0.9.1
+- Add Probes functionality including message handling and GUI integration
+
+## [0.8.4] - 2026-03-12
+
+### Added
+- Implement notes functionality for bodies and systems
+- Add placeholder comments for notes in StarSystemGui and StarSystemFrame
+
+## [0.8.1] - 2026-03-12
+
+### Added
+- Add notes entities for bodies and systems
+- Add ExampleGui and ExampleProcessor modules for enhanced GUI functionality
+
+### Fixed
+- Specify type for current_star_system in StarSystemGui
+
+## [0.8.0] - 2026-03-11
+
+### Added
+- Refactor StarSystemProcessor handling
+
+## [0.7.39] - 2026-03-11
+
+### Added
+- Update documentation across multiple files
+- Add promotion event for exobiologist in events.md
+- Add event handling for approach and leave body in InfoMessageParser and update event filters
+- Add vessel event handling for liftoff and touchdown in InfoMessageParser
+
+## [0.7.38] - 2026-03-04
+
+### Added
+- Refactor ScanMessage and App methods
+
+## [0.7.37] - 2026-03-04
+
+### Added
+- Enhance star system selection handling
+
+## [0.7.35] - 2026-03-04
+
+### Added
+- Update related files for consistency
+
+## [0.7.34] - 2026-03-04
+
+### Added
+- Refactor message parsing logic with new StatusMessageParser
+
+### Fixed
+- Correct conditional logic in InputDispatcher for event type handling
+
+## [0.7.33] - 2026-03-04
+
+### Added
+- For release
+- Add InfoMessageParser class for parsing EDMC event messages
+- Implement jump event filter and update star system creation logic in DbProcessor
+
+### Changed
+- Update InfoMessageParser to use static method for parsing and improve event handling logic
+
+### Fixed
+- Add index to body_count field in star system entity definition
+
+## [0.7.32] - 2026-02-28
+
+### Added
+- Implement methods for querying systems in 3D cube and sphere
+
+## [0.7.29] - 2026-02-28
+
+### Added
+- Enhance DbProcessor query methods for case-insensitivity
+
+## [0.7.28] - 2026-02-28
+
+### Added
+- Enhance info panel behavior with collapsible sections
+
+### Changed
+- Simplify TkBase mixin by removing unused attributes and consolidating property definitions
+- Refactor Tkinter widget classes to improve attribute management and encapsulation
+
+## [0.7.27] - 2026-02-28
+
+### Added
+- Set SQLite journal mode to PERSIST
+- Update status message handling and refactor queues in dispatcher
+- Add status message handling for docking events in dispatcher
+- Update event handling to replace SCAN with CARRIER_LOCATION and add mapping indicator in StarSystemGui
+- Update StarSystemGui to differentiate between star and body types in info panel
+- Enhance event handling in dispatcher and data models for carrier jumps
+
+### Fixed
+- Correct typo in PowerPlay and update default system name in dispatcher
+
+## [0.7.25] - 2026-02-26
+
+### Added
+- Add materials toggle functionality in StarSystemGui
+- Add date_formatter function and integrate it into StarSystemGui for timestamp formatting
+
+## [0.7.24] - 2026-02-25
+
+### Added
+- Add InfoMessage handling for various event types in dispatcher
+
+## [0.7.23] - 2026-02-25
+
+### Added
+- Add InfoMessage class for GUI informational updates
+
+## [0.7.22] - 2026-02-25
+
+### Added
+- Replace RotatingLabel with RotatingMultiLabel in Disco2MainDialog
+
+## [0.7.20] - 2026-02-25
+
+### Added
+- Add RotatingMultiLabel widget, and enhance tests for rotating labels
+- Enhance LabeledEntry and RotatingLabel to raise errors for None values in widget retrieval
+- Add RotatingLabel widget and integrate it into Disco2MainDialog for dynamic status updates
+- Add FSSSignalDiscovered events and FSSDiscoveryScan data to signals.txt
+
+## [0.7.17] - 2026-02-24
+
+### Added
+- Enhance DbProcessor to track scanned bodies
+- Extend InputDispatcher to handle FSS_DISCOVERY_SCAN events and add string representation for StarSystem
+- Clean up unused imports across multiple modules
+- Add string representation for debugging in message classes
+- Add string representation for ScanMessage and comment out debug logging in StarSystemGui
+- Enhance DbProcessor to include was_mapped logic and prevent overwriting discovery status
+
+## [0.7.16] - 2026-02-23
+
+### Added
+- Enhance was_discovered logic to prevent overwriting discovery status in DbProcessor
+
+## [0.7.15] - 2026-02-23
+
+### Added
+- Implement ScanMessage debouncing in StarSystemGui
+- Sort factions by influence and rename parent_name variable for clarity in StarSystemGui
+- Refactor was_discovered logic in DbProcessor for clarity and correctness
+- Add SAA_SCAN_COMPLETE event to body signals event filter in EDMCEventFilter
+- Implement tracking for first mapping of celestial bodies in DbProcessor
+- Simplify logger message assignments in DbProcessor for clarity
+- Update DbProcessor to track first discovery of features
+
+## [0.7.14] - 2026-02-23
+
+### Added
+- Enhance autocomplete functionality in StarSystemFrame
+- Add Enter key binding to trigger button click in StarSystemFrame
+
+## [0.7.13] - 2026-02-22
+
+### Added
+- Add functionality to display current star system in StarSystemGui
+
+## [0.7.12] - 2026-02-22
+
+### Added
+- Enhance Belt Cluster body handling in StarSystemGui
+
+## [0.7.11] - 2026-02-22
+
+### Added
+- Enhance biological and geological signal display in StarSystemGui
+
+## [0.7.9] - 2026-02-22
+
+### Added
+- Add codex entries display in StarSystemGui
+
+### Changed
+- Add new star graphics in 16x16 PNG format
+
+## [0.7.5] - 2026-02-22
+
+### Added
+- Enhance body handling in DbProcessor and StarSystemGui
+- Add ScanMessage support for live updates in StarSystemProcessor and StarSystemGui
+
+## [0.7.2] - 2026-02-22
+
+### Added
+- Enhance star system message handling with ScanMessage support
+- Enhance type hinting for star system processing and UI components
+
+## [0.7.1] - 2026-02-22
+
+### Added
+- Enhance star system depth calculation logic
+
+## [0.7.0] - 2026-02-22
+
+### Added
+- Enhance star system panel with sorting and filtering
+
+### Changed
+- Improve code readability by reorganizing import statements and simplifying warning messages
+
+## [0.6.9] - 2026-02-22
+
+### Added
+- Enhance star system search functionality with improved query handling
+- Enhance star system search functionality with duplicate name handling and new data structures
+
+## [0.6.8] - 2026-02-22
+
+### Added
+- Implement autocomplete functionality for star system search
+
+## [0.6.7] - 2026-02-22
+
+### Added
+- Enhance models with indexed name field
+
+## [0.6.6] - 2026-02-22
+
+### Added
+- Enhance StarSystemGui with new search functionality and control updates
+
+## [0.6.5] - 2026-02-21
+
+### Added
+- Enhance StarSystem data handling with new info panel
+- Add data dictionary to StarSystem and enhance StarSystemGui with display update methods
+- Enhance StarSystemGui with new panel creation methods and dynamic frame configuration
+- Enhance StarSystemGui with new UI components and improved message handling
+
+## [0.6.4] - 2026-02-18
+
+### Added
+- Refactor status message handling with mixins
+
+## [0.6.3] - 2026-02-17
+
+### Added
+- Enhance system enrichment query in DbProcessor
+- Update AGENTS.md to include project versioning guidelines and correct repository links
+- Enhance StarSystemGui with worker thread management and database enrichment for star system data
+- Update AGENTS.md to clarify git push policy and modify core.py and starsystem.py for improved dispatcher handling and message processing
+- Update Disco2MainDialog to use Optional type for PicConverter retrieval
+
+### Changed
+- Add git push restriction to AGENTS.md
+- Implement feature X to enhance user experience and optimize performance
+
+## [0.5.1] - 2026-02-15
+
+### Added
+- Enhance ScreenshotProcessingMessage to include width and height, and update ScreenshotProcessor for new message handling
+- Refactor StarSystemProcessor to integrate MessageConsumerMixin and streamline event handling
+- Enhance ScanMessage handling and improve star system enrichment logic
+- Update label configuration to handle empty star system names in Disco2 class
+- Add type hints for prefix and suffix variables in Disco2 class
+- Add BARY_CENTRE key definition for event processing
+
+## [0.5.0] - 2026-02-14
+
+### Added
+- Enhance database enrichment functionality
+- Implement V2 message-based architecture for event processing
+
+## [0.4.7] - 2026-02-13
+
+### Added
+- Enhance StarSystem properties and logging service initialization
+- Enhance StarSystem data handling with body count and scanned body count properties; update dispatcher logic for event handling
+- Add fuel scoopable check to StarSystem and update UI labels accordingly
+- Enhance location handling with LocationMessage and update dispatcher logic
+
+### Changed
+- Scan_type update
+- Tests update
+
+## [0.4.4] - 2026-02-10
+
+### Added
+- Update related files
+
+## [0.4.3] - 2026-02-10
+
+### Added
+- Update related files
+
+## [0.4.2] - 2026-02-10
+
+### Added
+- Update related files
+- Implement message-driven architecture with standardized message classes and mixins
+- Add communication mixins and GUI wrappers for message-driven architecture v2
+- Add initial architecture document for Message-Driven Architecture and communication patterns
+- Introduce messaging module with StatusMessage, CurrentStarSystemMessage, and JumpToStarSystemMessage classes for inter-component communication
+
+### Changed
+- Rename EdJournalDispatcher to Dispatcher for consistency across the codebase
+
+## [0.3.19] - 2026-02-09
+
+### Added
+- Add Disco2 message event filter for improved event handling
+
+## [0.3.14] - 2026-02-08
+
+### Added
+- Introduce StatusMessage class for standardized inter-component communication and update version to 0.3.14
+
+## [0.3.13] - 2026-02-08
+
+### Changed
+- Refactor codebase for standardized organization of class members with section separators, update internal keys for encapsulation, and enhance test cases. Bump version to 0.3.13.
+- Refactor code structure for improved readability and maintainability
+
+## [0.3.10] - 2026-02-08
+
+### Added
+- Update status handling in Disco2MainDialog
+- Enhance documentation with error handling details in various modules and classes
+- Implement show, hide, and close methods for Disco2MainDialog to manage dialog visibility and geometry
+- Add status client and dialog queues to App for loose coupling in StatusProcessor
+
+## [0.3.8] - 2026-02-08
+
+### Added
+- Add StatusProcessor to lifecycle, and implement lazy loading for modules
+- Remove unnecessary status client queue validation in StatusClientMixin
+- Update .gitignore to exclude .bak files, mark testing tasks as complete in TODO.md, and add unit tests for status and screenshot modules
+- Update TODO.md and enhance docstrings in dialogs and screenshot modules for clarity
+
+## [0.3.7] - 2026-02-08
+
+### Added
+- Refactor StarSystemFrame initialization, and add Status message processing module
+
+## [0.3.6] - 2026-02-08
+
+### Added
+- Refactor entity attributes for consistency
+- Implement star system management with StarSystemProcessor and GUI components
+- Add root attribute to test classes for Tkinter widget initialization
+
+## [0.2.9] - 2026-02-07
+
+### Added
+- Add type hints for improved code clarity
+- Add type hints for optional values in ScanOrganic class and tooltips for buttons in PicConverterFrame
+- Update window geometry handling and configuration management
+- Add starsystem module for managing star system data and UI components
+
+## [0.2.1] - 2026-02-07
+
+### Added
+- Remove unused test tab from dialogs
+
+## [0.2.0] - 2026-02-07
+
+### Added
+- Update versioning guidelines and increment project version to 0.2.0
+- Implement screenshot processing and status updates in PicConverter
+- Add VerticalScrolledTtkFrame to enhance status display in PicConverterFrame
+- Implement PicConverter with GUI integration and worker thread for screenshot processing
+- Enhance ScreenshotProcessor with data handling and timestamp conversion methods
+- Refactor logging and configuration handling in Disco2 plugin, add standalone ScreenshotConfigPanel
+- Add PicConverter for screenshot format conversion and integrate into plugin preferences
+- Implement ScreenshotProcessor for handling screenshot journal events and update related modules
+- Refactor Disco2 initialization to accept master widget reference and update dialog creation logic
+- Implement main dialog for Disco2 plugin with tabbed interface and status bar
+- Add placeholder functions for processing Fleet Carrier and Commander Data API information
+- Rename EDMC plugin panel methods for consistency and clarity
+- Implement EDMC plugin panel with button and tooltip in Disco2
+- Add LabeledEntry widget and corresponding unit tests for functionality
+- Update plugin button implementation for theme compatibility using tk.Button
+- Refactor configuration handling and improve plugin initialization in Disco2
+- Integrate disco_settings into Disco2 initialization in plugin_start3
+- Introduce Configuration data structure and integrate into plugin settings
+- Update theme integration in plugin preferences and application button
+- Add database operation queuing for journal events in EdJournalDispatcher
+- Implement StarSystem data structure and update handling in DbManagerStarSystem and JournalImporter
+- Enhance logging for body genus creation in DbManagerStarSystem
+- Add species attribute to ScanOrganic and update logging for body scans
+- Implement ScanOrganic data handling in JournalImporter and update keys for organic scans
+- Update JournalImporter to use star_system_signals_update for signal entries
+- Update JournalImporter to handle star system body signals events
+- Update logging format in JournalImporter for better readability
+- Enhance star system updates to handle ScanBaryCentre events in journal importer
+- Update jump and scan event filter to include carrier jump events
+- Add carrier jump events to EDMC event filter
+- Update journal importer to handle carrier jump events and enhance star system updates
+- Add TBodyFeatures entity for detailed celestial body characteristics and update relationships in existing entities
+- Enhance star system and celestial body models with additional attributes and relationships
+- Add new entity classes and properties for celestial body attributes in database models
+- Update star system event handling to include body count and FSS discovery scan processing
+- Implement star system event update logic in JournalImporter and enhance database management for star systems
+- Add star class as optional field in star system entity definition and initialize database manager for star system in DbProcessor
+- Add EDScanTypes and EDScanOrganicTypes classes with definitions for scan types and organic scan types. Enhance KeysExtractor with new command line options for extracting scan types from JSON input.
+- Add logbackupcount and logmaxfilesize to cSpell words for improved spell checking
+- Update key definitions and improve formatting in keys extractor
+- Enhance KeysExtractor with command line options for key extraction
+- Update event filter to use EDMCEventFilter and add tools.txt for processing commands
+- Refactor event filtering and add EDMCKeys for better maintainability
+- Add "RefuelAll" to unwanted event filter in journal entry processing
+- Add "Undocked" to cSpell words in settings.json
+- Add unwanted event filter to journal entry processing in load.py
+- Enhance database management with Disco2Entities and entity definitions
+- Implement TStarSystem and related entities with example usage in Pony ORM
+- Add models for TStarSystem and TStarSystemFeature with entity definitions and timestamp formatting
+- Add database module with DatabaseManager and DbProcessor, enhance README and documentation
+- Implement database processing capabilities with DbProcessor and integrate it into Disco2
+- Add comprehensive OOP Pony ORM example with DatabaseManager, entity definitions, and detailed documentation
+- Refactor Disco2 and EdJournalDispatcher to use App instance, add DatabaseManager and DbProcessor classes
+- Implement Pony ORM compatibility with Python 3.11+
+- Add comprehensive Pony ORM examples including SQL-based and simplified demonstrations
+- Implement start/stop methods in App class for managing application services; enhance LogsBackgroundWorker integration
+- Implement LogsBackgroundWorker class for background logging; add start/stop methods and logging messages
+- Update logging path in App class to include plugin name; enhance log organization
+- Enhance logging configuration and initialization; add debug mode support
+- Integrate App class and logging server; refactor imports and initialization
+- Add comprehensive project configuration template for AI agents in Python and Shell
+
+### Changed
+- Add RotatingLabel and TabbedForm widgets with comprehensive demos and tests
+- Improve type hinting and clean up unused methods in DbManagerStarSystem
+- Remove unused database model files and refactor event handling in JournalImporter for body signals, codexes, and genus scans.
+- Add faction data and conflicts to o.json
+- Update type hints and improve code structure in database, keys, models, journal_importer, and keys_extractor modules
+- Enhance docstrings for clarity and consistency across core, database, engines, keys, logs, models, and load modules
+- Rename entity definition functions and update database manager for star system integration
+- Update purpose descriptions in keys.py and keys_extractor.py for clarity and consistency
+- Refactor event filtering to use EDEventNames for improved clarity and maintainability. Update journal entry handling to utilize EDKeys for event retrieval. Enhance keys extractor by cleaning up unnecessary imports.
+- Add keys extraction tool and key definitions file
+- Add database models for body features, codex, genuses, signals, systems, and system features
+- Rename queue attributes in EdJournalDispatcher and update related references
+- Update imports in Disco2 and DatabaseManager to use core module, adjust tests for app initialization
+- Move App and Disco2 classes to core module and update imports
+- Enhance Disco2 Plugin: Logging, Documentation, and ORM Examples
+- Add comprehensive documentation and tests for EDMC-Disco2 plugin
+- Refactor and enhance docstrings across multiple modules
+- Clean up start/stop methods in App class; remove commented-out code and improve type hints
+- Refactor module imports and enhance logging functionality; add lazy loading for engines
+- Refactor logging and networking modules for improved performance and lazy loading
+- Add testing framework and initial tests for engines module
+- Refactor and enhance documentation for Tkinter widgets; add new threaded logs processor and network utility module
+- Refactor command line argument methods and add deprecation warnings; enhance clipboard handling in Qt
+- Add TODO documentation for logging subsystem enhancements
+- Add configuration documentation for disco2 plugin
+- Add EdJournalDispatcher class with queue management
+- Example journal logs
+- Add pony ORM  to project
+- Refactor docstrings in load.py to remove unnecessary line breaks
+- Add initial data.py file with header and purpose section
+- Add type annotations for author and version variables; introduce plugin name
+- Refactor Disco2 class to inherit from BLogProcessor and BLogClient; add constructor for initialization
+- Refactor docstring formatting in journal_dispatcher method of Disco2 class
+- Remove unnecessary blank line in journal_entry function in load.py
+- Add Disco2 engine class and integrate journal dispatcher in load.py
+- Add initial plugin structure and journal importer script
+- Add initial module structure and base classes for jsktoolbox
+- Add initial project files, including images and configuration
+- Initial commit
+
+### Fixed
+- Remove unnecessary config.save() call in prefs_changed function
+- Update body_id check in DbManagerStarSystem to use event data
+- Correct variable names for star system and body attributes in database models
+- Correct wording in comment for plugin directory initialization in App class
