@@ -1164,6 +1164,8 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.APPROACH_BODY: True,
         EDEventNames.APPROACH_SETTLEMENT: True,
         EDEventNames.CARRIER_JUMP: True,
+        EDEventNames.COLLECT_CARGO: True,
+        EDEventNames.COLLECT_ITEMS: True,
         EDEventNames.CREW_LAUNCH_FIGHTER: True,
         EDEventNames.DOCKING_DENIED: True,
         EDEventNames.DOCK_SRV: True,
@@ -1176,10 +1178,26 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.LAUNCH_SRV: True,
         EDEventNames.LEAVE_BODY: True,
         EDEventNames.LIFTOFF: True,
+        EDEventNames.MATERIAL_COLLECTED: True,
         EDEventNames.RECEIVE_TEXT: True,
         EDEventNames.SRV_DESTROYED: True,
         EDEventNames.TOUCHDOWN: True,
         EDEventNames.UNDER_ATTACK: True,
+    }
+
+    # Cargo Event Filter
+    cargo_event_filter: Dict[str, bool] = {
+        EDEventNames.CARGO: True,
+        EDEventNames.CARGO_DEPOT: True,
+        EDEventNames.CARGO_TRANSFER: True,
+        EDEventNames.EJECT_CARGO: True,
+    }
+
+    # Collected Event Filter
+    collected_event_filter: Dict[str, bool] = {
+        EDEventNames.COLLECT_CARGO: True,
+        EDEventNames.COLLECT_ITEMS: True,
+        EDEventNames.MATERIAL_COLLECTED: True,
     }
 
     # Status Event Filter

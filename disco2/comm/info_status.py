@@ -190,6 +190,32 @@ class InfoMessageParser(NoNewAttributes):
                 info_msg = InfoMessage(
                     message=f"{time_str}💫 FSD Jump to {raw_data.get(EDKeys.SYSTEM_ALLEGIANCE, 'Unknown Allegiance')} system: {raw_data.get(EDKeys.STAR_SYSTEM, 'Unknown System')}",
                 )
+        # Collected Events
+        elif event_type in EDMCEventFilter.collected_event_filter:
+            if event_type == EDEventNames.MATERIAL_COLLECTED:
+                info_msg = InfoMessage(
+                    message=f"{time_str}🔬 Materials Collected - Category: {raw_data.get(EDKeys.CATEGORY, 'Unknown')}, Name: {raw_data.get(EDKeys.NAME_LOCALISED, 'Unknown')}, Count: {raw_data.get(EDKeys.COUNT, 'Unknown')}",
+                )
+            elif event_type == EDEventNames.COLLECT_CARGO:
+                if raw_data.get(EDKeys.STOLEN) == "false":
+                    info_msg = InfoMessage(
+                        message=f"{time_str}📦 Cargo Collected - Type: {raw_data.get(EDKeys.TYPE_LOCALISED, 'Unknown')}",
+                    )
+                else:
+                    info_msg = InfoMessage(
+                        message=f"{time_str}📦 Stolen Cargo Collected - Type: {raw_data.get(EDKeys.TYPE_LOCALISED, 'Unknown')}",
+                        foreground_color="red",
+                    )
+            elif event_type == EDEventNames.COLLECT_ITEMS:
+                if raw_data.get(EDKeys.STOLEN) == "false":
+                    info_msg = InfoMessage(
+                        message=f"{time_str}📦 Items Collected - Type: {raw_data.get(EDKeys.TYPE_LOCALISED, 'Unknown')}, Name: {raw_data.get(EDKeys.NAME_LOCALISED, 'Unknown')}, Count: {raw_data.get(EDKeys.COUNT, 'Unknown')}",
+                    )
+                else:
+                    info_msg = InfoMessage(
+                        message=f"{time_str}📦 Stolen Items Collected - Type: {raw_data.get(EDKeys.TYPE_LOCALISED, 'Unknown')}, Name: {raw_data.get(EDKeys.NAME_LOCALISED, 'Unknown')}, Count: {raw_data.get(EDKeys.COUNT, 'Unknown')}",
+                        foreground_color="red",
+                    )
 
         return info_msg
 
