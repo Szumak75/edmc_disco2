@@ -6,6 +6,7 @@ Created: 2026-03-04
 Purpose: Info and Status Message Parsers for EDMC events.
 """
 
+from email import message
 from typing import Any, Dict
 from tkinter import font as tkFont
 
@@ -189,6 +190,19 @@ class InfoMessageParser(NoNewAttributes):
             elif event_type == EDEventNames.FSD_JUMP:
                 info_msg = InfoMessage(
                     message=f"{time_str}💫 FSD Jump to {raw_data.get(EDKeys.SYSTEM_ALLEGIANCE, 'Unknown Allegiance')} system: {raw_data.get(EDKeys.STAR_SYSTEM, 'Unknown System')}",
+                )
+            elif event_type == EDEventNames.SUPERCRUISE_ENTRY:
+                info_msg = InfoMessage(
+                    message=f"{time_str}🚀 Entering Supercruise in {raw_data.get(EDKeys.STAR_SYSTEM, 'Unknown System')}",
+                )
+            elif event_type == EDEventNames.SUPERCRUISE_EXIT:
+                message = f"{time_str}🚀 Exiting Supercruise in {raw_data.get(EDKeys.STAR_SYSTEM, 'Unknown System')}, Body: {raw_data.get(EDKeys.BODY, 'Unknown Body')}"
+                if raw_data.get(EDKeys.BODY_TYPE, "Null") != "Null":
+                    message += (
+                        f", Body Type: {raw_data.get(EDKeys.BODY_TYPE, 'Unknown Type')}"
+                    )
+                info_msg = InfoMessage(
+                    message=message,
                 )
         # Collected Events
         elif event_type in EDMCEventFilter.collected_event_filter:

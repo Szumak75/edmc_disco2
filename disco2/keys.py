@@ -1183,6 +1183,8 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.SRV_DESTROYED: True,
         EDEventNames.TOUCHDOWN: True,
         EDEventNames.UNDER_ATTACK: True,
+        EDEventNames.SUPERCRUISE_ENTRY: True,
+        EDEventNames.SUPERCRUISE_EXIT: True,
     }
 
     # Cargo Event Filter
@@ -1226,6 +1228,8 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.LIFTOFF: True,
         EDEventNames.SRV_DESTROYED: True,
         EDEventNames.TOUCHDOWN: True,
+        EDEventNames.SUPERCRUISE_ENTRY: True,
+        EDEventNames.SUPERCRUISE_EXIT: True,
     }
 
     # Unwanted Event Filter
