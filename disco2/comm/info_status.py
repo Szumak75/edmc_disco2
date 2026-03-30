@@ -166,10 +166,10 @@ class InfoMessageParser(NoNewAttributes):
         elif event_type in EDMCEventFilter.vessel_event_filter:
             if event_type == EDEventNames.LIFTOFF:
                 if raw_data.get(EDKeys.ON_PLANET, False):
-                    info_msg = InfoMessage(message=f"{time_str}🚀 Vessel Liftoff!")
+                    info_msg = InfoMessage(message=f"{time_str}🚀 Vessel Liftoff")
             elif event_type == EDEventNames.TOUCHDOWN:
                 if raw_data.get(EDKeys.ON_PLANET, False):
-                    info_msg = InfoMessage(message=f"{time_str}🛬 Vessel Touchdown!")
+                    info_msg = InfoMessage(message=f"{time_str}🛬 Vessel Touchdown")
             elif event_type == EDEventNames.APPROACH_BODY:
                 info_msg = InfoMessage(
                     message=f"{time_str}🌍 Approaching {raw_data.get(EDKeys.BODY, 'Unknown Body')}!",
