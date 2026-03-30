@@ -1103,14 +1103,14 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
 
     # Disco2 Message Event Filter
     location_event_filter: Dict[str, bool] = {
-        EDEventNames.LOCATION: True,
-        EDEventNames.FSD_TARGET: True,
-        EDEventNames.FSD_JUMP: True,
-        EDEventNames.NAV_ROUTE_CLEAR: True,
-        EDEventNames.CARRIER_JUMP_REQUEST: True,
         EDEventNames.CARRIER_JUMP: True,
         EDEventNames.CARRIER_JUMP_CANCELLED: True,
+        EDEventNames.CARRIER_JUMP_REQUEST: True,
         EDEventNames.CARRIER_LOCATION: True,
+        EDEventNames.FSD_JUMP: True,
+        EDEventNames.FSD_TARGET: True,
+        EDEventNames.LOCATION: True,
+        EDEventNames.NAV_ROUTE_CLEAR: True,
     }
 
     # ScreenShot Event Filter
@@ -1121,16 +1121,16 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
     # StarSystem Data Container Event Filter
     star_system_data_container_event_filter: Dict[str, bool] = {
         # EDEventNames.LOCATION: True,
-        EDEventNames.FSD_JUMP: True,
-        EDEventNames.CARRIER_JUMP: True,
-        # EDEventNames.SUPERCRUISE_ENTRY: True,
-        EDEventNames.SUPERCRUISE_EXIT: True,
         # EDEventNames.SUPERCRUISE_DESTINATION_DROP: True,
+        # EDEventNames.SUPERCRUISE_ENTRY: True,
         EDEventNames.APPROACH_BODY: True,
-        EDEventNames.LEAVE_BODY: True,
         EDEventNames.APPROACH_SETTLEMENT: True,
-        EDEventNames.EMBARK: True,
+        EDEventNames.CARRIER_JUMP: True,
         EDEventNames.DISEMBARK: True,
+        EDEventNames.EMBARK: True,
+        EDEventNames.FSD_JUMP: True,
+        EDEventNames.LEAVE_BODY: True,
+        EDEventNames.SUPERCRUISE_EXIT: True,
     }
 
     # Jump & Scan Event Filter
@@ -1140,9 +1140,9 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.FSD_JUMP: True,
         EDEventNames.FSD_TARGET: True,
         EDEventNames.FSS_DISCOVERY_SCAN: True,
+        EDEventNames.SAA_SCAN_COMPLETE: True,
         EDEventNames.SCAN: True,
         EDEventNames.SCAN_BARY_CENTRE: True,
-        EDEventNames.SAA_SCAN_COMPLETE: True,
     }
 
     # Jump Event Filter
@@ -1153,68 +1153,73 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
 
     # Body Signals Event Filter
     body_signals_event_filter: Dict[str, bool] = {
+        EDEventNames.CODEX_ENTRY: True,
         EDEventNames.FSS_BODY_SIGNALS: True,
         EDEventNames.SAA_SIGNALS_FOUND: True,
-        EDEventNames.CODEX_ENTRY: True,
         EDEventNames.SCAN_ORGANIC: True,
     }
 
     # Info Event Filter
     info_event_filter: Dict[str, bool] = {
-        EDEventNames.FRIENDS: True,
-        EDEventNames.RECEIVE_TEXT: True,
-        EDEventNames.UNDER_ATTACK: True,
+        EDEventNames.APPROACH_BODY: True,
+        EDEventNames.APPROACH_SETTLEMENT: True,
+        EDEventNames.CARRIER_JUMP: True,
+        EDEventNames.CREW_LAUNCH_FIGHTER: True,
         EDEventNames.DOCKING_DENIED: True,
-        EDEventNames.FSS_SIGNAL_DISCOVERED: True,
-        EDEventNames.LIFTOFF: True,
-        EDEventNames.TOUCHDOWN: True,
-        EDEventNames.LAUNCH_SRV: True,
         EDEventNames.DOCK_SRV: True,
-        EDEventNames.SRV_DESTROYED: True,
-        EDEventNames.LAUNCH_FIGHTER: True,
         EDEventNames.FIGHTER_DESTROYED: True,
         EDEventNames.FIGHTER_REBUILT: True,
-        EDEventNames.CREW_LAUNCH_FIGHTER: True,
-        EDEventNames.APPROACH_BODY: True,
+        EDEventNames.FRIENDS: True,
+        EDEventNames.FSD_JUMP: True,
+        EDEventNames.FSS_SIGNAL_DISCOVERED: True,
+        EDEventNames.LAUNCH_FIGHTER: True,
+        EDEventNames.LAUNCH_SRV: True,
         EDEventNames.LEAVE_BODY: True,
-        EDEventNames.APPROACH_SETTLEMENT: True,
+        EDEventNames.LIFTOFF: True,
+        EDEventNames.RECEIVE_TEXT: True,
+        EDEventNames.SRV_DESTROYED: True,
+        EDEventNames.TOUCHDOWN: True,
+        EDEventNames.UNDER_ATTACK: True,
     }
 
     # Status Event Filter
     status_event_filter: Dict[str, bool] = {
         EDEventNames.DOCKED: True,
-        EDEventNames.UNDOCKED: True,
+        EDEventNames.DOCKING_CANCELLED: True,
         EDEventNames.DOCKING_GRANTED: True,
         EDEventNames.DOCKING_REQUESTED: True,
-        EDEventNames.DOCKING_CANCELLED: True,
         EDEventNames.DOCKING_TIMEOUT: True,
+        EDEventNames.UNDOCKED: True,
     }
 
     # Vessel Event Filter
     vessel_event_filter: Dict[str, bool] = {
-        EDEventNames.LAUNCH_SRV: True,
+        EDEventNames.APPROACH_BODY: True,
+        EDEventNames.APPROACH_SETTLEMENT: True,
+        EDEventNames.CARRIER_JUMP: True,
+        EDEventNames.CREW_LAUNCH_FIGHTER: True,
         EDEventNames.DOCK_SRV: True,
-        EDEventNames.SRV_DESTROYED: True,
-        EDEventNames.LAUNCH_FIGHTER: True,
         EDEventNames.FIGHTER_DESTROYED: True,
         EDEventNames.FIGHTER_REBUILT: True,
-        EDEventNames.CREW_LAUNCH_FIGHTER: True,
-        EDEventNames.LIFTOFF: True,
-        EDEventNames.TOUCHDOWN: True,
-        EDEventNames.APPROACH_BODY: True,
+        EDEventNames.FSD_JUMP: True,
+        EDEventNames.LAUNCH_FIGHTER: True,
+        EDEventNames.LAUNCH_SRV: True,
         EDEventNames.LEAVE_BODY: True,
+        EDEventNames.LIFTOFF: True,
+        EDEventNames.SRV_DESTROYED: True,
+        EDEventNames.TOUCHDOWN: True,
     }
 
     # Unwanted Event Filter
     unwanted_event_filter: Dict[str, bool] = {
         EDEventNames.FILEHEADER: True,
         EDEventNames.LOAD_GAME: True,
+        EDEventNames.MISSIONS: True,
         EDEventNames.MISSION_ABANDONED: True,
         EDEventNames.MISSION_ACCEPTED: True,
         EDEventNames.MISSION_COMPLETED: True,
         EDEventNames.MISSION_FAILED: True,
         EDEventNames.MISSION_REDIRECTED: True,
-        EDEventNames.MISSIONS: True,
         EDEventNames.MODULE_BUY: True,
         EDEventNames.MODULE_RETRIEVE: True,
         EDEventNames.MODULE_SELL: True,
@@ -1228,14 +1233,14 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.REPAIR_ALL: True,
         EDEventNames.RESERVOIR_REPLENISHED: True,
         EDEventNames.SEND_TEXT: True,
-        EDEventNames.SHIP_LOCKER: True,
         EDEventNames.SHIPYARD_BUY: True,
         EDEventNames.SHIPYARD_NEW: True,
         EDEventNames.SHIPYARD_SELL: True,
         EDEventNames.SHIPYARD_SWAP: True,
         EDEventNames.SHIPYARD_TRANSFER: True,
-        EDEventNames.STATISTICS: True,
+        EDEventNames.SHIP_LOCKER: True,
         EDEventNames.SHUTDOWN: True,
+        EDEventNames.STATISTICS: True,
     }
 
 

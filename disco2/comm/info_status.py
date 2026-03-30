@@ -172,11 +172,23 @@ class InfoMessageParser(NoNewAttributes):
                     info_msg = InfoMessage(message=f"{time_str}🛬 Vessel Touchdown")
             elif event_type == EDEventNames.APPROACH_BODY:
                 info_msg = InfoMessage(
-                    message=f"{time_str}🌍 Approaching {raw_data.get(EDKeys.BODY, 'Unknown Body')}!",
+                    message=f"{time_str}🌍 Approaching {raw_data.get(EDKeys.BODY, 'Unknown Body')}",
                 )
             elif event_type == EDEventNames.LEAVE_BODY:
                 info_msg = InfoMessage(
-                    message=f"{time_str}🌌 Leaving {raw_data.get(EDKeys.BODY, 'Unknown Body')}!",
+                    message=f"{time_str}🌌 Leaving {raw_data.get(EDKeys.BODY, 'Unknown Body')}",
+                )
+            elif event_type == EDEventNames.APPROACH_SETTLEMENT:
+                info_msg = InfoMessage(
+                    message=f"{time_str}🏙️ Approaching {raw_data.get(EDKeys.NAME, 'Unknown Settlement')} on body: {raw_data.get(EDKeys.BODY_NAME, 'Unknown Body')}",
+                )
+            elif event_type == EDEventNames.CARRIER_JUMP:
+                info_msg = InfoMessage(
+                    message=f"{time_str}💫 Carrier Jump to {raw_data.get(EDKeys.SYSTEM_ALLEGIANCE, 'Unknown Allegiance')} system: {raw_data.get(EDKeys.STAR_SYSTEM, 'Unknown System')}",
+                )
+            elif event_type == EDEventNames.FSD_JUMP:
+                info_msg = InfoMessage(
+                    message=f"{time_str}💫 FSD Jump to {raw_data.get(EDKeys.SYSTEM_ALLEGIANCE, 'Unknown Allegiance')} system: {raw_data.get(EDKeys.STAR_SYSTEM, 'Unknown System')}",
                 )
 
         return info_msg
