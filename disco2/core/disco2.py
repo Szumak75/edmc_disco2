@@ -39,7 +39,7 @@ from disco2.data import CurrentStarSystemMixin, JumpToStarSystemMixin
 if TYPE_CHECKING:
     from disco2.comm.dispatcher import Dispatcher
     from disco2.comm.db_processor import DbProcessor
-    from disco2.modules import ScreenshotProcessor
+    from disco2.modules import ScreenshotProcessor, VesselProcessor
 
 # Optional EDMC imports (not available during testing)
 try:
@@ -89,6 +89,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         SS_LABEL: str = "__star_system_label__"
         SSysQ: str = "__starsystem_queue__"
         STATUS_PROC: str = "__status_processor__"
+        VESSEL_PROC: str = "__vessel_processor__"
         WINDOW: str = "__main_window__"
 
     # #[CONSTRUCTOR]#######################################################################
@@ -105,7 +106,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         # Import V2 components
         from disco2.comm.dispatcher import Dispatcher
         from disco2.comm.db_processor import DbProcessor
-        from disco2.modules import ScreenshotProcessor
+        from disco2.modules import ScreenshotProcessor, VesselProcessor
 
         # Store app reference for lazy dialog initialization
         self._set_data(
@@ -154,6 +155,12 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
             value=screenshot_processor,
             set_default_type=ScreenshotProcessor,
         )
+        vessel_processor = VesselProcessor(app)
+        self._set_data(
+            key=self.__Keys.VESSEL_PROC,
+            value=vessel_processor,
+            set_default_type=VesselProcessor,
+        )
 
         # Create dedicated queue for Dispatcher → StarSystemGui communication
         starsystem_queue = Queue()
@@ -176,6 +183,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         dispatcher.register_screenshot_queue(screenshot_processor.input_queue)
         dispatcher.register_gui_queue(starsystem_queue)
         dispatcher.register_gui_queue(output_queue)
+        dispatcher.register_gui_queue(vessel_processor.input_queue)
 
         # Register GUI queues later when created
 
@@ -198,6 +206,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         self._db_processor.start()
         self._screenshot_processor.start()
         self._status_processor.start()
+        self._vessel_processor.start()
         self._capi_processor.start()
 
         # Start Dispatcher last
@@ -276,6 +285,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
             app: Optional[App] = self._get_data(key=self.__Keys.APP, default_value=None)
             screenshot_processor: "ScreenshotProcessor" = self._screenshot_processor
             starsystem_queue: Queue = self._starsystem_queue
+            vessel_processor: "VesselProcessor" = self._vessel_processor
             configuration: Optional[Configuration] = self._get_data(
                 key=self.__Keys.CONFIGURATION, default_value=None
             )
@@ -300,6 +310,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
                 app=app,
                 screenshot_processor=screenshot_processor,
                 starsystem_queue=starsystem_queue,
+                vessel_processor=vessel_processor,
                 configuration=configuration,
             )
 
@@ -379,6 +390,28 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
                 currentframe(),
             )
         return stat_proc
+
+    @property
+    def _vessel_processor(self) -> "VesselProcessor":
+        """Get vessel processor instance.
+
+        ### Returns:
+        VesselProcessor - The vessel processor instance.
+
+        ### Raises:
+        * RuntimeError: If vessel processor is not initialized.
+        """
+        from disco2.modules import VesselProcessor
+
+        proc: Optional[VesselProcessor] = self._get_data(self.__Keys.VESSEL_PROC)
+        if proc is None:
+            raise Raise.error(
+                "Vessel processor not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return proc
 
     @property
     def _capi_processor(self) -> CapiDiagnosticProcessor:
@@ -671,6 +704,10 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         self._screenshot_processor.stop()
         time.sleep(0.2)  # Allow screenshot processor to stop
 
+        # Stop vessel processor
+        self._vessel_processor.stop()
+        time.sleep(0.2)  # Allow vessel processor to stop
+
         # Stop status processor
         self._status_processor.stop()
         time.sleep(0.2)  # Allow status processor to stop
@@ -736,10 +773,16 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
                 # Update star_system with DB data
                 data: Optional[Union[Dict[str, Any], List]] = response.data
                 if not data:
-                    self.logger.message_debug = f"No DB data found for system_address {star_system.system_address}"
+                    self.logger.message_debug = (
+                        "No DB data found for system_address "
+                        f"{star_system.system_address}"
+                    )
                     raise Empty()
                 if isinstance(data, List):
-                    self.logger.message_warning = f"Unexpected list data for system_address {star_system.system_address}"
+                    self.logger.message_warning = (
+                        "Unexpected list data for system_address "
+                        f"{star_system.system_address}"
+                    )
                     raise Empty()  # No data found for system_address
 
                 if data.get("star_class") is not None:
@@ -802,7 +845,8 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
                 self.logger.message_debug = (
                     f"Output ScanMessage received for system: {msg.star_system}"
                 )
-                # For now, we just log the scan message. In the future, we could update the UI with scan progress or results.
+                # For now, we just log the scan message. In the future, we could
+                # update the UI with scan progress or results.
                 if (
                     msg.star_system
                     and msg.star_system == self.current_star_system.star_system
@@ -875,7 +919,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
 
         # get prefix
         prefix: str = ""
-        # scoopable star systems are more interesting, so we add a fuel pump emoji as a prefix to make them stand out in the UI
+        # Scoopable star systems get a fuel-pump prefix to stand out in the UI.
         if location.is_fuel_scoopable:
             prefix = f"⛽{prefix}"
         else:

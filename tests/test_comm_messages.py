@@ -16,8 +16,9 @@ from disco2.comm.messages import (
     DbQueryMessage,
     DbResponseMessage,
     ScreenshotProcessingMessage,
+    VesselMessage,
 )
-from disco2.data import StarSystem, StarSystemData
+from disco2.data import StarSystem, StarSystemData, VesselData
 from disco2.keys import ResponseDbQueryStatusKeys
 
 
@@ -182,6 +183,20 @@ class TestStarSystemDataAlias(unittest.TestCase):
         """Test that StarSystem remains an alias of StarSystemData."""
         self.assertIs(StarSystem, StarSystemData)
         self.assertIsInstance(StarSystemData(), StarSystem)
+
+
+class TestVesselMessage(unittest.TestCase):
+    """Test cases for VesselMessage."""
+
+    def test_initialization_with_vessel_data(self) -> None:
+        """Test VesselMessage initialization."""
+        vessel_data = VesselData()
+        vessel_data.ship_name = "Nomad"
+        msg = VesselMessage(vessel_data=vessel_data)
+
+        self.assertIs(msg.vessel_data, vessel_data)
+        self.assertEqual(msg.vessel_data.ship_name, "Nomad")
+        self.assertIsInstance(msg, DiscoMessage)
 
 
 # #[EOF]#############################################################################

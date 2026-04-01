@@ -19,15 +19,17 @@ from typing import Dict, Any, Optional
 from unittest.mock import MagicMock, patch, PropertyMock
 
 from disco2.core import App
-from disco2.comm.messages import StatusMessage
+from disco2.comm.messages import RawJournalMessage, StatusMessage, VesselMessage
 from disco2.modules import StatusClientMixin
 from disco2.modules import (
     PicConverter,
     _PCKeys,
     ScreenshotProcessor,
     StatusProcessor,
+    VesselGui,
+    VesselProcessor,
 )
-from disco2.data import Configuration
+from disco2.data import Configuration, InventoryData, VesselData
 
 
 class TestModulesBase(unittest.TestCase):
@@ -397,3 +399,56 @@ class TestPicConverter(TestModulesBase):
         # Assertions
         mock_image.open.assert_called_once()
         mock_img_instance.save.assert_called_once()
+
+
+class TestVesselModule(TestModulesBase):
+    """Tests for VesselProcessor and VesselGui."""
+
+    def test_vessel_gui_merges_updates_and_generates_title(self) -> None:
+        """Test VesselGui merge logic and dynamic tab title."""
+        gui = VesselGui(self.app, Queue())
+
+        loadout = VesselData()
+        loadout.ship_name = "Nomad"
+        loadout.ship_ident = "ZX-1"
+        loadout.reload_all = True
+
+        gui.process_message(VesselMessage(vessel_data=loadout))
+
+        update = VesselData()
+        update.inventory = []
+
+        inv = InventoryData()
+        inv.name = "tritium"
+        inv.count = 12
+        update.inventory.append(inv)
+        gui.process_message(VesselMessage(vessel_data=update))
+
+        self.assertEqual(gui.vessel_data.ship_name, "Nomad")
+        self.assertEqual(gui.vessel_data.inventory[0].count, 12)
+        self.assertEqual(gui.tab_title, "Nomad [ZX-1]")
+
+    def test_vessel_processor_emits_vessel_message(self) -> None:
+        """Test VesselProcessor transformation from RawJournalMessage."""
+        processor = VesselProcessor(self.app)
+        msg = RawJournalMessage(
+            cmdr="TestCmdr",
+            is_beta=False,
+            raw_data={
+                "timestamp": "2025-12-16T18:13:10Z",
+                "event": "Cargo",
+                "Vessel": "Ship",
+                "Count": 133,
+                "Inventory": [{"Name": "tritium", "Count": 133, "Stolen": 0}],
+            },
+        )
+
+        processor.process_message(msg)
+
+        out = processor.dialog_queue.get_nowait()
+        self.assertIsInstance(out, VesselMessage)
+        self.assertEqual(out.vessel_data.event, "Cargo")
+        self.assertEqual(out.vessel_data.inventory[0].name, "tritium")
+
+
+# #[EOF]#############################################################################

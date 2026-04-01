@@ -244,6 +244,19 @@ class TestDisco2(unittest.TestCase):
         # Cleanup
         disco.stop()
 
+    def test_vessel_processor_queue_is_registered_for_output_broadcast(self) -> None:
+        """Test that VesselProcessor input queue is registered in OutputDispatcher."""
+        disco = Disco2(app=self.app, config=self.config)
+
+        gui_queues = disco._dispatcher.output_dispatcher._get_data(  # type: ignore[attr-defined]
+            key="__gui_queues__"
+        )
+
+        self.assertIsNotNone(gui_queues)
+        self.assertIn(disco._vessel_processor.input_queue, gui_queues)
+
+        disco.stop()
+
 
 class TestDispatcher(unittest.TestCase):
     """Tests for Dispatcher class."""

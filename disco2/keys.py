@@ -1212,6 +1212,16 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.UNDOCKED: True,
     }
 
+    # Vessel Data Event Filter
+    vessel_data_event_filter: Dict[str, bool] = {
+        EDEventNames.LOADOUT: True,
+        EDEventNames.SHIP_LOCKER: True,
+        EDEventNames.MARKET_BUY: True,
+        EDEventNames.MARKET_SELL: True,
+        EDEventNames.CARGO: True,
+        EDEventNames.CARGO_TRANSFER: True,
+    }
+
     # Vessel Event Filter
     vessel_event_filter: Dict[str, bool] = {
         EDEventNames.APPROACH_BODY: True,
@@ -1260,7 +1270,6 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.SHIPYARD_SELL: True,
         EDEventNames.SHIPYARD_SWAP: True,
         EDEventNames.SHIPYARD_TRANSFER: True,
-        EDEventNames.SHIP_LOCKER: True,
         EDEventNames.SHUTDOWN: True,
         EDEventNames.STATISTICS: True,
     }

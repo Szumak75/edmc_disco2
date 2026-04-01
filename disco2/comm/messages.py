@@ -22,6 +22,7 @@ Message types:
 - InfoMessage: Display message with optional color/font for the info panel.
 - StatusMessage: Transient status bar message with configurable timeout.
 - LocationMessage: Carries current/jump-to star system state for GUI routing.
+- VesselMessage: Carries full or partial vessel state for the vessel GUI.
 - NotesUpdateMessage: Requests save/update of a notes record for body or system.
 - ProbesMessage: Requests persistence of a probe scan result to TProbes.
 """
@@ -42,7 +43,12 @@ from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.keys import EDKeys
 
-from disco2.data import CurrentStarSystem, JumpToStarSystem, StarSystemData
+from disco2.data import (
+    CurrentStarSystem,
+    JumpToStarSystem,
+    StarSystemData,
+    VesselData,
+)
 
 
 class DiscoMessage(BData):
@@ -901,7 +907,12 @@ class InfoMessage(DiscoMessage):
     # #[PRIVATE METHODS]###################################################################
     def __str__(self) -> str:
         """String representation for debugging."""
-        return f"InfoMessage(message='{self.message}', background_color='{self.background_color}', foreground_color='{self.foreground_color}', font='{self.font}')"
+        return (
+            f"InfoMessage(message='{self.message}', "
+            f"background_color='{self.background_color}', "
+            f"foreground_color='{self.foreground_color}', "
+            f"font='{self.font}')"
+        )
 
 
 class StatusMessage(DiscoMessage):
@@ -1015,6 +1026,52 @@ class LocationMessage(DiscoMessage):
     def __str__(self) -> str:
         """String representation for debugging."""
         return f"LocationMessage(star_system={self.star_system})"
+
+
+class VesselMessage(DiscoMessage):
+    """Message carrying partial or full VesselData updates for the GUI."""
+
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for internal storage in message objects."""
+
+        VESSEL_DATA: str = "__vm_vessel_data__"
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(self, vessel_data: VesselData) -> None:
+        """Initialize VesselMessage.
+
+        ### Arguments:
+        * vessel_data: VesselData - Partial or full vessel update payload.
+        """
+        super().__init__()
+        self._set_data(
+            key=self.__Keys.VESSEL_DATA,
+            value=vessel_data,
+            set_default_type=VesselData,
+        )
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def vessel_data(self) -> VesselData:
+        """Get the vessel payload.
+
+        ### Returns:
+        VesselData - Partial or full vessel update payload.
+        """
+        out: Optional[VesselData] = self._get_data(key=self.__Keys.VESSEL_DATA)
+        if out is None:
+            raise Raise.error(
+                "Vessel data is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
+
+    # #[PRIVATE METHODS]###################################################################
+    def __str__(self) -> str:
+        """String representation for debugging."""
+        return f"VesselMessage(event={self.vessel_data.event})"
 
 
 class NotesUpdateMessage(DiscoMessage):

@@ -25,6 +25,9 @@ if TYPE_CHECKING:
     from .starsystem import _SSGuiKeys as _SSGuiKeys
     from .status import StatusClientMixin as StatusClientMixin
     from .status import StatusProcessor as StatusProcessor
+    from .vessel import VesselFrame as VesselFrame
+    from .vessel import VesselGui as VesselGui
+    from .vessel import VesselProcessor as VesselProcessor
 
 __all__: List[str] = [
     "CapiDiagnosticProcessor",
@@ -35,6 +38,9 @@ __all__: List[str] = [
     "_SSGuiKeys",
     "StatusClientMixin",
     "StatusProcessor",
+    "VesselFrame",
+    "VesselGui",
+    "VesselProcessor",
 ]
 
 _EXPORT_MAP: Dict[str, Tuple[str, str]] = {
@@ -46,6 +52,9 @@ _EXPORT_MAP: Dict[str, Tuple[str, str]] = {
     "_SSGuiKeys": ("starsystem", "_SSGuiKeys"),
     "StatusClientMixin": ("status", "StatusClientMixin"),
     "StatusProcessor": ("status", "StatusProcessor"),
+    "VesselFrame": ("vessel", "VesselFrame"),
+    "VesselGui": ("vessel", "VesselGui"),
+    "VesselProcessor": ("vessel", "VesselProcessor"),
 }
 
 

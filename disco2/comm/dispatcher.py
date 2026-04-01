@@ -304,6 +304,13 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
             if status_msg and self.parent:
                 self.parent.send_to_output(status_msg)
 
+        # 9. Vessel Data Messages (e.g. Loadout, Ship Locker) - trigger GUI refresh
+        if event_type in EDMCEventFilter.vessel_data_event_filter:
+            if self.parent:
+                self.parent.send_to_output(
+                    msg=msg
+                )  # Send raw journal for now, can transform to specific VesselDataMessage if needed
+
     def _run(self) -> None:
         """Thread loop."""
         while not self.stopped:

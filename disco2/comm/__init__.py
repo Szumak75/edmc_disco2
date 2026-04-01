@@ -12,7 +12,7 @@ Exports all public classes from the comm subsystem:
 - Messages: DiscoMessage, RawJournalMessage, DbArchivalMessage,
   ScreenshotProcessingMessage, GuiUpdateMessage, DbQueryMessage,
   DbResponseMessage, ScanMessage, InfoMessage, StatusMessage, LocationMessage,
-  NotesUpdateMessage, ProbesMessage
+  VesselMessage, NotesUpdateMessage, ProbesMessage
 - Mixins: MessageConsumerMixin, MessageProducerMixin, QueryableMixin
 - Tk Mixins: TkConsumerMixin, TkQueryableMixin
 """
@@ -38,6 +38,7 @@ if TYPE_CHECKING:
         ScanMessage,
         ScreenshotProcessingMessage,
         StatusMessage,
+        VesselMessage,
     )
     from .mixins import MessageConsumerMixin, MessageProducerMixin, QueryableMixin
     from .widgets import TkConsumerMixin, TkQueryableMixin
@@ -62,6 +63,7 @@ __all__: List[str] = [
     "NotesUpdateMessage",
     "ProbesMessage",
     "StatusMessage",
+    "VesselMessage",
     "MessageConsumerMixin",
     "MessageProducerMixin",
     "QueryableMixin",
@@ -89,6 +91,7 @@ _EXPORT_MAP: Dict[str, Tuple[str, str]] = {
     "NotesUpdateMessage": ("messages", "NotesUpdateMessage"),
     "ProbesMessage": ("messages", "ProbesMessage"),
     "StatusMessage": ("messages", "StatusMessage"),
+    "VesselMessage": ("messages", "VesselMessage"),
     "MessageConsumerMixin": ("mixins", "MessageConsumerMixin"),
     "MessageProducerMixin": ("mixins", "MessageProducerMixin"),
     "QueryableMixin": ("mixins", "QueryableMixin"),
@@ -125,5 +128,6 @@ def __dir__() -> List[str]:
     List[str] - Sorted list of all exported names.
     """
     return sorted(__all__)
+
 
 # #[EOF]#######################################################################

@@ -198,6 +198,7 @@ See [EXAMPLES.md](docs/EXAMPLES.md) for complete templates and patterns.
   - `screenshot.py` - Screenshot processing (ScreenshotProcessor, PicConverter)
   - `starsystem.py` - Star system data processing (StarSystemProcessor)
   - `status.py` - Status message handling
+  - `vessel.py` - Vessel journal processing and vessel state GUI (VesselProcessor, VesselGui, VesselFrame)
 
 **Data & Models:**
 
@@ -218,6 +219,12 @@ See [EXAMPLES.md](docs/EXAMPLES.md) for complete templates and patterns.
   - `screenshot_config_panel.py`
 - **`disco2/dialogs/`** - Application dialogs (package)
   - `form_container.py`, `main_dialog.py`
+
+The main dialog now supports a dedicated `Vessel` tab with dynamic title updates
+based on `VesselData.ship_name` and optional `VesselData.ship_ident`, showing
+grouped ship overview, fitted modules, cargo inventory, and ShipLocker data.
+Vessel updates are delivered through the dispatcher broadcast path to
+`VesselProcessor`, which then forwards typed vessel messages to the GUI layer.
 
 **External Libraries (READ ONLY):**
 

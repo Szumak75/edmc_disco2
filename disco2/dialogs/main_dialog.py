@@ -29,7 +29,7 @@ from disco2.comm.messages import StatusMessage, InfoMessage
 from disco2.dialogs.form_container import FormContainer
 
 if TYPE_CHECKING:
-    from disco2.modules import ScreenshotProcessor, StarSystemGui
+    from disco2.modules import ScreenshotProcessor, StarSystemGui, VesselProcessor
     from disco2.core import App
 
 from disco2.keys import DialogKeys
@@ -61,6 +61,8 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         STATUS_STOP: str = "__status_stop__"
         STATUS_THREAD: str = "__status_thread__"
         TAB_FORM: str = "__tab_form__"
+        VESSEL_GUI: str = "__vessel_gui__"
+        VESSEL_TAB: str = "__vessel_tab__"
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(
@@ -69,6 +71,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         app: "App",
         screenshot_processor: "ScreenshotProcessor",
         starsystem_queue: Queue,
+        vessel_processor: Optional["VesselProcessor"],
         configuration: "Configuration",
     ) -> None:
         """Initialize the main dialog.
@@ -80,6 +83,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         * app: App - Application instance for logging.
         * screenshot_processor: ScreenshotProcessor - Screenshot processor (for accessing dialog_queue).
         * starsystem_queue: Queue - Queue registered with Dispatcher for star system events.
+        * vessel_processor: Optional[VesselProcessor] - Vessel processor providing dialog queue.
         * configuration: Configuration - Configuration instance for storing window geometry.
         """
         super().__init__(master=master)
@@ -118,6 +122,17 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
                 key=self.__Keys.STARSYSTEM_GUI,
                 value=starsystem_gui,
                 set_default_type=StarSystemGui,
+            )
+
+        if app and vessel_processor is not None:
+            from disco2.modules import VesselGui
+
+            vessel_gui = VesselGui(app, vessel_processor.dialog_queue)
+            vessel_gui.start_worker()
+            self._set_data(
+                key=self.__Keys.VESSEL_GUI,
+                value=vessel_gui,
+                set_default_type=VesselGui,
             )
 
         self.__setup_ui()
@@ -355,6 +370,12 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         if starsystem_gui:
             starsystem_gui.stop()  # type: ignore[union-attr]
 
+        vessel_gui: Optional[object] = self._get_data(
+            key=self.__Keys.VESSEL_GUI, default_value=None
+        )
+        if vessel_gui:
+            vessel_gui.stop()  # type: ignore[union-attr]
+
         try:
             self.__info_msg_stop_event.set()
         except RuntimeError:
@@ -533,6 +554,25 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
             self._set_data(
                 key=self.__Keys.STAR_SYSTEM_TAB,
                 value=FormContainer(self.__tabbed_form.add_tab("Star System")),
+                set_default_type=FormContainer,
+            )
+
+        vessel_gui = self._get_data(key=self.__Keys.VESSEL_GUI, default_value=None)
+        if vessel_gui:
+            vessel_frame = vessel_gui.create_frame(parent=self.__tabbed_form)
+            vessel_container = FormContainer(
+                self.__tabbed_form.add_tab(vessel_gui.tab_title, frame=vessel_frame)
+            )
+            vessel_gui.set_tab_binding(self.__tabbed_form, vessel_container.idx)
+            self._set_data(
+                key=self.__Keys.VESSEL_TAB,
+                value=vessel_container,
+                set_default_type=FormContainer,
+            )
+        else:
+            self._set_data(
+                key=self.__Keys.VESSEL_TAB,
+                value=FormContainer(self.__tabbed_form.add_tab("Vessel")),
                 set_default_type=FormContainer,
             )
 

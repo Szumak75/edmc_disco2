@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.30] - 2026-04-01
+
+### Fixed
+- Registered `VesselProcessor.input_queue` in `OutputDispatcher` so vessel journal broadcasts reach the vessel pipeline and update the GUI tab.
+
+## [0.9.29] - 2026-04-01
+
+### Added
+- Added `VesselMessage` and `disco2/modules/vessel.py` with `VesselProcessor`, `VesselGui`, and `VesselFrame` for vessel-specific GUI updates.
+
+### Changed
+- Integrated an optional `Vessel` tab into `Disco2MainDialog` with dynamic tab titles based on `ship_name` and `ship_ident`.
+- Initialized and stopped `VesselProcessor` in `Disco2` without registering it in `Dispatcher` yet.
+- Updated README to document the new vessel module and vessel tab behavior.
+
 ## [0.9.18] - 2026-03-28
 
 ### Added
