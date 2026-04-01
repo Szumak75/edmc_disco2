@@ -21,6 +21,53 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Add frame property to ScreenshotConfigPanel
 
+## [0.9.25] - 2026-04-01
+
+### Changed
+- Extended `VesselData` to process `MarketBuy` by incrementing matching `.inventory` entries.
+- Reused a shared inventory increment path for `toship` transfers and market buy events.
+- Updated README to describe market buy inventory synchronization.
+
+## [0.9.24] - 2026-04-01
+
+### Changed
+- Extended `VesselData` to process `MarketSell` by decrementing matching `.inventory` entries.
+- Reused a shared inventory decrement path for `tocarrier` transfers and market sale events.
+- Updated README to describe market-driven inventory synchronization.
+
+## [0.9.23] - 2026-04-01
+
+### Changed
+- Extended `VesselData` cargo transfer handling to process `Direction="tocarrier"` by decrementing `.inventory` and removing empty entries.
+- Updated README to describe vessel transfer-based inventory synchronization.
+
+## [0.9.22] - 2026-04-01
+
+### Added
+- Added `TransfersData` and `VesselData.transfers` for `CargoTransfer` journal records.
+
+### Changed
+- Extended `VesselData.update_from_event()` to apply `CargoTransfer` entries with `Direction="toship"` as incremental updates to `.inventory`.
+- Updated README to describe vessel cargo transfer support.
+
+## [0.9.21] - 2026-04-01
+
+### Added
+- Added `InventoryData` and `VesselData.inventory` support for `Cargo` journal records.
+
+### Changed
+- Extended `VesselData.update_from_event()` to handle both `Loadout` and `Cargo` events.
+- Updated README to describe vessel cargo support.
+
+## [0.9.20] - 2026-04-01
+
+### Added
+- Added `VesselData` with nested `FuelCapacityData`, `ModulesData`, `EngineeringData`, and `ModifiersData` to map `Loadout` journal records.
+- Added unit tests covering nested ship loadout parsing and non-`Loadout` event handling.
+
+### Changed
+- Updated `disco2.data` exports and README to include the new vessel data model.
+
 ## [0.9.19] - 2026-04-01
 
 ### Changed

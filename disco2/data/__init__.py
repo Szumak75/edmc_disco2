@@ -2,7 +2,7 @@
 """disco2.data package - data structures and models for disco2 plugin.
 
 Re-exports all public classes for backward-compatible imports:
-    from disco2.data import Configuration, StarSystemData, ...
+    from disco2.data import Configuration, StarSystemData, VesselData, ...
 """
 
 from disco2.data.config import Configuration
@@ -16,6 +16,15 @@ from disco2.data.starsystem import (
     StarSystem,
     StarSystemData,
 )
+from disco2.data.vessel import (
+    EngineeringData,
+    FuelCapacityData,
+    InventoryData,
+    ModifiersData,
+    ModulesData,
+    TransfersData,
+    VesselData,
+)
 
 __all__ = [
     "Configuration",
@@ -27,6 +36,13 @@ __all__ = [
     "SearchStarSystemMixin",
     "StarSystem",
     "StarSystemData",
+    "EngineeringData",
+    "FuelCapacityData",
+    "InventoryData",
+    "ModifiersData",
+    "ModulesData",
+    "TransfersData",
+    "VesselData",
 ]
 
 # #[EOF]#######################################################################
