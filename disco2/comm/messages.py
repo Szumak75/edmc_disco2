@@ -42,7 +42,7 @@ from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.keys import EDKeys
 
-from disco2.data import StarSystem, CurrentStarSystem, JumpToStarSystem
+from disco2.data import CurrentStarSystem, JumpToStarSystem, StarSystemData
 
 
 class DiscoMessage(BData):

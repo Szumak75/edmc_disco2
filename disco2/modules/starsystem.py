@@ -33,7 +33,7 @@ from disco2.data import (
     JumpToStarSystem,
     SearchStarSystem,
     SearchStarSystemMixin,
-    StarSystem,
+    StarSystemData,
 )
 from disco2.data.gfx import get_body_icon_key, get_icon_data
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
@@ -407,10 +407,10 @@ class StarSystemGui(
     def _enrich_star_system_from_db(
         self, star_system: Union["CurrentStarSystem", "SearchStarSystem"]
     ) -> None:
-        """Enrich StarSystem object with data from database.
+        """Enrich StarSystemData object with data from database.
 
         Queries database for star_class, body_count, and scanned_body_count
-        using system_address as identifier. Updates StarSystem properties
+        using system_address as identifier. Updates StarSystemData properties
         with retrieved data.
 
         ### Arguments:
@@ -564,7 +564,7 @@ class StarSystemGui(
             )
         return latest
 
-    def __restore_body_selection(self, star_system: StarSystem) -> None:
+    def __restore_body_selection(self, star_system: StarSystemData) -> None:
         """Restore the previously selected body in the info panel after a refresh.
 
         If a body was selected by the user before a background panel refresh
@@ -577,7 +577,7 @@ class StarSystemGui(
         not match star_system.system_address.
 
         ### Arguments:
-        * star_system: StarSystem - The newly refreshed star system data.
+        * star_system: StarSystemData - The newly refreshed star system data.
         """
         body_id: Optional[int] = self._get_data(key=_SSGuiKeys.SELECTED_BODY_ID)
         sel_addr: Optional[int] = self._get_data(key=_SSGuiKeys.SELECTED_SYSTEM_ADDRESS)
@@ -796,11 +796,11 @@ class StarSystemGui(
                 state=tk.NORMAL if entry_text else tk.DISABLED
             )
 
-    def __update_frame(self, star_system: StarSystem) -> None:
+    def __update_frame(self, star_system: StarSystemData) -> None:
         """Update the GUI frame with new star system data.
 
         ### Arguments:
-        * star_system: StarSystem - The star system data to display (CurrentStarSystem or SearchStarSystem).
+        * star_system: StarSystemData - The star system data to display (CurrentStarSystem or SearchStarSystem).
         """
         if self.__ss_frame:
             self.__update_controls()
@@ -809,11 +809,11 @@ class StarSystemGui(
             self.__update_info_panel(star_system)
             self.__restore_body_selection(star_system)
 
-    def __update_star_system_panel(self, star_system: StarSystem) -> None:
+    def __update_star_system_panel(self, star_system: StarSystemData) -> None:
         """Update the star system panel with sorted, filtered body list.
 
         ### Arguments:
-        * star_system: StarSystem - The star system data to display (CurrentStarSystem or SearchStarSystem).
+        * star_system: StarSystemData - The star system data to display (CurrentStarSystem or SearchStarSystem).
         """
         if not self.__ss_frame:
             return
@@ -837,11 +837,11 @@ class StarSystemGui(
             body_children: List[Dict] = children_map.get(body_data["body_id"], [])
             self.__ss_panel_row(panel, body_data, system_name, children=body_children)
 
-    def __update_info_panel(self, star_system: StarSystem) -> None:
+    def __update_info_panel(self, star_system: StarSystemData) -> None:
         """Update the info panel with enriched star system data.
 
         ### Arguments:
-        * star_system: StarSystem - The star system data to display (CurrentStarSystem or SearchStarSystem).
+        * star_system: StarSystemData - The star system data to display (CurrentStarSystem or SearchStarSystem).
         """
         if self.__ss_frame:
             info_panel: VerticalScrolledTkFrame = self.__ss_frame.sss_info_panel
@@ -2147,7 +2147,7 @@ class StarSystemGui(
         )
 
     def __notes_edit_system_cb(
-        self, star_system: StarSystem, current_note: str = ""
+        self, star_system: StarSystemData, current_note: str = ""
     ) -> None:
         """Open the notes editor dialog for a star system and save changes.
 
@@ -2157,7 +2157,7 @@ class StarSystemGui(
         triggers a GUI refresh via the existing ScanMessage mechanism.
 
         ### Arguments:
-        * star_system: StarSystem - The star system whose note should be edited.
+        * star_system: StarSystemData - The star system whose note should be edited.
         * current_note: str - Current note text to pre-load in the editor. Defaults to "".
         """
         from disco2.widgets import NotesEditorDialog
@@ -2241,14 +2241,14 @@ class StarSystemGui(
         self.__signals_toggle_state = not current_state
         self.__show_body_in_info_panel(bd, ch, sn)
 
-    def __system_notes_toggle_cb(self, star_system: StarSystem) -> None:
+    def __system_notes_toggle_cb(self, star_system: StarSystemData) -> None:
         """Callback for the system Notes section toggle button.
 
         Toggles the system notes display state and triggers a refresh
         of the system info panel content.
 
         ### Arguments:
-        * star_system: StarSystem - The star system whose notes section is toggled.
+        * star_system: StarSystemData - The star system whose notes section is toggled.
         """
         current_state: bool = self.__system_notes_toggle_state
         self.__system_notes_toggle_state = not current_state
@@ -2490,14 +2490,14 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         self.__setup_ui()
 
     # #[PUBLIC METHODS]####################################################################
-    def update_display(self, star_system: StarSystem) -> None:
+    def update_display(self, star_system: StarSystemData) -> None:
         """Update the display with the given star system data.
 
         ### Arguments:
-        * star_system: StarSystem - The star system data to display.
+        * star_system: StarSystemData - The star system data to display.
         """
         # Example: Update the star system frame title with the star system name
-        if not isinstance(star_system, StarSystem):
+        if not isinstance(star_system, StarSystemData):
             return
         if star_system.star_system:
             self.__ssf_set_name(name=star_system.star_system)

@@ -17,6 +17,7 @@ from disco2.comm.messages import (
     DbResponseMessage,
     ScreenshotProcessingMessage,
 )
+from disco2.data import StarSystem, StarSystemData
 from disco2.keys import ResponseDbQueryStatusKeys
 
 
@@ -172,6 +173,15 @@ class TestScreenshotProcessingMessage(unittest.TestCase):
         self.assertTrue(hasattr(msg, "system"))
         self.assertTrue(hasattr(msg, "body"))
         self.assertTrue(hasattr(msg, "cmdr"))
+
+
+class TestStarSystemDataAlias(unittest.TestCase):
+    """Test backward-compatible StarSystem alias."""
+
+    def test_star_system_alias_points_to_star_system_data(self) -> None:
+        """Test that StarSystem remains an alias of StarSystemData."""
+        self.assertIs(StarSystem, StarSystemData)
+        self.assertIsInstance(StarSystemData(), StarSystem)
 
 
 # #[EOF]#############################################################################

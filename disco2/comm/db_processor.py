@@ -845,7 +845,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                             )
 
     def _query_system_enrichment(self, query: Dict) -> Optional[Dict]:
-        """Query system enrichment data for StarSystem objects.
+        """Query system enrichment data for StarSystemData objects.
 
         Retrieves star_class, body_count, and scanned_body_count from database.
         Scanned bodies are those with TBodyFeatures that have either star_type

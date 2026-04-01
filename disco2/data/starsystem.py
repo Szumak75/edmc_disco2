@@ -6,7 +6,7 @@ Created: 2026-03-14
 Purpose: Star system data structures and mixins for the disco2 plugin.
 
 Provides classes representing Elite Dangerous star system state:
-- StarSystem: Base data structure (name, class, position, bodies).
+- StarSystemData: Base data structure (name, class, position, bodies).
 - CurrentStarSystem / CurrentStarSystemMixin: Currently visited system tracking.
 - JumpToStarSystem / JumpToStarSystemMixin: Pending jump target tracking.
 - SearchStarSystem / SearchStarSystemMixin: Search query system tracking.
@@ -21,11 +21,11 @@ from disco2.jsktoolbox.raisetool import Raise
 from disco2.keys import EDKeys, EDEventNames
 
 
-class StarSystem(BData):
+class StarSystemData(BData):
     """Data structure representing a star system."""
 
     class __Keys(object, metaclass=ReadOnlyClass):
-        """Internal keys for StarSystem BData storage."""
+        """Internal keys for StarSystemData BData storage."""
 
         BODY_COUNT: str = "__body_count__"
         BODY_ID: str = "__body_id__"
@@ -39,7 +39,7 @@ class StarSystem(BData):
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self) -> None:
-        """Initialize the StarSystem data structure."""
+        """Initialize the StarSystemData structure."""
         self._set_data(
             key=self.__Keys.STAR_SYSTEM, value=None, set_default_type=Optional[str]
         )
@@ -252,22 +252,22 @@ class StarSystem(BData):
         self._set_data(key=self.__Keys.SYSTEM_ADDRESS, value=value)
 
     # #[PUBLIC METHODS]####################################################################
-    def cast_to(self, target_class: Type["StarSystem"]) -> "StarSystem":
+    def cast_to(self, target_class: Type["StarSystemData"]) -> "StarSystemData":
         """Create a copy of this object as an instance of target_class.
 
         Equivalent to a C++ converting copy constructor. All field values are
         copied; the star_system_data_dict is shallow-copied.
 
         ### Arguments:
-        * target_class: Type[StarSystem] - The target subclass to instantiate.
+        * target_class: Type[StarSystemData] - The target subclass to instantiate.
 
         ### Returns:
-        StarSystem - A new instance of target_class with data copied from self.
+        StarSystemData - A new instance of target_class with data copied from self.
         """
         return target_class.from_star_system(self)
 
     def clear(self) -> None:
-        """Clear the StarSystem data structure."""
+        """Clear the StarSystemData structure."""
         self._clear_data(key=self.__Keys.BODY_COUNT)
         self._clear_data(key=self.__Keys.BODY_ID)
         self._clear_data(key=self.__Keys.BODY_NAME)
@@ -279,7 +279,7 @@ class StarSystem(BData):
         self._clear_data(key=self.__Keys.SYSTEM_ADDRESS)
 
     def update_from_event(self, event: Dict) -> None:
-        """Update StarSystem data from journal event data.
+        """Update StarSystemData from journal event data.
 
         ### Arguments:
         * event: Dict - Event data from Elite Dangerous journal.
@@ -336,18 +336,18 @@ class StarSystem(BData):
 
     # #[STATIC/CLASS METHODS]##############################################################
     @classmethod
-    def from_star_system(cls, source: "StarSystem") -> "StarSystem":
+    def from_star_system(cls, source: "StarSystemData") -> "StarSystemData":
         """Create a new instance of cls with data copied from source.
 
-        Equivalent to a C++ copy constructor, usable across the StarSystem
+        Equivalent to a C++ copy constructor, usable across the StarSystemData
         subclass hierarchy to convert between CurrentStarSystem,
-        JumpToStarSystem, SearchStarSystem, and StarSystem.
+        JumpToStarSystem, SearchStarSystem, and StarSystemData.
 
         ### Arguments:
-        * source: StarSystem - The source instance to copy data from.
+        * source: StarSystemData - The source instance to copy data from.
 
         ### Returns:
-        StarSystem - A new instance of cls (or its subclass) populated with
+        StarSystemData - A new instance of cls (or its subclass) populated with
         all field values from source. star_system_data_dict is shallow-copied.
         """
         target = cls()
@@ -364,15 +364,18 @@ class StarSystem(BData):
 
     # #[PRIVATE METHODS]###################################################################
     def __str__(self) -> str:
-        """Return string representation of the StarSystem data structure."""
+        """Return string representation of the StarSystemData structure."""
         return (
             f"{self._c_name}(star_system={self.star_system}, star_class={self.star_class}, "
             f"system_address={self.system_address}, star_position={self.star_position}"
         )
 
 
-class CurrentStarSystem(StarSystem):
-    """Data structure representing the current star system, extending StarSystem."""
+StarSystem = StarSystemData
+
+
+class CurrentStarSystem(StarSystemData):
+    """Data structure representing the current star system, extending StarSystemData."""
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self) -> None:
@@ -428,8 +431,8 @@ class CurrentStarSystemMixin(BData):
         self._set_data(key=self.__Keys.CURRENT_STAR_SYSTEM, value=value)
 
 
-class JumpToStarSystem(StarSystem):
-    """Data structure representing a star system being jumped to, extending StarSystem."""
+class JumpToStarSystem(StarSystemData):
+    """Data structure representing a star system being jumped to, extending StarSystemData."""
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self) -> None:
@@ -485,8 +488,8 @@ class JumpToStarSystemMixin(BData):
         self._set_data(key=self.__Keys.JUMP_TO_STAR_SYSTEM, value=value)
 
 
-class SearchStarSystem(StarSystem):
-    """Data structure representing the search star system, extending StarSystem."""
+class SearchStarSystem(StarSystemData):
+    """Data structure representing the search star system, extending StarSystemData."""
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self) -> None:

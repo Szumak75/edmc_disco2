@@ -19,7 +19,7 @@ import time
 from queue import Queue
 from disco2.comm.messages import CapiDataMessage, LocationMessage
 from disco2.core.app import App
-from disco2.data import Configuration, StarSystem
+from disco2.data import Configuration, StarSystemData
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
@@ -695,15 +695,15 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         self.logger.message_info = "EDMC plugin app action invoked"
         self._main_dialog.show()
 
-    def __enrich_star_system_from_db(self, star_system: StarSystem) -> None:
-        """Enrich StarSystem object with data from database.
+    def __enrich_star_system_from_db(self, star_system: StarSystemData) -> None:
+        """Enrich StarSystemData object with data from database.
 
         Queries database for star_class, body_count, and scanned_body_count
-        using system_address as identifier. Updates StarSystem properties
+        using system_address as identifier. Updates StarSystemData properties
         with retrieved data.
 
         ### Arguments:
-        * star_system: StarSystem - The star system object to enrich.
+        * star_system: StarSystemData - The star system object to enrich.
         """
         from disco2.comm.messages import DbQueryMessage, DbResponseMessage
         from queue import Queue, Empty
@@ -854,11 +854,11 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         if thread and thread.is_alive():
             thread.join(timeout=1.0)
 
-    def __update_location(self, location: StarSystem) -> None:
+    def __update_location(self, location: StarSystemData) -> None:
         """Update location labels in the GUI.
 
         ### Arguments:
-        * location: StarSystem - The current star system data structure.
+        * location: StarSystemData - The current star system data structure.
         """
         if location is None:
             return

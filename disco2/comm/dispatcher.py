@@ -52,7 +52,7 @@ from disco2.comm.messages import (
 )
 from disco2.comm.mixins import MessageConsumerMixin, MessageProducerMixin
 
-from disco2.data import CurrentStarSystem, JumpToStarSystem, StarSystem
+from disco2.data import CurrentStarSystem, JumpToStarSystem, StarSystemData
 
 
 class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):

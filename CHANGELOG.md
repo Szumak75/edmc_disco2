@@ -21,6 +21,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Add frame property to ScreenshotConfigPanel
 
+## [0.9.19] - 2026-04-01
+
+### Changed
+- Renamed the canonical `StarSystem` data class to `StarSystemData` and refactored internal type usage to follow the new name.
+- Kept `StarSystem` as a backward-compatible alias in `disco2.data` to preserve the public API for existing imports.
+- Updated README and inline module documentation for the renamed star system data model.
+
+### Fixed
+- Added a regression test covering the `StarSystem` to `StarSystemData` compatibility alias.
+
 ## [0.9.15] - 2026-03-18
 
 ### Added
