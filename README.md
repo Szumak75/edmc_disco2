@@ -204,7 +204,7 @@ See [EXAMPLES.md](docs/EXAMPLES.md) for complete templates and patterns.
 - **`disco2/data/`** - Data models (package)
   - `config.py` - Configuration data models
   - `starsystem.py` - StarSystemData, CurrentStarSystem, JumpToStarSystem
-  - `vessel.py` - VesselData and nested ship loadout/cargo/transfer/market inventory synchronization structures
+  - `vessel.py` - VesselData and nested ship loadout/cargo/transfer/market/locker data with reload-aware merge synchronization
   - `gfx.py` - Graphics data (formerly `gfx_data.py`)
 - **`disco2/models/`** - Database entity models (package, Pony ORM)
   - `system.py`, `body.py`, `signals.py`, `bio.py`, `codex.py`, `notes.py`, `probes.py`, `helpers.py`

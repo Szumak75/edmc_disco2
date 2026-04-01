@@ -13,6 +13,7 @@ from disco2.data import (
     EngineeringData,
     FuelCapacityData,
     InventoryData,
+    LockerItemData,
     ModifiersData,
     ModulesData,
     TransfersData,
@@ -84,6 +85,7 @@ class TestVesselData(unittest.TestCase):
         self.assertEqual(data.ship_name, "Silesia")
         self.assertEqual(data.ship_ident, "GWE-59")
         self.assertEqual(data.modules_value, 1148960)
+        self.assertTrue(data.reload_all)
         self.assertEqual(data.cargo_capacity, 1265)
         self.assertAlmostEqual(data.max_jump_range or 0.0, 33.481663)
         self.assertEqual(data.extra_data_dict["FutureField"], "retained")
@@ -142,6 +144,7 @@ class TestVesselData(unittest.TestCase):
         data.update_from_event(event)
 
         self.assertEqual(data.event, "Cargo")
+        self.assertTrue(data.reload_inventory)
         self.assertEqual(data.vessel, "Ship")
         self.assertEqual(len(data.inventory), 1)
 
@@ -151,26 +154,28 @@ class TestVesselData(unittest.TestCase):
         self.assertEqual(inventory.count, 133)
         self.assertEqual(inventory.stolen, 0)
 
-    def test_update_from_cargo_transfer_increments_inventory(self) -> None:
-        """Test that `CargoTransfer` increments existing inventory entries."""
+    def test_update_from_cargo_count_only_event_is_ignored(self) -> None:
+        """Test that `Cargo` without inventory payload is ignored."""
         data = VesselData()
+        data.ship = "panthermkii"
+
         data.update_from_event(
             {
-                "timestamp": "2025-12-16T18:13:10Z",
+                "timestamp": "2025-12-16T18:18:37Z",
                 "event": "Cargo",
                 "Vessel": "Ship",
-                "Count": 133,
-                "Inventory": [
-                    {
-                        "Name": "tritium",
-                        "Count": 133,
-                        "Stolen": 0,
-                    }
-                ],
+                "Count": 37,
             }
         )
 
-        data.update_from_event(
+        self.assertIsNone(data.event)
+        self.assertEqual(data.ship, "panthermkii")
+        self.assertEqual(data.inventory, [])
+
+    def test_update_from_cargo_transfer_increments_inventory(self) -> None:
+        """Test that `CargoTransfer` builds positive inventory deltas."""
+        partial = VesselData()
+        partial.update_from_event(
             {
                 "timestamp": "2025-12-15T22:38:01Z",
                 "event": "CargoTransfer",
@@ -189,39 +194,41 @@ class TestVesselData(unittest.TestCase):
             }
         )
 
-        self.assertEqual(data.event, "CargoTransfer")
-        self.assertEqual(len(data.transfers), 2)
-        self.assertIsInstance(data.transfers[0], TransfersData)
+        self.assertEqual(partial.event, "CargoTransfer")
+        self.assertEqual(len(partial.transfers), 2)
+        self.assertIsInstance(partial.transfers[0], TransfersData)
 
-        inventory_by_name = {item.name: item for item in data.inventory}
+        inventory_by_name = {item.name: item for item in partial.inventory}
+        self.assertEqual(inventory_by_name["tritium"].count, 193)
+        self.assertEqual(inventory_by_name["gold"].count, 10)
+
+        current = VesselData()
+        current.update_from_event(
+            {
+                "timestamp": "2025-12-16T18:13:10Z",
+                "event": "Cargo",
+                "Vessel": "Ship",
+                "Count": 133,
+                "Inventory": [
+                    {
+                        "Name": "tritium",
+                        "Count": 133,
+                        "Stolen": 0,
+                    }
+                ],
+            }
+        )
+        current.update_from_vessel(partial)
+
+        inventory_by_name = {item.name: item for item in current.inventory}
         self.assertEqual(inventory_by_name["tritium"].count, 326)
         self.assertEqual(inventory_by_name["gold"].count, 10)
         self.assertEqual(inventory_by_name["gold"].stolen, 0)
 
     def test_update_from_cargo_transfer_to_carrier_decrements_inventory(self) -> None:
-        """Test that `CargoTransfer` with `tocarrier` decrements inventory."""
-        data = VesselData()
-        data.update_from_event(
-            {
-                "timestamp": "2025-12-16T18:13:10Z",
-                "event": "Cargo",
-                "Vessel": "Ship",
-                "Count": 1365,
-                "Inventory": [
-                    {"Name": "polymers", "Count": 243, "Stolen": 0},
-                    {"Name": "foodcartridges", "Count": 37, "Stolen": 0},
-                    {"Name": "waterpurifiers", "Count": 19, "Stolen": 0},
-                    {"Name": "liquidoxygen", "Count": 600, "Stolen": 0},
-                    {"Name": "insulatingmembrane", "Count": 200, "Stolen": 0},
-                    {"Name": "powergenerators", "Count": 13, "Stolen": 0},
-                    {"Name": "computercomponents", "Count": 31, "Stolen": 0},
-                    {"Name": "copper", "Count": 130, "Stolen": 0},
-                    {"Name": "militarygradefabrics", "Count": 19, "Stolen": 0},
-                ],
-            }
-        )
-
-        data.update_from_event(
+        """Test that `CargoTransfer` with `tocarrier` builds negative deltas."""
+        partial = VesselData()
+        partial.update_from_event(
             {
                 "timestamp": "2025-12-16T18:26:30Z",
                 "event": "CargoTransfer",
@@ -274,34 +281,47 @@ class TestVesselData(unittest.TestCase):
             }
         )
 
-        inventory_by_name = {item.name: item for item in data.inventory}
-        self.assertNotIn("polymers", inventory_by_name)
-        self.assertNotIn("foodcartridges", inventory_by_name)
-        self.assertNotIn("waterpurifiers", inventory_by_name)
-        self.assertNotIn("powergenerators", inventory_by_name)
-        self.assertNotIn("computercomponents", inventory_by_name)
-        self.assertNotIn("militarygradefabrics", inventory_by_name)
+        partial_inventory_by_name = {item.name: item for item in partial.inventory}
+        self.assertEqual(partial_inventory_by_name["polymers"].count, -243)
+        self.assertEqual(partial_inventory_by_name["liquidoxygen"].count, -598)
+
+        current = VesselData()
+        current.update_from_event(
+            {
+                "timestamp": "2025-12-16T18:13:10Z",
+                "event": "Cargo",
+                "Vessel": "Ship",
+                "Count": 1365,
+                "Inventory": [
+                    {"Name": "polymers", "Count": 243, "Stolen": 0},
+                    {"Name": "foodcartridges", "Count": 37, "Stolen": 0},
+                    {"Name": "waterpurifiers", "Count": 19, "Stolen": 0},
+                    {"Name": "liquidoxygen", "Count": 600, "Stolen": 0},
+                    {"Name": "insulatingmembrane", "Count": 200, "Stolen": 0},
+                    {"Name": "powergenerators", "Count": 13, "Stolen": 0},
+                    {"Name": "computercomponents", "Count": 31, "Stolen": 0},
+                    {"Name": "copper", "Count": 130, "Stolen": 0},
+                    {"Name": "militarygradefabrics", "Count": 19, "Stolen": 0},
+                ],
+            }
+        )
+        current.update_from_vessel(partial)
+
+        inventory_by_name = {item.name: item for item in current.inventory}
+        self.assertEqual(inventory_by_name["polymers"].count, 0)
+        self.assertEqual(inventory_by_name["foodcartridges"].count, 0)
+        self.assertEqual(inventory_by_name["waterpurifiers"].count, 0)
+        self.assertEqual(inventory_by_name["powergenerators"].count, 0)
+        self.assertEqual(inventory_by_name["computercomponents"].count, 0)
+        self.assertEqual(inventory_by_name["militarygradefabrics"].count, 0)
         self.assertEqual(inventory_by_name["liquidoxygen"].count, 2)
         self.assertEqual(inventory_by_name["insulatingmembrane"].count, 17)
         self.assertEqual(inventory_by_name["copper"].count, 8)
 
     def test_update_from_market_sell_decrements_inventory(self) -> None:
-        """Test that `MarketSell` decrements inventory entries."""
-        data = VesselData()
-        data.update_from_event(
-            {
-                "timestamp": "2025-12-16T18:13:10Z",
-                "event": "Cargo",
-                "Vessel": "Ship",
-                "Count": 20,
-                "Inventory": [
-                    {"Name": "methaneclathrate", "Count": 20, "Stolen": 0},
-                    {"Name": "gold", "Count": 5, "Stolen": 0},
-                ],
-            }
-        )
-
-        data.update_from_event(
+        """Test that `MarketSell` builds negative inventory deltas."""
+        partial = VesselData()
+        partial.update_from_event(
             {
                 "timestamp": "2025-02-09T00:09:36Z",
                 "event": "MarketSell",
@@ -315,27 +335,33 @@ class TestVesselData(unittest.TestCase):
             }
         )
 
-        self.assertEqual(data.event, "MarketSell")
-        inventory_by_name = {item.name: item for item in data.inventory}
-        self.assertEqual(inventory_by_name["methaneclathrate"].count, 11)
-        self.assertEqual(inventory_by_name["gold"].count, 5)
+        partial_inventory_by_name = {item.name: item for item in partial.inventory}
+        self.assertEqual(partial.event, "MarketSell")
+        self.assertEqual(partial_inventory_by_name["methaneclathrate"].count, -9)
 
-    def test_update_from_market_buy_increments_inventory(self) -> None:
-        """Test that `MarketBuy` increments inventory entries."""
-        data = VesselData()
-        data.update_from_event(
+        current = VesselData()
+        current.update_from_event(
             {
                 "timestamp": "2025-12-16T18:13:10Z",
                 "event": "Cargo",
                 "Vessel": "Ship",
                 "Count": 20,
                 "Inventory": [
-                    {"Name": "tritium", "Count": 5, "Stolen": 0},
+                    {"Name": "methaneclathrate", "Count": 20, "Stolen": 0},
+                    {"Name": "gold", "Count": 5, "Stolen": 0},
                 ],
             }
         )
+        current.update_from_vessel(partial)
 
-        data.update_from_event(
+        inventory_by_name = {item.name: item for item in current.inventory}
+        self.assertEqual(inventory_by_name["methaneclathrate"].count, 11)
+        self.assertEqual(inventory_by_name["gold"].count, 5)
+
+    def test_update_from_market_buy_increments_inventory(self) -> None:
+        """Test that `MarketBuy` builds positive inventory deltas."""
+        partial = VesselData()
+        partial.update_from_event(
             {
                 "timestamp": "2025-02-14T22:49:37Z",
                 "event": "MarketBuy",
@@ -347,9 +373,164 @@ class TestVesselData(unittest.TestCase):
             }
         )
 
-        self.assertEqual(data.event, "MarketBuy")
-        inventory_by_name = {item.name: item for item in data.inventory}
+        partial_inventory_by_name = {item.name: item for item in partial.inventory}
+        self.assertEqual(partial.event, "MarketBuy")
+        self.assertEqual(partial_inventory_by_name["tritium"].count, 12)
+
+        current = VesselData()
+        current.update_from_event(
+            {
+                "timestamp": "2025-12-16T18:13:10Z",
+                "event": "Cargo",
+                "Vessel": "Ship",
+                "Count": 20,
+                "Inventory": [
+                    {"Name": "tritium", "Count": 5, "Stolen": 0},
+                ],
+            }
+        )
+        current.update_from_vessel(partial)
+
+        inventory_by_name = {item.name: item for item in current.inventory}
         self.assertEqual(inventory_by_name["tritium"].count, 17)
+
+    def test_update_from_vessel_merges_scalar_data(self) -> None:
+        """Test scalar and object merge behavior in `update_from_vessel`."""
+        current = VesselData()
+        current.ship = "adder"
+        current.ship_name = "Old Name"
+
+        partial = VesselData()
+        partial.ship = "anaconda"
+        partial.ship_name = "New Name"
+        partial.modules_value = 123
+
+        current.update_from_vessel(partial)
+
+        self.assertEqual(current.ship, "anaconda")
+        self.assertEqual(current.ship_name, "New Name")
+        self.assertEqual(current.modules_value, 123)
+
+    def test_update_from_vessel_reloads_all_data(self) -> None:
+        """Test full object reload triggered by `reload_all` flag."""
+        current = VesselData()
+        current.ship = "adder"
+        current.modules_value = 1
+
+        partial = VesselData()
+        partial.update_from_event(
+            {
+                "timestamp": "2025-12-10T20:53:33Z",
+                "event": "Loadout",
+                "Ship": "panthermkii",
+                "ShipID": 59,
+                "ModulesValue": 1148960,
+            }
+        )
+
+        current.update_from_vessel(partial)
+
+        self.assertEqual(current.ship, "panthermkii")
+        self.assertEqual(current.ship_id, 59)
+        self.assertEqual(current.modules_value, 1148960)
+        self.assertFalse(current.reload_all)
+
+    def test_update_from_vessel_reloads_inventory_only(self) -> None:
+        """Test inventory replacement triggered by `reload_inventory` flag."""
+        current = VesselData()
+        current.inventory = []
+        inventory_item = InventoryData()
+        inventory_item.name = "gold"
+        inventory_item.count = 50
+        inventory_item.stolen = 0
+        current.inventory.append(inventory_item)
+
+        partial = VesselData()
+        partial.update_from_event(
+            {
+                "timestamp": "2025-12-16T18:13:10Z",
+                "event": "Cargo",
+                "Vessel": "Ship",
+                "Count": 133,
+                "Inventory": [
+                    {
+                        "Name": "tritium",
+                        "Count": 133,
+                        "Stolen": 0,
+                    }
+                ],
+            }
+        )
+
+        current.update_from_vessel(partial)
+
+        inventory_by_name = {item.name: item for item in current.inventory}
+        self.assertNotIn("gold", inventory_by_name)
+        self.assertEqual(inventory_by_name["tritium"].count, 133)
+        self.assertFalse(current.reload_inventory)
+
+    def test_update_from_ship_locker_event_reloads_items(self) -> None:
+        """Test that `ShipLocker` builds a full items snapshot."""
+        partial = VesselData()
+        partial.update_from_event(
+            {
+                "timestamp": "2025-02-14T23:28:31Z",
+                "event": "ShipLocker",
+                "Items": [
+                    {
+                        "Name": "healthmonitor",
+                        "Name_Localised": "Health Monitor",
+                        "OwnerID": 0,
+                        "Count": 6,
+                    }
+                ],
+                "Components": [
+                    {
+                        "Name": "graphene",
+                        "OwnerID": 0,
+                        "Count": 1,
+                    }
+                ],
+                "Consumables": [
+                    {
+                        "Name": "healthpack",
+                        "Name_Localised": "Medkit",
+                        "OwnerID": 0,
+                        "Count": 99,
+                    }
+                ],
+                "Data": [
+                    {
+                        "Name": "atmosphericdata",
+                        "Name_Localised": "Atmospheric Data",
+                        "OwnerID": 0,
+                        "Count": 2,
+                    }
+                ],
+            }
+        )
+
+        self.assertEqual(partial.event, "ShipLocker")
+        self.assertTrue(partial.reload_items)
+        self.assertEqual(len(partial.items), 4)
+        self.assertIsInstance(partial.items[0], LockerItemData)
+
+        current = VesselData()
+        old_item = LockerItemData()
+        old_item.name = "obsolete"
+        old_item.count = 1
+        current.items = [old_item]
+
+        current.update_from_vessel(partial)
+
+        items_by_name = {item.name: item for item in current.items}
+        self.assertNotIn("obsolete", items_by_name)
+        self.assertEqual(items_by_name["healthmonitor"].count, 6)
+        self.assertEqual(items_by_name["healthmonitor"].category, "Items")
+        self.assertEqual(items_by_name["graphene"].category, "Components")
+        self.assertEqual(items_by_name["healthpack"].category, "Consumables")
+        self.assertEqual(items_by_name["atmosphericdata"].category, "Data")
+        self.assertFalse(current.reload_items)
 
 
 # #[EOF]#######################################################################

@@ -1129,6 +1129,159 @@ class TransfersData(_BaseVesselData):
         )
 
 
+class LockerItemData(_BaseVesselData):
+    """Data container for ShipLocker entries."""
+
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Internal keys for LockerItemData storage."""
+
+        CATEGORY: str = "__category__"
+        COUNT: str = "__count__"
+        NAME: str = "__name__"
+        NAME_LOCALISED: str = "__name_localised__"
+        OWNER_ID: str = "__owner_id__"
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(self) -> None:
+        """Initialize LockerItemData."""
+        super().__init__()
+        self._set_data(
+            key=self.__Keys.CATEGORY,
+            value=None,
+            set_default_type=Optional[str],
+        )
+        self._set_data(
+            key=self.__Keys.COUNT,
+            value=None,
+            set_default_type=Optional[int],
+        )
+        self._set_data(key=self.__Keys.NAME, value=None, set_default_type=Optional[str])
+        self._set_data(
+            key=self.__Keys.NAME_LOCALISED,
+            value=None,
+            set_default_type=Optional[str],
+        )
+        self._set_data(
+            key=self.__Keys.OWNER_ID,
+            value=None,
+            set_default_type=Optional[int],
+        )
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def category(self) -> Optional[str]:
+        """Get the ShipLocker section category."""
+
+        return self._get_data(key=self.__Keys.CATEGORY)
+
+    @category.setter
+    def category(self, value: Optional[str]) -> None:
+        """Set the ShipLocker section category.
+
+        ### Arguments:
+        * value: Optional[str] - Section category.
+        """
+        self._set_data(key=self.__Keys.CATEGORY, value=value)
+
+    @property
+    def count(self) -> Optional[int]:
+        """Get item count."""
+
+        return self._get_data(key=self.__Keys.COUNT)
+
+    @count.setter
+    def count(self, value: Optional[int]) -> None:
+        """Set item count.
+
+        ### Arguments:
+        * value: Optional[int] - Item count.
+        """
+        self._set_data(key=self.__Keys.COUNT, value=value)
+
+    @property
+    def name(self) -> Optional[str]:
+        """Get internal item name."""
+
+        return self._get_data(key=self.__Keys.NAME)
+
+    @name.setter
+    def name(self, value: Optional[str]) -> None:
+        """Set internal item name.
+
+        ### Arguments:
+        * value: Optional[str] - Internal item name.
+        """
+        self._set_data(key=self.__Keys.NAME, value=value)
+
+    @property
+    def name_localised(self) -> Optional[str]:
+        """Get localized item name."""
+
+        return self._get_data(key=self.__Keys.NAME_LOCALISED)
+
+    @name_localised.setter
+    def name_localised(self, value: Optional[str]) -> None:
+        """Set localized item name.
+
+        ### Arguments:
+        * value: Optional[str] - Localized item name.
+        """
+        self._set_data(key=self.__Keys.NAME_LOCALISED, value=value)
+
+    @property
+    def owner_id(self) -> Optional[int]:
+        """Get owner identifier."""
+
+        return self._get_data(key=self.__Keys.OWNER_ID)
+
+    @owner_id.setter
+    def owner_id(self, value: Optional[int]) -> None:
+        """Set owner identifier.
+
+        ### Arguments:
+        * value: Optional[int] - Owner identifier.
+        """
+        self._set_data(key=self.__Keys.OWNER_ID, value=value)
+
+    # #[PUBLIC METHODS]####################################################################
+    def clear(self) -> None:
+        """Clear LockerItemData state."""
+        self._clear_data(key=_BaseKeys.EXTRA_DATA)
+        self._clear_data(key=self.__Keys.CATEGORY)
+        self._clear_data(key=self.__Keys.COUNT)
+        self._clear_data(key=self.__Keys.NAME)
+        self._clear_data(key=self.__Keys.NAME_LOCALISED)
+        self._clear_data(key=self.__Keys.OWNER_ID)
+
+    def update_from_event(self, event: Dict[str, Any]) -> None:
+        """Update LockerItemData from a journal dictionary.
+
+        ### Arguments:
+        * event: Dict[str, Any] - Single ShipLocker item dictionary.
+        """
+        if not isinstance(event, dict):
+            return
+
+        self.clear()
+        if EDKeys.COUNT in event:
+            self.count = int(event[EDKeys.COUNT])
+        if EDKeys.NAME in event:
+            self.name = event[EDKeys.NAME]
+        if EDKeys.NAME_LOCALISED in event:
+            self.name_localised = event[EDKeys.NAME_LOCALISED]
+        if EDKeys.OWNER_ID in event:
+            self.owner_id = int(event[EDKeys.OWNER_ID])
+        self._update_extra_data(
+            source=event,
+            known_keys=[
+                EDKeys.COUNT,
+                EDKeys.NAME,
+                EDKeys.NAME_LOCALISED,
+                EDKeys.OWNER_ID,
+            ],
+        )
+
+
 class VesselData(_BaseVesselData):
     """Data container for ship loadout, cargo, and market journal data."""
 
@@ -1140,9 +1293,13 @@ class VesselData(_BaseVesselData):
         FUEL_CAPACITY: str = "__fuel_capacity__"
         HULL_HEALTH: str = "__hull_health__"
         INVENTORY: str = "__inventory__"
+        ITEMS: str = "__items__"
         MAX_JUMP_RANGE: str = "__max_jump_range__"
         MODULES: str = "__modules__"
         MODULES_VALUE: str = "__modules_value__"
+        RELOAD_ALL: str = "__reload_all__"
+        RELOAD_INVENTORY: str = "__reload_inventory__"
+        RELOAD_ITEMS: str = "__reload_items__"
         REBUY: str = "__rebuy__"
         SHIP: str = "__ship__"
         SHIP_ID: str = "__ship_id__"
@@ -1182,6 +1339,11 @@ class VesselData(_BaseVesselData):
             set_default_type=List[InventoryData],
         )
         self._set_data(
+            key=self.__Keys.ITEMS,
+            value=[],
+            set_default_type=List[LockerItemData],
+        )
+        self._set_data(
             key=self.__Keys.MAX_JUMP_RANGE,
             value=None,
             set_default_type=Optional[float],
@@ -1195,6 +1357,21 @@ class VesselData(_BaseVesselData):
             key=self.__Keys.MODULES_VALUE,
             value=None,
             set_default_type=Optional[int],
+        )
+        self._set_data(
+            key=self.__Keys.RELOAD_ALL,
+            value=False,
+            set_default_type=bool,
+        )
+        self._set_data(
+            key=self.__Keys.RELOAD_INVENTORY,
+            value=False,
+            set_default_type=bool,
+        )
+        self._set_data(
+            key=self.__Keys.RELOAD_ITEMS,
+            value=False,
+            set_default_type=bool,
         )
         self._set_data(
             key=self.__Keys.REBUY, value=None, set_default_type=Optional[int]
@@ -1364,6 +1541,33 @@ class VesselData(_BaseVesselData):
         self._set_data(key=self.__Keys.MAX_JUMP_RANGE, value=value)
 
     @property
+    def items(self) -> List[LockerItemData]:
+        """Get ShipLocker items."""
+        out: Optional[List[LockerItemData]] = self._get_data(key=self.__Keys.ITEMS)
+        if out is None:
+            out = []
+            self._set_data(
+                key=self.__Keys.ITEMS,
+                value=out,
+                set_default_type=List[LockerItemData],
+            )
+        return out
+
+    @items.setter
+    def items(self, value: List[LockerItemData]) -> None:
+        """Set ShipLocker items.
+
+        ### Arguments:
+        * value: List[LockerItemData] - ShipLocker items.
+        """
+        self._clear_data(key=self.__Keys.ITEMS)
+        self._set_data(
+            key=self.__Keys.ITEMS,
+            value=value,
+            set_default_type=List[LockerItemData],
+        )
+
+    @property
     def modules(self) -> List[ModulesData]:
         """Get fitted module entries.
 
@@ -1429,6 +1633,59 @@ class VesselData(_BaseVesselData):
         * value: Optional[int] - Rebuy cost.
         """
         self._set_data(key=self.__Keys.REBUY, value=value)
+
+    @property
+    def reload_all(self) -> bool:
+        """Get the full-reload merge flag.
+
+        ### Returns:
+        bool - True when merge should replace the whole object.
+        """
+        out: Optional[bool] = self._get_data(key=self.__Keys.RELOAD_ALL)
+        return bool(out)
+
+    @reload_all.setter
+    def reload_all(self, value: bool) -> None:
+        """Set the full-reload merge flag.
+
+        ### Arguments:
+        * value: bool - True when merge should replace the whole object.
+        """
+        self._set_data(key=self.__Keys.RELOAD_ALL, value=value)
+
+    @property
+    def reload_inventory(self) -> bool:
+        """Get the inventory-reload merge flag.
+
+        ### Returns:
+        bool - True when merge should replace inventory before applying updates.
+        """
+        out: Optional[bool] = self._get_data(key=self.__Keys.RELOAD_INVENTORY)
+        return bool(out)
+
+    @reload_inventory.setter
+    def reload_inventory(self, value: bool) -> None:
+        """Set the inventory-reload merge flag.
+
+        ### Arguments:
+        * value: bool - True when merge should replace inventory before applying updates.
+        """
+        self._set_data(key=self.__Keys.RELOAD_INVENTORY, value=value)
+
+    @property
+    def reload_items(self) -> bool:
+        """Get the items-reload merge flag."""
+        out: Optional[bool] = self._get_data(key=self.__Keys.RELOAD_ITEMS)
+        return bool(out)
+
+    @reload_items.setter
+    def reload_items(self, value: bool) -> None:
+        """Set the items-reload merge flag.
+
+        ### Arguments:
+        * value: bool - True when merge should replace `.items`.
+        """
+        self._set_data(key=self.__Keys.RELOAD_ITEMS, value=value)
 
     @property
     def ship(self) -> Optional[str]:
@@ -1614,9 +1871,13 @@ class VesselData(_BaseVesselData):
         self._clear_data(key=self.__Keys.FUEL_CAPACITY)
         self._clear_data(key=self.__Keys.HULL_HEALTH)
         self._clear_data(key=self.__Keys.INVENTORY)
+        self._clear_data(key=self.__Keys.ITEMS)
         self._clear_data(key=self.__Keys.MAX_JUMP_RANGE)
         self._clear_data(key=self.__Keys.MODULES)
         self._clear_data(key=self.__Keys.MODULES_VALUE)
+        self._clear_data(key=self.__Keys.RELOAD_ALL)
+        self._clear_data(key=self.__Keys.RELOAD_INVENTORY)
+        self._clear_data(key=self.__Keys.RELOAD_ITEMS)
         self._clear_data(key=self.__Keys.REBUY)
         self._clear_data(key=self.__Keys.SHIP)
         self._clear_data(key=self.__Keys.SHIP_ID)
@@ -1644,16 +1905,43 @@ class VesselData(_BaseVesselData):
             EDEventNames.LOADOUT,
             EDEventNames.MARKET_BUY,
             EDEventNames.MARKET_SELL,
+            EDEventNames.SHIP_LOCKER,
         ):
             return
 
+        if event_name == EDEventNames.SHIP_LOCKER:
+            self.clear()
+            if EDKeys.EVENT in event:
+                self.event = event[EDKeys.EVENT]
+            if EDKeys.TIMESTAMP in event:
+                self.timestamp = event[EDKeys.TIMESTAMP]
+            self.items = []
+            self.__append_locker_items(category=EDKeys.COMPONENTS, event=event)
+            self.__append_locker_items(category=EDKeys.CONSUMABLES, event=event)
+            self.__append_locker_items(category=EDKeys.DATA, event=event)
+            self.__append_locker_items(category=EDKeys.ITEMS, event=event)
+            self.reload_items = True
+            self._update_extra_data(
+                source=event,
+                known_keys=[
+                    EDKeys.COMPONENTS,
+                    EDKeys.CONSUMABLES,
+                    EDKeys.DATA,
+                    EDKeys.EVENT,
+                    EDKeys.ITEMS,
+                    EDKeys.TIMESTAMP,
+                ],
+            )
+            return
+
         if event_name == EDEventNames.MARKET_BUY:
+            self.clear()
             if EDKeys.EVENT in event:
                 self.event = event[EDKeys.EVENT]
             if EDKeys.TIMESTAMP in event:
                 self.timestamp = event[EDKeys.TIMESTAMP]
             if EDKeys.TYPE in event and EDKeys.COUNT in event:
-                self.__increment_inventory(
+                self.__add_inventory_delta(
                     item_type=event[EDKeys.TYPE],
                     count=int(event[EDKeys.COUNT]),
                 )
@@ -1672,14 +1960,15 @@ class VesselData(_BaseVesselData):
             return
 
         if event_name == EDEventNames.MARKET_SELL:
+            self.clear()
             if EDKeys.EVENT in event:
                 self.event = event[EDKeys.EVENT]
             if EDKeys.TIMESTAMP in event:
                 self.timestamp = event[EDKeys.TIMESTAMP]
             if EDKeys.TYPE in event and EDKeys.COUNT in event:
-                self.__decrement_inventory(
+                self.__add_inventory_delta(
                     item_type=event[EDKeys.TYPE],
-                    count=int(event[EDKeys.COUNT]),
+                    count=-int(event[EDKeys.COUNT]),
                 )
             self._update_extra_data(
                 source=event,
@@ -1697,6 +1986,7 @@ class VesselData(_BaseVesselData):
             return
 
         if event_name == EDEventNames.CARGO_TRANSFER:
+            self.clear()
             if EDKeys.EVENT in event:
                 self.event = event[EDKeys.EVENT]
             if EDKeys.TIMESTAMP in event:
@@ -1708,11 +1998,14 @@ class VesselData(_BaseVesselData):
                         transfer_item = TransfersData()
                         transfer_item.update_from_event(item)
                         self.transfers.append(transfer_item)
-                        self.__apply_transfer(transfer_item)
+                        self.__build_inventory_delta_from_transfer(transfer_item)
             self._update_extra_data(
                 source=event,
                 known_keys=[EDKeys.EVENT, EDKeys.TIMESTAMP, EDKeys.TRANSFERS],
             )
+            return
+
+        if event_name == EDEventNames.CARGO and EDKeys.INVENTORY not in event:
             return
 
         self.clear()
@@ -1746,6 +2039,8 @@ class VesselData(_BaseVesselData):
                     self.modules.append(module)
         if EDKeys.MODULES_VALUE in event:
             self.modules_value = int(event[EDKeys.MODULES_VALUE])
+        if event_name == EDEventNames.CARGO:
+            self.reload_inventory = True
         if EDKeys.REBUY in event:
             self.rebuy = int(event[EDKeys.REBUY])
         if EDKeys.SHIP in event:
@@ -1764,6 +2059,8 @@ class VesselData(_BaseVesselData):
             self.unladen_mass = float(event[EDKeys.UNLADEN_MASS])
         if EDKeys.VESSEL in event:
             self.vessel = event[EDKeys.VESSEL]
+        if event_name == EDEventNames.LOADOUT:
+            self.reload_all = True
         self._update_extra_data(
             source=event,
             known_keys=[
@@ -1788,52 +2085,92 @@ class VesselData(_BaseVesselData):
             ],
         )
 
+    def update_from_vessel(self, vessel_data: "VesselData") -> None:
+        """Merge another VesselData object into the current object.
+
+        Non-None scalar/object properties replace current values. Inventory
+        entries are merged additively using positive or negative `count`
+        values from the incoming object.
+
+        ### Arguments:
+        * vessel_data: VesselData - Source vessel data to merge.
+        """
+        if not isinstance(vessel_data, VesselData):
+            return
+
+        if vessel_data.reload_all:
+            self.__replace_from_vessel(vessel_data)
+            self.reload_all = False
+            self.reload_inventory = False
+            self.reload_items = False
+            return
+
+        if vessel_data.reload_inventory:
+            self.inventory = []
+        if vessel_data.reload_items:
+            self.items = list(vessel_data.items)
+
+        if vessel_data.cargo_capacity is not None:
+            self.cargo_capacity = vessel_data.cargo_capacity
+        if vessel_data.event is not None:
+            self.event = vessel_data.event
+        if vessel_data.fuel_capacity is not None:
+            self.fuel_capacity = vessel_data.fuel_capacity
+        if vessel_data.hull_health is not None:
+            self.hull_health = vessel_data.hull_health
+        if vessel_data.inventory:
+            for inventory_item in vessel_data.inventory:
+                self.__add_inventory_delta(
+                    item_type=inventory_item.name,
+                    count=inventory_item.count,
+                    stolen=inventory_item.stolen,
+                )
+        if vessel_data.max_jump_range is not None:
+            self.max_jump_range = vessel_data.max_jump_range
+        if vessel_data.items and not vessel_data.reload_items:
+            self.items = vessel_data.items
+        if vessel_data.modules:
+            self.modules = vessel_data.modules
+        if vessel_data.modules_value is not None:
+            self.modules_value = vessel_data.modules_value
+        if vessel_data.rebuy is not None:
+            self.rebuy = vessel_data.rebuy
+        if vessel_data.ship is not None:
+            self.ship = vessel_data.ship
+        if vessel_data.ship_id is not None:
+            self.ship_id = vessel_data.ship_id
+        if vessel_data.ship_ident is not None:
+            self.ship_ident = vessel_data.ship_ident
+        if vessel_data.ship_localised is not None:
+            self.ship_localised = vessel_data.ship_localised
+        if vessel_data.ship_name is not None:
+            self.ship_name = vessel_data.ship_name
+        if vessel_data.timestamp is not None:
+            self.timestamp = vessel_data.timestamp
+        if vessel_data.transfers:
+            self.transfers = vessel_data.transfers
+        if vessel_data.unladen_mass is not None:
+            self.unladen_mass = vessel_data.unladen_mass
+        if vessel_data.vessel is not None:
+            self.vessel = vessel_data.vessel
+        if vessel_data.extra_data_dict:
+            merged_extra: Dict[str, Any] = dict(self.extra_data_dict)
+            merged_extra.update(vessel_data.extra_data_dict)
+            self.extra_data_dict = merged_extra
+        self.reload_all = False
+        self.reload_inventory = False
+        self.reload_items = False
+
     # #[PRIVATE METHODS]###################################################################
-    def __apply_transfer(self, transfer_item: TransfersData) -> None:
-        """Apply a cargo transfer entry to the current inventory state.
-
-        ### Arguments:
-        * transfer_item: TransfersData - Cargo transfer entry to apply.
-        """
-        if transfer_item.item_type is None or transfer_item.count is None:
-            return
-
-        if transfer_item.direction == "toship":
-            self.__apply_transfer_to_ship(transfer_item)
-            return
-        if transfer_item.direction == "tocarrier":
-            self.__apply_transfer_to_carrier(transfer_item)
-
-    def __apply_transfer_to_carrier(self, transfer_item: TransfersData) -> None:
-        """Apply a cargo transfer entry moving goods from ship to carrier.
-
-        ### Arguments:
-        * transfer_item: TransfersData - Cargo transfer entry to apply.
-        """
-        self.__decrement_inventory(
-            item_type=transfer_item.item_type,
-            count=transfer_item.count,
-        )
-
-    def __apply_transfer_to_ship(self, transfer_item: TransfersData) -> None:
-        """Apply a cargo transfer entry moving goods to the ship.
-
-        ### Arguments:
-        * transfer_item: TransfersData - Cargo transfer entry to apply.
-        """
-        self.__increment_inventory(
-            item_type=transfer_item.item_type,
-            count=transfer_item.count,
-        )
-
-    def __increment_inventory(
-        self, item_type: Optional[str], count: Optional[int]
+    def __add_inventory_delta(
+        self, item_type: Optional[str], count: Optional[int], stolen: Optional[int] = 0
     ) -> None:
-        """Increment inventory state for a specific commodity.
+        """Add a signed inventory delta for a specific commodity.
 
         ### Arguments:
         * item_type: Optional[str] - Inventory commodity internal name.
-        * count: Optional[int] - Quantity to increment.
+        * count: Optional[int] - Signed quantity delta.
+        * stolen: Optional[int] - Stolen flag or count for new entries.
         """
         if item_type is None or count is None:
             return
@@ -1847,32 +2184,77 @@ class VesselData(_BaseVesselData):
         inventory_item = InventoryData()
         inventory_item.name = item_type
         inventory_item.count = count
-        inventory_item.stolen = 0
+        inventory_item.stolen = stolen or 0
         self.inventory.append(inventory_item)
 
-    def __decrement_inventory(
-        self, item_type: Optional[str], count: Optional[int]
+    def __build_inventory_delta_from_transfer(
+        self, transfer_item: TransfersData
     ) -> None:
-        """Decrement inventory state for a specific commodity.
+        """Convert a transfer entry into an inventory delta entry.
 
         ### Arguments:
-        * item_type: Optional[str] - Inventory commodity internal name.
-        * count: Optional[int] - Quantity to decrement.
+        * transfer_item: TransfersData - Cargo transfer entry to convert.
         """
-        if item_type is None or count is None:
+        if transfer_item.item_type is None or transfer_item.count is None:
             return
 
-        for index, inventory_item in enumerate(self.inventory):
-            if inventory_item.name == item_type:
-                current_count: int = inventory_item.count or 0
-                new_count: int = current_count - count
-                if new_count < 0:
-                    new_count = 0
-                if new_count == 0:
-                    del self.inventory[index]
-                    return
-                inventory_item.count = new_count
-                return
+        if transfer_item.direction == "toship":
+            self.__add_inventory_delta(
+                item_type=transfer_item.item_type,
+                count=transfer_item.count,
+            )
+            return
+        if transfer_item.direction == "tocarrier":
+            self.__add_inventory_delta(
+                item_type=transfer_item.item_type,
+                count=-transfer_item.count,
+            )
+
+    def __replace_from_vessel(self, vessel_data: "VesselData") -> None:
+        """Replace current object state from another VesselData instance.
+
+        ### Arguments:
+        * vessel_data: VesselData - Source vessel data.
+        """
+        self.clear()
+        self.cargo_capacity = vessel_data.cargo_capacity
+        self.event = vessel_data.event
+        self.fuel_capacity = vessel_data.fuel_capacity
+        self.hull_health = vessel_data.hull_health
+        self.inventory = list(vessel_data.inventory)
+        self.items = list(vessel_data.items)
+        self.max_jump_range = vessel_data.max_jump_range
+        self.modules = list(vessel_data.modules)
+        self.modules_value = vessel_data.modules_value
+        self.rebuy = vessel_data.rebuy
+        self.ship = vessel_data.ship
+        self.ship_id = vessel_data.ship_id
+        self.ship_ident = vessel_data.ship_ident
+        self.ship_localised = vessel_data.ship_localised
+        self.ship_name = vessel_data.ship_name
+        self.timestamp = vessel_data.timestamp
+        self.transfers = list(vessel_data.transfers)
+        self.unladen_mass = vessel_data.unladen_mass
+        self.vessel = vessel_data.vessel
+        self.extra_data_dict = dict(vessel_data.extra_data_dict)
+
+    def __append_locker_items(self, category: str, event: Dict[str, Any]) -> None:
+        """Append ShipLocker items from a specific category.
+
+        ### Arguments:
+        * category: str - ShipLocker category key.
+        * event: Dict[str, Any] - ShipLocker journal event.
+        """
+        values: Any = event.get(category)
+        if not isinstance(values, list):
+            return
+        for item in values:
+            if not isinstance(item, dict):
+                continue
+            locker_item = LockerItemData()
+            locker_item.update_from_event(item)
+            locker_item.category = category
+            self.items.append(locker_item)
 
 
 # #[EOF]#######################################################################

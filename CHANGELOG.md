@@ -21,6 +21,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Add frame property to ScreenshotConfigPanel
 
+## [0.9.28] - 2026-04-01
+
+### Added
+- Added `ShipLocker` support in `VesselData` with full reload of `.items` snapshots built from `Items`, `Components`, `Consumables`, and `Data`.
+
+### Changed
+- Updated README to describe locker-aware vessel synchronization.
+
+## [0.9.27] - 2026-04-01
+
+### Changed
+- Added reload-aware merge flags to `VesselData` so `Loadout` can replace the full object and `Cargo` with `Inventory` can replace only `.inventory`.
+- Updated `VesselData.update_from_event()` to ignore `Cargo` records that only report aggregate `Count` without inventory contents.
+- Updated README to describe reload-aware vessel synchronization.
+
+## [0.9.26] - 2026-04-01
+
+### Changed
+- Refactored `VesselData` delta events (`CargoTransfer`, `MarketSell`, `MarketBuy`) to build signed `.inventory` deltas instead of mutating current state directly.
+- Added `VesselData.update_from_vessel()` for merging partial ship data into a full vessel snapshot.
+- Updated inventory merge behavior to preserve negative values when partial records are applied.
+- Updated README to describe merge-based vessel synchronization.
+
 ## [0.9.25] - 2026-04-01
 
 ### Changed
