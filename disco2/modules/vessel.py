@@ -392,7 +392,12 @@ class VesselFrame(ttk.Frame, TkBase, BData):
             value={},
             set_default_type=Dict[str, tk.StringVar],
         )
-        self.__build_ui()
+
+        # Configure frame appearance
+        self.configure(padding=2)
+
+        # Create UI components (placeholder)
+        self.__setup_ui()
 
     # #[PUBLIC METHODS]####################################################################
     def update_display(self) -> None:
@@ -409,7 +414,6 @@ class VesselFrame(ttk.Frame, TkBase, BData):
             "Ship Ident": vessel.ship_ident or "-",
             "Ship Name": vessel.ship_name or "-",
             "Ship Type": (vessel.ship_localised or vessel.ship or "-"),
-            "Timestamp": vessel.timestamp or "-",
             "Unladen Mass": self.__format_float(vessel.unladen_mass),
             "Vessel Scope": vessel.vessel or "-",
         }
@@ -557,12 +561,25 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         widget.configure(state=tk.DISABLED)
         return widget
 
-    def __build_ui(self) -> None:
+    def __setup_ui(self) -> None:
         """Build the vessel frame layout."""
+
         self.columnconfigure(0, weight=1)
         self.rowconfigure(0, weight=1)
 
-        panel = VerticalScrolledTkFrame(self)
+        # Create inner frame with groove border
+        inner_frame = tk.Frame(
+            self,
+            relief=tk.GROOVE,
+            # relief=tk.FLAT,
+            borderwidth=2,
+        )
+        inner_frame.grid(row=0, column=0, sticky=tk.NSEW, padx=0, pady=0)
+
+        inner_frame.columnconfigure(0, weight=1)
+        inner_frame.rowconfigure(0, weight=1)
+
+        panel = VerticalScrolledTkFrame(inner_frame)
         panel.grid(row=0, column=0, sticky=tk.NSEW)
 
         overview_frame = self.__build_section(panel.interior, "Overview")
@@ -580,7 +597,6 @@ class VesselFrame(ttk.Frame, TkBase, BData):
                 "Max Jump Range",
                 "Unladen Mass",
                 "Vessel Scope",
-                "Timestamp",
             ]
         ):
             label = ttk.Label(overview_frame, text=f"{key}:")

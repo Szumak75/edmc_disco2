@@ -2526,6 +2526,10 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         Builds the visual layout including inner frame with border and placeholder
         label. This is a placeholder implementation pending final UI design.
         """
+        # Configure grid for main frame
+        self.columnconfigure(0, weight=1)
+        self.rowconfigure(0, weight=1)
+
         # Create inner frame with groove border
         inner_frame = tk.Frame(
             self,
@@ -2534,10 +2538,6 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
             borderwidth=2,
         )
         inner_frame.grid(row=0, column=0, sticky=tk.NSEW, padx=0, pady=0)
-
-        # Configure grid for main frame
-        self.columnconfigure(0, weight=1)
-        self.rowconfigure(0, weight=1)
 
         # Configure grid for inner frame
         inner_frame.columnconfigure(0, weight=3)
