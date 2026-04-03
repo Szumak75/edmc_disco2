@@ -19,6 +19,7 @@ from inspect import currentframe
 from queue import Empty, Queue
 import threading
 import tkinter as tk
+import re
 
 from tkinter import ttk
 from typing import TYPE_CHECKING, Dict, List, Optional
@@ -26,7 +27,7 @@ from typing import TYPE_CHECKING, Dict, List, Optional
 from disco2.comm import DiscoMessage, MessageConsumerMixin
 from disco2.comm.messages import RawJournalMessage, VesselMessage
 from disco2.data import LockerItemData, ModulesData, VesselData
-from disco2.jsktoolbox.attribtool import ReadOnlyClass
+from disco2.jsktoolbox.attribtool import NoDynamicAttributes, ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData, ThBaseObject
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
@@ -645,7 +646,7 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         header_frame = tk.Frame(parent, relief=tk.FLAT, borderwidth=0)
         header_frame.pack(fill=tk.X, pady=(8, 2))
 
-        icon = "⊟" if expanded else "⊞"
+        icon: str = "⊟" if expanded else "⊞"
         header = tk.Label(
             header_frame,
             text=f"{icon} {title}",
@@ -738,7 +739,7 @@ class VesselFrame(ttk.Frame, TkBase, BData):
             vessel.inventory,
             key=lambda entry: ((entry.name or "").lower(), -(entry.count or 0)),
         ):
-            name: str = item.name or "-"
+            name: str = ItemNameHelper.format_item_name(item.name)
             count: int = item.count if item.count is not None else 0
             stolen: int = item.stolen if item.stolen is not None else 0
             value_parts: List[str] = [f"Count {count}"]
@@ -759,7 +760,7 @@ class VesselFrame(ttk.Frame, TkBase, BData):
 
         grouped: Dict[str, List[LockerItemData]] = {}
         for item in vessel.items:
-            category = item.category or "other"
+            category: str = item.category or "other"
             grouped.setdefault(category, []).append(item)
 
         for category in sorted(grouped):
@@ -768,7 +769,9 @@ class VesselFrame(ttk.Frame, TkBase, BData):
                 grouped[category],
                 key=lambda entry: (entry.name_localised or entry.name or "").lower(),
             ):
-                name: str = item.name_localised or item.name or "-"
+                name: str = item.name_localised or ItemNameHelper.format_item_name(
+                    item.name
+                )
                 count: int = item.count if item.count is not None else 0
                 self.__detail_panel_row(parent, name, f"Count {count}")
 
@@ -781,7 +784,9 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         ### Returns:
         str - Formatted module description.
         """
-        item_name: str = module.item_localised or module.item or "-"
+        item_name: str = module.item_localised or ItemNameHelper.format_item_value(
+            module.item
+        )
         details: List[str] = []
         if module.priority is not None:
             details.append(f"prio: {module.priority}")
@@ -792,7 +797,9 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         if module.on is not None:
             details.append("on" if module.on else "off")
         if module.engineering and module.engineering.blueprint_name:
-            details.append(f"eng: {module.engineering.blueprint_name}")
+            details.append(
+                f"eng: {ItemNameHelper.format_item_value(module.engineering.blueprint_name)}"
+            )
         suffix: str = f" ({', '.join(details)})" if details else ""
         return f"{item_name}{suffix}"
 
@@ -833,7 +840,7 @@ class VesselFrame(ttk.Frame, TkBase, BData):
                     entry.item_localised or entry.item or "",
                 ),
             ):
-                slot_name: str = module.slot or "-"
+                slot_name: str = ItemNameHelper.format_slot_name(module.slot)
                 self.__detail_panel_row(
                     parent, slot_name, self.__format_module_line(module)
                 )
@@ -847,6 +854,67 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         states: Dict[str, bool] = self.__section_states
         states[title] = not states.get(title, False)
         self.__render_details()
+
+
+class ItemNameHelper(NoDynamicAttributes):
+    """Helper class for consistent item name formatting across the vessel frame."""
+
+    @staticmethod
+    def format_item_value(item: Optional[str]) -> str:
+        """Format a module item value string for display.
+
+        Removes known prefixes (e.g. 'int_') and converts the remaining
+        underscore-separated, CamelCase or alphanumeric string into a
+        human-readable, title-cased phrase.
+
+        ### Arguments:
+        * item: Optional[str] - Raw item value string.
+
+        ### Returns:
+        str - Formatted item name.
+        """
+        if not item:
+            return "-"
+        if item.startswith("int_"):
+            item = item[4:]
+        elif item.startswith("htp_"):
+            item = item[4:]
+        return ItemNameHelper.format_slot_name(item)
+
+    @staticmethod
+    def format_slot_name(slot: Optional[str]) -> str:
+        """Format a module slot name for display.
+
+        ### Arguments:
+        * slot: Optional[str] - Raw slot identifier.
+
+        ### Returns:
+        str - Formatted slot name.
+        """
+        if not slot:
+            return "-"
+        slot_name: str = re.sub(
+            r"(?<=[a-z])(?=[A-Z])|(?<=[a-zA-Z])(?=[0-9])|(?<=[0-9])(?=[a-zA-Z])",
+            " ",
+            slot,
+        )
+        slot_name = slot_name.replace("_", " ")
+        return slot_name.title()
+
+    @staticmethod
+    def format_item_name(name: Optional[str]) -> str:
+        """Format an item name for display.
+
+        ### Arguments:
+        * name: Optional[str] - Raw item identifier.
+
+        ### Returns:
+        str - Formatted item name.
+        """
+        if not name:
+            return "-"
+        item_name: str = name
+        return item_name.title()
 
 
 # #[EOF]#######################################################################
