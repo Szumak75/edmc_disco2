@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.36] - 2026-04-03
+
+### Added
+
+- Added `ItemNameHelper` class to `disco2/modules/vessel.py` with static formatting helpers for module slot names, item names and item values.
+- Added `format_item_value()` method that strips known module prefixes (`int_`, `htp_`) and delegates formatting to `format_slot_name()`.
+
+### Changed
+
+- Replaced power-law regression in `TProbes.estimate_count_for_radius()` with a nearest-neighbour lookup; always returns a count value observed in the database, eliminating incorrect in-between values at small radii.
+- Refactored `_build_extra_data` from `VesselFrame` into the `VesselDataHelper` class in `disco2/data/vessel.py`.
+- Applied `ItemNameHelper.format_slot_name()` and `format_item_name()` throughout `VesselFrame` to replace raw string fallbacks.
+
+### Fixed
+
+- Fixed `format_slot_name()` regex ordering so CamelCase boundaries and letter/digit transitions are detected before `.title()` converts the string to lowercase.
+
 ## [0.9.35] - 2026-04-03
 
 ### Changed

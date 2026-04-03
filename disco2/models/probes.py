@@ -6,7 +6,6 @@ Created: 2025-10-20
 Purpose: Probes ORM entity definition for Elite Dangerous exploration data.
 """
 
-import math
 from typing import List, Tuple
 
 from disco2.pony312.orm.core import PrimaryKey, Required, Set, Optional as OptionalField
@@ -41,26 +40,22 @@ def define_probe_entities(db) -> tuple:
         def estimate_count_for_radius(cls, radius: float) -> int:
             """Estimate the probe count required to map a planet of the given radius.
 
-            Uses power-law regression (log-log least-squares fit) over all stored
-            (radius, count) pairs.  In log-log space the relationship becomes
-            linear:
+            Uses nearest-neighbour lookup over all stored (radius, count) pairs:
+            finds the record whose radius is closest to the query radius and
+            returns its count.  This approach always returns a count value that
+            was actually observed in the game, which is especially important for
+            small planets where the valid counts are 2, 4 or 6 and a smooth
+            approximation tends to produce incorrect in-between values.
 
-                log(count) = a + b * log(radius)
-
-            which is equivalent to count = exp(a) * radius^b.  The estimate
-            improves automatically as more data accumulates in the database.
-
-            When the database contains fewer than two valid data points the
-            regression cannot be performed and the method returns the default
-            fallback value of 6 (a reasonable mid-range starting estimate).
+            When the database contains no valid data points the method returns
+            the default fallback value of 6.
 
             ### Arguments:
             * radius: float - Planetary radius in metres for which to estimate
               the required probe count.
 
             ### Returns:
-            int - Estimated probe count (minimum 1), or 6 when insufficient
-            data is available for regression.
+            int - Estimated probe count, or 6 when no data is available.
             """
             _FALLBACK: int = 6
 
@@ -73,29 +68,11 @@ def define_probe_entities(db) -> tuple:
                 if p.radius > 0.0 and p.count > 0
             ]
 
-            if len(points) < 2:
+            if not points:
                 return _FALLBACK
 
-            log_pts: List[Tuple[float, float]] = [
-                (math.log(r), math.log(c)) for r, c in points
-            ]
-
-            n: int = len(log_pts)
-            sum_x: float = sum(x for x, _ in log_pts)
-            sum_y: float = sum(y for _, y in log_pts)
-            sum_xy: float = sum(x * y for x, y in log_pts)
-            sum_xx: float = sum(x * x for x, _ in log_pts)
-
-            denom: float = n * sum_xx - sum_x * sum_x
-            if abs(denom) < 1e-12:
-                # All radii identical – regression undefined, return fallback.
-                return _FALLBACK
-
-            b: float = (n * sum_xy - sum_x * sum_y) / denom
-            a: float = (sum_y - b * sum_x) / n
-
-            estimated: float = math.exp(a + b * math.log(radius))
-            return max(1, int(round(estimated)))
+            closest: Tuple[float, float] = min(points, key=lambda p: abs(p[0] - radius))
+            return int(closest[1])
 
     return (TProbes,)
 
