@@ -12,7 +12,7 @@ cargo inventory, cargo transfer data, and market sale synchronization.
 
 from typing import Any, Dict, List, Optional
 
-from disco2.jsktoolbox.attribtool import ReadOnlyClass
+from disco2.jsktoolbox.attribtool import NoNewAttributes, ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 from disco2.keys import EDKeys, EDEventNames
 
@@ -23,9 +23,15 @@ class _BaseKeys(object, metaclass=ReadOnlyClass):
     EXTRA_DATA: str = "__extra_data__"
 
 
-def _build_extra_data(source: Dict[str, Any], known_keys: List[str]) -> Dict[str, Any]:
-    """Return unmapped keys from a journal dictionary."""
-    return {key: value for key, value in source.items() if key not in known_keys}
+class VesselDataHelper(NoNewAttributes):
+    """Shared helper for vessel-related data containers."""
+
+    @staticmethod
+    def build_extra_data(
+        source: Dict[str, Any], known_keys: List[str]
+    ) -> Dict[str, Any]:
+        """Return unmapped keys from a journal dictionary."""
+        return {key: value for key, value in source.items() if key not in known_keys}
 
 
 class _BaseVesselData(BData):
@@ -68,7 +74,9 @@ class _BaseVesselData(BData):
         * source: Dict[str, Any] - Source journal dictionary.
         * known_keys: List[str] - Keys already mapped to typed properties.
         """
-        self.extra_data_dict = _build_extra_data(source=source, known_keys=known_keys)
+        self.extra_data_dict = VesselDataHelper.build_extra_data(
+            source=source, known_keys=known_keys
+        )
 
 
 class FuelCapacityData(_BaseVesselData):
