@@ -13,6 +13,7 @@ import shutil
 import time
 import queue
 import os
+import tkinter as tk
 from pathlib import Path
 from queue import Queue
 from typing import Dict, Any, Optional
@@ -449,6 +450,23 @@ class TestVesselModule(TestModulesBase):
         self.assertIsInstance(out, VesselMessage)
         self.assertEqual(out.vessel_data.event, "Cargo")
         self.assertEqual(out.vessel_data.inventory[0].name, "tritium")
+
+    def test_vessel_gui_create_frame_initializes_details_panel(self) -> None:
+        """Test VesselGui frame creation with initialized details panel."""
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(f"Tk unavailable in test environment: {exc}")
+        root.withdraw()
+        parent = tk.Frame(root)
+        parent.pack()
+
+        try:
+            gui = VesselGui(self.app, Queue())
+            frame = gui.create_frame(parent=parent)
+            self.assertIsNotNone(frame)
+        finally:
+            root.destroy()
 
 
 # #[EOF]#############################################################################

@@ -42,11 +42,10 @@ if TYPE_CHECKING:
 class _FrameKeys(object, metaclass=ReadOnlyClass):
     """Internal BData storage keys for VesselFrame."""
 
-    CARGO_TEXT: str = "__cargo_text__"
+    DETAILS_PANEL: str = "__details_panel__"
     GUI_REF: str = "__gui_ref__"
-    LOCKER_TEXT: str = "__locker_text__"
-    MODULES_TEXT: str = "__modules_text__"
     OVERVIEW_VARS: str = "__overview_vars__"
+    SECTION_STATES: str = "__section_states__"
 
 
 class _GuiKeys(object, metaclass=ReadOnlyClass):
@@ -373,24 +372,23 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         super().__init__(master=parent)
         self._set_data(key=_FrameKeys.GUI_REF, value=gui, set_default_type=VesselGui)
         self._set_data(
-            key=_FrameKeys.CARGO_TEXT,
+            key=_FrameKeys.DETAILS_PANEL,
             value=None,
-            set_default_type=Optional[tk.Text],
-        )
-        self._set_data(
-            key=_FrameKeys.LOCKER_TEXT,
-            value=None,
-            set_default_type=Optional[tk.Text],
-        )
-        self._set_data(
-            key=_FrameKeys.MODULES_TEXT,
-            value=None,
-            set_default_type=Optional[tk.Text],
+            set_default_type=Optional[VerticalScrolledTkFrame],
         )
         self._set_data(
             key=_FrameKeys.OVERVIEW_VARS,
             value={},
             set_default_type=Dict[str, tk.StringVar],
+        )
+        self._set_data(
+            key=_FrameKeys.SECTION_STATES,
+            value={
+                "Cargo Inventory": False,
+                "Modules": False,
+                "Ship Locker": False,
+            },
+            set_default_type=Dict[str, bool],
         )
 
         # Configure frame appearance
@@ -420,32 +418,30 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         for key, value in overview_data.items():
             self.__overview_vars.get(key, tk.StringVar()).set(value)
 
-        self.__set_text(self.__cargo_text, self.__format_inventory(vessel))
-        self.__set_text(self.__locker_text, self.__format_locker(vessel))
-        self.__set_text(self.__modules_text, self.__format_modules(vessel))
+        self.__render_details()
 
     # #[PRIVATE PROPERTIES]################################################################
     @property
-    def __cargo_text(self) -> tk.Text:
-        """Get the cargo text widget.
+    def __details_panel(self) -> VerticalScrolledTkFrame:
+        """Get the vessel details scrolled panel.
 
         ### Returns:
-        tk.Text - Cargo text widget.
+        VerticalScrolledTkFrame - Vessel details scrolled panel.
 
         ### Raises:
-        * RuntimeError: If widget was not initialized.
+        * RuntimeError: If panel was not initialized.
         """
-        widget: Optional[tk.Text] = self._get_data(
-            key=_FrameKeys.CARGO_TEXT, default_value=None
+        panel: Optional[VerticalScrolledTkFrame] = self._get_data(
+            key=_FrameKeys.DETAILS_PANEL, default_value=None
         )
-        if widget is None:
+        if panel is None:
             raise Raise.error(
-                "Cargo text widget not initialized",
+                "Details panel not initialized",
                 RuntimeError,
                 self._c_name,
                 currentframe(),
             )
-        return widget
+        return panel
 
     @property
     def __gui(self) -> VesselGui:
@@ -470,50 +466,6 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         return gui
 
     @property
-    def __locker_text(self) -> tk.Text:
-        """Get the locker text widget.
-
-        ### Returns:
-        tk.Text - Locker text widget.
-
-        ### Raises:
-        * RuntimeError: If widget was not initialized.
-        """
-        widget: Optional[tk.Text] = self._get_data(
-            key=_FrameKeys.LOCKER_TEXT, default_value=None
-        )
-        if widget is None:
-            raise Raise.error(
-                "Locker text widget not initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return widget
-
-    @property
-    def __modules_text(self) -> tk.Text:
-        """Get the modules text widget.
-
-        ### Returns:
-        tk.Text - Modules text widget.
-
-        ### Raises:
-        * RuntimeError: If widget was not initialized.
-        """
-        widget: Optional[tk.Text] = self._get_data(
-            key=_FrameKeys.MODULES_TEXT, default_value=None
-        )
-        if widget is None:
-            raise Raise.error(
-                "Modules text widget not initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-        return widget
-
-    @property
     def __overview_vars(self) -> Dict[str, tk.StringVar]:
         """Get overview string variables.
 
@@ -532,34 +484,40 @@ class VesselFrame(ttk.Frame, TkBase, BData):
             )
         return vars_dict
 
+    @property
+    def __section_states(self) -> Dict[str, bool]:
+        """Get collapsible section states.
+
+        ### Returns:
+        Dict[str, bool] - Mapping of section titles to expanded state.
+        """
+        states: Optional[Dict[str, bool]] = self._get_data(
+            key=_FrameKeys.SECTION_STATES, default_value=None
+        )
+        if states is None:
+            states = {}
+            self._set_data(
+                key=_FrameKeys.SECTION_STATES,
+                value=states,
+                set_default_type=Dict[str, bool],
+            )
+        return states
+
     # #[PRIVATE METHODS]###################################################################
-    def __build_section(self, parent: tk.Widget, title: str) -> ttk.LabelFrame:
-        """Create a styled section frame.
+    def __add_section_content(self, parent: tk.Widget, title: str) -> None:
+        """Render the content rows for a named section.
 
         ### Arguments:
-        * parent: tk.Widget - Parent widget.
-        * title: str - Section title.
-
-        ### Returns:
-        ttk.LabelFrame - Created section frame.
+        * parent: tk.Widget - Parent container for generated rows.
+        * title: str - Section title to render.
         """
-        frame = ttk.LabelFrame(parent, text=title)
-        frame.pack(fill=tk.BOTH, expand=True, padx=6, pady=6)
-        return frame
-
-    def __build_text(self, parent: tk.Widget) -> tk.Text:
-        """Create a read-only multiline text widget.
-
-        ### Arguments:
-        * parent: tk.Widget - Parent widget.
-
-        ### Returns:
-        tk.Text - Configured read-only text widget.
-        """
-        widget = tk.Text(parent, height=10, wrap=tk.WORD)
-        widget.pack(fill=tk.BOTH, expand=True, padx=4, pady=4)
-        widget.configure(state=tk.DISABLED)
-        return widget
+        vessel = self.__gui.vessel_data
+        if title == "Cargo Inventory":
+            self.__render_inventory_rows(parent, vessel)
+        elif title == "Modules":
+            self.__render_module_rows(parent, vessel)
+        elif title == "Ship Locker":
+            self.__render_locker_rows(parent, vessel)
 
     def __setup_ui(self) -> None:
         """Build the vessel frame layout."""
@@ -577,13 +535,14 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         inner_frame.grid(row=0, column=0, sticky=tk.NSEW, padx=0, pady=0)
 
         inner_frame.columnconfigure(0, weight=1)
-        inner_frame.rowconfigure(0, weight=1)
+        inner_frame.rowconfigure(0, weight=0)
+        inner_frame.rowconfigure(1, weight=1)
 
-        panel = VerticalScrolledTkFrame(inner_frame)
-        panel.grid(row=0, column=0, sticky=tk.NSEW)
-
-        overview_frame = self.__build_section(panel.interior, "Overview")
+        overview_frame = tk.LabelFrame(inner_frame, padx=5, pady=5)
+        overview_frame.grid(row=0, column=0, sticky=tk.EW, padx=5, pady=5)
+        overview_frame.configure(text=" Overview ", font=("TkDefaultFont", 10, "bold"))
         overview_frame.columnconfigure(1, weight=1)
+
         for row_index, key in enumerate(
             [
                 "Ship Name",
@@ -611,25 +570,79 @@ class VesselFrame(ttk.Frame, TkBase, BData):
             )
             self.__overview_vars[key] = var
 
-        cargo_frame = self.__build_section(panel.interior, "Cargo Inventory")
-        self._set_data(
-            key=_FrameKeys.CARGO_TEXT,
-            value=self.__build_text(cargo_frame),
-        )
+        details_frame = tk.LabelFrame(inner_frame, padx=5, pady=5)
+        details_frame.grid(row=1, column=0, sticky=tk.NSEW, padx=5, pady=(0, 5))
+        details_frame.configure(text=" Details ", font=("TkDefaultFont", 10, "bold"))
 
-        modules_frame = self.__build_section(panel.interior, "Modules")
+        panel = VerticalScrolledTkFrame(details_frame)
+        panel.pack(expand=True, fill=tk.BOTH)
         self._set_data(
-            key=_FrameKeys.MODULES_TEXT,
-            value=self.__build_text(modules_frame),
-        )
-
-        locker_frame = self.__build_section(panel.interior, "Ship Locker")
-        self._set_data(
-            key=_FrameKeys.LOCKER_TEXT,
-            value=self.__build_text(locker_frame),
+            key=_FrameKeys.DETAILS_PANEL,
+            value=panel,
         )
 
         self.update_display()
+
+    def __detail_panel_row(
+        self, parent: tk.Widget, label_text: str, value_text: str
+    ) -> None:
+        """Create a single details row.
+
+        ### Arguments:
+        * parent: tk.Widget - Parent container.
+        * label_text: str - Left-side label text.
+        * value_text: str - Right-side value text.
+        """
+        row_frame = tk.Frame(parent, relief=tk.FLAT, borderwidth=0)
+        row_frame.pack(fill=tk.X, pady=1)
+
+        label = tk.Label(
+            row_frame, text=f"{label_text}: ", font=("TkDefaultFont", 9, "bold")
+        )
+        label.pack(side=tk.LEFT)
+
+        value = tk.Label(
+            row_frame,
+            text=value_text,
+            font=("TkDefaultFont", 9),
+            anchor=tk.W,
+            justify=tk.LEFT,
+            wraplength=760,
+        )
+        value.pack(side=tk.LEFT, fill=tk.X, expand=True)
+
+    def __detail_section(
+        self, parent: tk.Widget, title: str, expanded: bool = False
+    ) -> None:
+        """Render a collapsible detail section.
+
+        ### Arguments:
+        * parent: tk.Widget - Parent container.
+        * title: str - Section title.
+        * expanded: bool - Expansion state flag. Defaults to False.
+        """
+        header_frame = tk.Frame(parent, relief=tk.FLAT, borderwidth=0)
+        header_frame.pack(fill=tk.X, pady=(8, 2))
+
+        icon = "⊟" if expanded else "⊞"
+        header = tk.Label(
+            header_frame,
+            text=f"{icon} {title}",
+            font=("TkDefaultFont", 10, "bold"),
+            anchor=tk.W,
+        )
+        header.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        header.bind(
+            "<Button-1>", lambda _event, section=title: self.__toggle_section(section)
+        )
+
+        separator = ttk.Separator(parent, orient=tk.HORIZONTAL)
+        separator.pack(fill=tk.X, pady=(0, 4))
+
+        if expanded:
+            content_frame = tk.Frame(parent, relief=tk.FLAT, borderwidth=0)
+            content_frame.pack(fill=tk.X, padx=4, pady=(0, 4))
+            self.__add_section_content(content_frame, title)
 
     def __format_float(self, value: Optional[float]) -> str:
         """Format optional float values for display.
@@ -657,19 +670,49 @@ class VesselFrame(ttk.Frame, TkBase, BData):
             return "-"
         return f"{value:,}"
 
-    def __format_inventory(self, vessel: VesselData) -> str:
-        """Format cargo inventory grouped as a flat list.
+    def __render_details(self) -> None:
+        """Rebuild the lower details panel."""
+        panel = self.__details_panel
+        for widget in panel.interior.winfo_children():
+            widget.destroy()
+
+        for title in ("Cargo Inventory", "Modules", "Ship Locker"):
+            self.__detail_section(
+                parent=panel.interior,
+                title=title,
+                expanded=self.__section_states.get(title, False),
+            )
+
+    def __render_empty_row(self, parent: tk.Widget, text: str) -> None:
+        """Render a placeholder row for empty sections.
 
         ### Arguments:
-        * vessel: VesselData - Source vessel data.
+        * parent: tk.Widget - Parent container.
+        * text: str - Placeholder message.
+        """
+        row_frame = tk.Frame(parent, relief=tk.FLAT, borderwidth=0)
+        row_frame.pack(fill=tk.X, pady=1)
+        value = tk.Label(
+            row_frame,
+            text=text,
+            font=("TkDefaultFont", 9),
+            anchor=tk.W,
+            justify=tk.LEFT,
+            wraplength=760,
+        )
+        value.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
-        ### Returns:
-        str - Formatted cargo representation.
+    def __render_inventory_rows(self, parent: tk.Widget, vessel: VesselData) -> None:
+        """Render cargo inventory rows.
+
+        ### Arguments:
+        * parent: tk.Widget - Parent container.
+        * vessel: VesselData - Source vessel data.
         """
         if not vessel.inventory:
-            return "No cargo inventory data."
+            self.__render_empty_row(parent, "No cargo inventory data.")
+            return
 
-        lines: List[str] = []
         for item in sorted(
             vessel.inventory,
             key=lambda entry: ((entry.name or "").lower(), -(entry.count or 0)),
@@ -677,40 +720,36 @@ class VesselFrame(ttk.Frame, TkBase, BData):
             name = item.name or "-"
             count = item.count if item.count is not None else 0
             stolen = item.stolen if item.stolen is not None else 0
-            suffix = f" (stolen: {stolen})" if stolen else ""
-            lines.append(f"{name}: {count}{suffix}")
-        return "\n".join(lines)
+            value_parts = [f"Count {count}"]
+            if stolen:
+                value_parts.append(f"Stolen {stolen}")
+            self.__detail_panel_row(parent, name, " | ".join(value_parts))
 
-    def __format_locker(self, vessel: VesselData) -> str:
-        """Format ShipLocker items grouped by category.
+    def __render_locker_rows(self, parent: tk.Widget, vessel: VesselData) -> None:
+        """Render Ship Locker rows grouped by category.
 
         ### Arguments:
+        * parent: tk.Widget - Parent container.
         * vessel: VesselData - Source vessel data.
-
-        ### Returns:
-        str - Formatted ShipLocker representation.
         """
         if not vessel.items:
-            return "No ShipLocker data."
+            self.__render_empty_row(parent, "No ShipLocker data.")
+            return
 
         grouped: Dict[str, List[LockerItemData]] = {}
         for item in vessel.items:
             category = item.category or "other"
             grouped.setdefault(category, []).append(item)
 
-        lines: List[str] = []
         for category in sorted(grouped):
-            if lines:
-                lines.append("")
-            lines.append(category.title())
+            self.__detail_panel_row(parent, "Category", category.title())
             for item in sorted(
                 grouped[category],
                 key=lambda entry: (entry.name_localised or entry.name or "").lower(),
             ):
                 name = item.name_localised or item.name or "-"
                 count = item.count if item.count is not None else 0
-                lines.append(f"  {name}: {count}")
-        return "\n".join(lines)
+                self.__detail_panel_row(parent, name, f"Count {count}")
 
     def __format_module_line(self, module: ModulesData) -> str:
         """Format a single module line.
@@ -736,17 +775,16 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         suffix = f" ({', '.join(details)})" if details else ""
         return f"{item_name}{suffix}"
 
-    def __format_modules(self, vessel: VesselData) -> str:
-        """Format modules grouped by slot category.
+    def __render_module_rows(self, parent: tk.Widget, vessel: VesselData) -> None:
+        """Render modules grouped by slot category.
 
         ### Arguments:
+        * parent: tk.Widget - Parent container.
         * vessel: VesselData - Source vessel data.
-
-        ### Returns:
-        str - Formatted module representation.
         """
         if not vessel.modules:
-            return "No loadout data."
+            self.__render_empty_row(parent, "No loadout data.")
+            return
 
         grouped: Dict[str, List[ModulesData]] = {}
         for module in vessel.modules:
@@ -765,11 +803,8 @@ class VesselFrame(ttk.Frame, TkBase, BData):
                 category = "Unknown"
             grouped.setdefault(category, []).append(module)
 
-        lines: List[str] = []
         for category in sorted(grouped):
-            if lines:
-                lines.append("")
-            lines.append(category)
+            self.__detail_panel_row(parent, "Group", category)
             for module in sorted(
                 grouped[category],
                 key=lambda entry: (
@@ -778,20 +813,19 @@ class VesselFrame(ttk.Frame, TkBase, BData):
                 ),
             ):
                 slot_name = module.slot or "-"
-                lines.append(f"  {slot_name}: {self.__format_module_line(module)}")
-        return "\n".join(lines)
+                self.__detail_panel_row(
+                    parent, slot_name, self.__format_module_line(module)
+                )
 
-    def __set_text(self, widget: tk.Text, text: str) -> None:
-        """Replace the contents of a read-only text widget.
+    def __toggle_section(self, title: str) -> None:
+        """Toggle a detail section and refresh the panel.
 
         ### Arguments:
-        * widget: tk.Text - Target widget.
-        * text: str - New text content.
+        * title: str - Section title to toggle.
         """
-        widget.configure(state=tk.NORMAL)
-        widget.delete("1.0", tk.END)
-        widget.insert("1.0", text)
-        widget.configure(state=tk.DISABLED)
+        states = self.__section_states
+        states[title] = not states.get(title, False)
+        self.__render_details()
 
 
 # #[EOF]#######################################################################

@@ -5,17 +5,42 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.33] - 2026-04-03
+
+### Fixed
+
+- Fixed `VesselFrame` initialization by preserving the existing optional type constraint for the details scrolled panel stored in `BData`.
+- Added a regression test covering `VesselGui.create_frame()` so the vessel tab can be opened without a Tkinter initialization error.
+
+## [0.9.32] - 2026-04-03
+
+### Changed
+
+- Reworked the `Vessel` tab details area into a scrollable `Details` panel with collapsed-by-default expandable sections for cargo inventory, modules, and ShipLocker rows.
+- Replaced multiline text blocks in the vessel details area with generated row frames and label-based formatting aligned with the `StarSystem` info-panel pattern.
+- Updated README to document the collapsible vessel details layout.
+
+## [0.9.31] - 2026-04-03
+
+### Changed
+
+- Moved the `Vessel` tab `Overview` section into a static full-width `LabelFrame` and kept the lower detail sections in the scrollable area.
+- Updated README to document the pinned `Overview` layout in the vessel tab.
+
 ## [0.9.30] - 2026-04-01
 
 ### Fixed
+
 - Registered `VesselProcessor.input_queue` in `OutputDispatcher` so vessel journal broadcasts reach the vessel pipeline and update the GUI tab.
 
 ## [0.9.29] - 2026-04-01
 
 ### Added
+
 - Added `VesselMessage` and `disco2/modules/vessel.py` with `VesselProcessor`, `VesselGui`, and `VesselFrame` for vessel-specific GUI updates.
 
 ### Changed
+
 - Integrated an optional `Vessel` tab into `Disco2MainDialog` with dynamic tab titles based on `ship_name` and `ship_ident`.
 - Initialized and stopped `VesselProcessor` in `Disco2` without registering it in `Dispatcher` yet.
 - Updated README to document the new vessel module and vessel tab behavior.
@@ -23,30 +48,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.9.18] - 2026-03-28
 
 ### Added
+
 - `CapiDiagnosticProcessor` in `disco2/modules/capi.py` — background thread that logs raw CAPI data as JSON lines to `/tmp/edmc_disco2_fc_data.jsonl` and `/tmp/edmc_disco2_cmdr_data.jsonl`.
 - `CapiDataMessage` in `disco2/comm/messages.py` — message type carrying CAPI event identifier, data payload and beta flag.
 - `EDCapiEventNames` in `disco2/keys.py` — constants `FC_DATA` and `CMDR_DATA` for CAPI event identification.
 - `capi_dispatcher()` method in `Disco2` class for non-blocking dispatch of CAPI data to the diagnostic processor.
 
 ### Changed
+
 - `capi_fleetcarrier()` and `cmdr_data()` in `load.py` — replaced placeholder `print()` calls with `disco.capi_dispatcher()` forwarding data to the new diagnostic processor.
 
-
-
 ### Added
+
 - Add frame property to ScreenshotConfigPanel
 
 ## [0.9.28] - 2026-04-01
 
 ### Added
+
 - Added `ShipLocker` support in `VesselData` with full reload of `.items` snapshots built from `Items`, `Components`, `Consumables`, and `Data`.
 
 ### Changed
+
 - Updated README to describe locker-aware vessel synchronization.
 
 ## [0.9.27] - 2026-04-01
 
 ### Changed
+
 - Added reload-aware merge flags to `VesselData` so `Loadout` can replace the full object and `Cargo` with `Inventory` can replace only `.inventory`.
 - Updated `VesselData.update_from_event()` to ignore `Cargo` records that only report aggregate `Count` without inventory contents.
 - Updated README to describe reload-aware vessel synchronization.
@@ -54,6 +83,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.9.26] - 2026-04-01
 
 ### Changed
+
 - Refactored `VesselData` delta events (`CargoTransfer`, `MarketSell`, `MarketBuy`) to build signed `.inventory` deltas instead of mutating current state directly.
 - Added `VesselData.update_from_vessel()` for merging partial ship data into a full vessel snapshot.
 - Updated inventory merge behavior to preserve negative values when partial records are applied.
@@ -62,6 +92,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.9.25] - 2026-04-01
 
 ### Changed
+
 - Extended `VesselData` to process `MarketBuy` by incrementing matching `.inventory` entries.
 - Reused a shared inventory increment path for `toship` transfers and market buy events.
 - Updated README to describe market buy inventory synchronization.
@@ -69,6 +100,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.9.24] - 2026-04-01
 
 ### Changed
+
 - Extended `VesselData` to process `MarketSell` by decrementing matching `.inventory` entries.
 - Reused a shared inventory decrement path for `tocarrier` transfers and market sale events.
 - Updated README to describe market-driven inventory synchronization.
@@ -76,65 +108,78 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.9.23] - 2026-04-01
 
 ### Changed
+
 - Extended `VesselData` cargo transfer handling to process `Direction="tocarrier"` by decrementing `.inventory` and removing empty entries.
 - Updated README to describe vessel transfer-based inventory synchronization.
 
 ## [0.9.22] - 2026-04-01
 
 ### Added
+
 - Added `TransfersData` and `VesselData.transfers` for `CargoTransfer` journal records.
 
 ### Changed
+
 - Extended `VesselData.update_from_event()` to apply `CargoTransfer` entries with `Direction="toship"` as incremental updates to `.inventory`.
 - Updated README to describe vessel cargo transfer support.
 
 ## [0.9.21] - 2026-04-01
 
 ### Added
+
 - Added `InventoryData` and `VesselData.inventory` support for `Cargo` journal records.
 
 ### Changed
+
 - Extended `VesselData.update_from_event()` to handle both `Loadout` and `Cargo` events.
 - Updated README to describe vessel cargo support.
 
 ## [0.9.20] - 2026-04-01
 
 ### Added
+
 - Added `VesselData` with nested `FuelCapacityData`, `ModulesData`, `EngineeringData`, and `ModifiersData` to map `Loadout` journal records.
 - Added unit tests covering nested ship loadout parsing and non-`Loadout` event handling.
 
 ### Changed
+
 - Updated `disco2.data` exports and README to include the new vessel data model.
 
 ## [0.9.19] - 2026-04-01
 
 ### Changed
+
 - Renamed the canonical `StarSystem` data class to `StarSystemData` and refactored internal type usage to follow the new name.
 - Kept `StarSystem` as a backward-compatible alias in `disco2.data` to preserve the public API for existing imports.
 - Updated README and inline module documentation for the renamed star system data model.
 
 ### Fixed
+
 - Added a regression test covering the `StarSystem` to `StarSystemData` compatibility alias.
 
 ## [0.9.15] - 2026-03-18
 
 ### Added
+
 - Refactor tooltip creation in StarSystemGui
 - Add timestamp formatting to InfoMessageParser for event messages
 
 ## [0.9.14] - 2026-03-18
 
 ### Added
+
 - Refactor timestamp handling with DateTimeHelper
 
 ## [0.9.12] - 2026-03-18
 
 ### Added
+
 - Update label anchor alignment in RotatingMultiLabel widget
 
 ## [0.9.11] - 2026-03-18
 
 ### Added
+
 - Refactor UI setup methods for consistency
 - Move internal keys to respective mixin classes for better encapsulation
 - Refactor DB response handling to use ResponseDbQueryStatusKeys for improved consistency
@@ -142,6 +187,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Introduce ResponseStatusKeys for improved DB response handling in StarSystemGui
 
 ### Changed
+
 - Refactor internal storage keys in various widgets to use nested classes
 - Refactor internal key management in dispatcher and message classes
 - Refactor key management in Disco2 and Configuration classes
@@ -149,14 +195,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.9.7] - 2026-03-14
 
 ### Changed
+
 - Version bump.
 
 ## [0.9.6] - 2026-03-14
 
 ### Added
+
 - Enhance SQLite journal_mode settings with detailed documentation and set default to TRUNCATE
 
 ### Changed
+
 - Update README and documentation for version 0.9.6, including package refactoring and SQLite journal_mode change
 - Refactor example modules: remove old examplemp.py, add new example.py and examplemp.py
 - Add RotatingLabel, RotatingMultiLabel, and TabbedForm widgets
@@ -165,32 +214,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.9.1] - 2026-03-13
 
 ### Added
+
 - Implement probe estimation functionality and update version to 0.9.1
 - Add Probes functionality including message handling and GUI integration
 
 ## [0.8.4] - 2026-03-12
 
 ### Added
+
 - Implement notes functionality for bodies and systems
 - Add placeholder comments for notes in StarSystemGui and StarSystemFrame
 
 ## [0.8.1] - 2026-03-12
 
 ### Added
+
 - Add notes entities for bodies and systems
 - Add ExampleGui and ExampleProcessor modules for enhanced GUI functionality
 
 ### Fixed
+
 - Specify type for current_star_system in StarSystemGui
 
 ## [0.8.0] - 2026-03-11
 
 ### Added
+
 - Refactor StarSystemProcessor handling
 
 ## [0.7.39] - 2026-03-11
 
 ### Added
+
 - Update documentation across multiple files
 - Add promotion event for exobiologist in events.md
 - Add event handling for approach and leave body in InfoMessageParser and update event filters
@@ -199,61 +254,74 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.7.38] - 2026-03-04
 
 ### Added
+
 - Refactor ScanMessage and App methods
 
 ## [0.7.37] - 2026-03-04
 
 ### Added
+
 - Enhance star system selection handling
 
 ## [0.7.35] - 2026-03-04
 
 ### Added
+
 - Update related files for consistency
 
 ## [0.7.34] - 2026-03-04
 
 ### Added
+
 - Refactor message parsing logic with new StatusMessageParser
 
 ### Fixed
+
 - Correct conditional logic in InputDispatcher for event type handling
 
 ## [0.7.33] - 2026-03-04
 
 ### Added
+
 - For release
 - Add InfoMessageParser class for parsing EDMC event messages
 - Implement jump event filter and update star system creation logic in DbProcessor
 
 ### Changed
+
 - Update InfoMessageParser to use static method for parsing and improve event handling logic
 
 ### Fixed
+
 - Add index to body_count field in star system entity definition
 
 ## [0.7.32] - 2026-02-28
 
 ### Added
+
 - Implement methods for querying systems in 3D cube and sphere
 
 ## [0.7.29] - 2026-02-28
 
 ### Added
+
 - Enhance DbProcessor query methods for case-insensitivity
 
 ## [0.7.28] - 2026-02-28
 
 ### Added
+
 - Enhance info panel behavior with collapsible sections
 
 ### Changed
+
 - Simplify TkBase mixin by removing unused attributes and consolidating property definitions
 - Refactor Tkinter widget classes to improve attribute management and encapsulation
 
 ## [0.7.27] - 2026-02-28
 
 ### Added
+
 - Set SQLite journal mode to PERSIST
 - Update status message handling and refactor queues in dispatcher
 - Add status message handling for docking events in dispatcher
@@ -262,32 +330,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enhance event handling in dispatcher and data models for carrier jumps
 
 ### Fixed
+
 - Correct typo in PowerPlay and update default system name in dispatcher
 
 ## [0.7.25] - 2026-02-26
 
 ### Added
+
 - Add materials toggle functionality in StarSystemGui
 - Add date_formatter function and integrate it into StarSystemGui for timestamp formatting
 
 ## [0.7.24] - 2026-02-25
 
 ### Added
+
 - Add InfoMessage handling for various event types in dispatcher
 
 ## [0.7.23] - 2026-02-25
 
 ### Added
+
 - Add InfoMessage class for GUI informational updates
 
 ## [0.7.22] - 2026-02-25
 
 ### Added
+
 - Replace RotatingLabel with RotatingMultiLabel in Disco2MainDialog
 
 ## [0.7.20] - 2026-02-25
 
 ### Added
+
 - Add RotatingMultiLabel widget, and enhance tests for rotating labels
 - Enhance LabeledEntry and RotatingLabel to raise errors for None values in widget retrieval
 - Add RotatingLabel widget and integrate it into Disco2MainDialog for dynamic status updates
@@ -296,6 +370,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.7.17] - 2026-02-24
 
 ### Added
+
 - Enhance DbProcessor to track scanned bodies
 - Extend InputDispatcher to handle FSS_DISCOVERY_SCAN events and add string representation for StarSystem
 - Clean up unused imports across multiple modules
@@ -306,11 +381,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.7.16] - 2026-02-23
 
 ### Added
+
 - Enhance was_discovered logic to prevent overwriting discovery status in DbProcessor
 
 ## [0.7.15] - 2026-02-23
 
 ### Added
+
 - Implement ScanMessage debouncing in StarSystemGui
 - Sort factions by influence and rename parent_name variable for clarity in StarSystemGui
 - Refactor was_discovered logic in DbProcessor for clarity and correctness
@@ -322,81 +399,97 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.7.14] - 2026-02-23
 
 ### Added
+
 - Enhance autocomplete functionality in StarSystemFrame
 - Add Enter key binding to trigger button click in StarSystemFrame
 
 ## [0.7.13] - 2026-02-22
 
 ### Added
+
 - Add functionality to display current star system in StarSystemGui
 
 ## [0.7.12] - 2026-02-22
 
 ### Added
+
 - Enhance Belt Cluster body handling in StarSystemGui
 
 ## [0.7.11] - 2026-02-22
 
 ### Added
+
 - Enhance biological and geological signal display in StarSystemGui
 
 ## [0.7.9] - 2026-02-22
 
 ### Added
+
 - Add codex entries display in StarSystemGui
 
 ### Changed
+
 - Add new star graphics in 16x16 PNG format
 
 ## [0.7.5] - 2026-02-22
 
 ### Added
+
 - Enhance body handling in DbProcessor and StarSystemGui
 - Add ScanMessage support for live updates in StarSystemProcessor and StarSystemGui
 
 ## [0.7.2] - 2026-02-22
 
 ### Added
+
 - Enhance star system message handling with ScanMessage support
 - Enhance type hinting for star system processing and UI components
 
 ## [0.7.1] - 2026-02-22
 
 ### Added
+
 - Enhance star system depth calculation logic
 
 ## [0.7.0] - 2026-02-22
 
 ### Added
+
 - Enhance star system panel with sorting and filtering
 
 ### Changed
+
 - Improve code readability by reorganizing import statements and simplifying warning messages
 
 ## [0.6.9] - 2026-02-22
 
 ### Added
+
 - Enhance star system search functionality with improved query handling
 - Enhance star system search functionality with duplicate name handling and new data structures
 
 ## [0.6.8] - 2026-02-22
 
 ### Added
+
 - Implement autocomplete functionality for star system search
 
 ## [0.6.7] - 2026-02-22
 
 ### Added
+
 - Enhance models with indexed name field
 
 ## [0.6.6] - 2026-02-22
 
 ### Added
+
 - Enhance StarSystemGui with new search functionality and control updates
 
 ## [0.6.5] - 2026-02-21
 
 ### Added
+
 - Enhance StarSystem data handling with new info panel
 - Add data dictionary to StarSystem and enhance StarSystemGui with display update methods
 - Enhance StarSystemGui with new panel creation methods and dynamic frame configuration
@@ -405,11 +498,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.6.4] - 2026-02-18
 
 ### Added
+
 - Refactor status message handling with mixins
 
 ## [0.6.3] - 2026-02-17
 
 ### Added
+
 - Enhance system enrichment query in DbProcessor
 - Update AGENTS.md to include project versioning guidelines and correct repository links
 - Enhance StarSystemGui with worker thread management and database enrichment for star system data
@@ -417,12 +512,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Update Disco2MainDialog to use Optional type for PicConverter retrieval
 
 ### Changed
+
 - Add git push restriction to AGENTS.md
 - Implement feature X to enhance user experience and optimize performance
 
 ## [0.5.1] - 2026-02-15
 
 ### Added
+
 - Enhance ScreenshotProcessingMessage to include width and height, and update ScreenshotProcessor for new message handling
 - Refactor StarSystemProcessor to integrate MessageConsumerMixin and streamline event handling
 - Enhance ScanMessage handling and improve star system enrichment logic
@@ -433,34 +530,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.5.0] - 2026-02-14
 
 ### Added
+
 - Enhance database enrichment functionality
 - Implement V2 message-based architecture for event processing
 
 ## [0.4.7] - 2026-02-13
 
 ### Added
+
 - Enhance StarSystem properties and logging service initialization
 - Enhance StarSystem data handling with body count and scanned body count properties; update dispatcher logic for event handling
 - Add fuel scoopable check to StarSystem and update UI labels accordingly
 - Enhance location handling with LocationMessage and update dispatcher logic
 
 ### Changed
+
 - Scan_type update
 - Tests update
 
 ## [0.4.4] - 2026-02-10
 
 ### Added
+
 - Update related files
 
 ## [0.4.3] - 2026-02-10
 
 ### Added
+
 - Update related files
 
 ## [0.4.2] - 2026-02-10
 
 ### Added
+
 - Update related files
 - Implement message-driven architecture with standardized message classes and mixins
 - Add communication mixins and GUI wrappers for message-driven architecture v2
@@ -468,27 +571,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Introduce messaging module with StatusMessage, CurrentStarSystemMessage, and JumpToStarSystemMessage classes for inter-component communication
 
 ### Changed
+
 - Rename EdJournalDispatcher to Dispatcher for consistency across the codebase
 
 ## [0.3.19] - 2026-02-09
 
 ### Added
+
 - Add Disco2 message event filter for improved event handling
 
 ## [0.3.14] - 2026-02-08
 
 ### Added
+
 - Introduce StatusMessage class for standardized inter-component communication and update version to 0.3.14
 
 ## [0.3.13] - 2026-02-08
 
 ### Changed
+
 - Refactor codebase for standardized organization of class members with section separators, update internal keys for encapsulation, and enhance test cases. Bump version to 0.3.13.
 - Refactor code structure for improved readability and maintainability
 
 ## [0.3.10] - 2026-02-08
 
 ### Added
+
 - Update status handling in Disco2MainDialog
 - Enhance documentation with error handling details in various modules and classes
 - Implement show, hide, and close methods for Disco2MainDialog to manage dialog visibility and geometry
@@ -497,6 +605,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.3.8] - 2026-02-08
 
 ### Added
+
 - Add StatusProcessor to lifecycle, and implement lazy loading for modules
 - Remove unnecessary status client queue validation in StatusClientMixin
 - Update .gitignore to exclude .bak files, mark testing tasks as complete in TODO.md, and add unit tests for status and screenshot modules
@@ -505,11 +614,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.3.7] - 2026-02-08
 
 ### Added
+
 - Refactor StarSystemFrame initialization, and add Status message processing module
 
 ## [0.3.6] - 2026-02-08
 
 ### Added
+
 - Refactor entity attributes for consistency
 - Implement star system management with StarSystemProcessor and GUI components
 - Add root attribute to test classes for Tkinter widget initialization
@@ -517,6 +628,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.2.9] - 2026-02-07
 
 ### Added
+
 - Add type hints for improved code clarity
 - Add type hints for optional values in ScanOrganic class and tooltips for buttons in PicConverterFrame
 - Update window geometry handling and configuration management
@@ -525,11 +637,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.2.1] - 2026-02-07
 
 ### Added
+
 - Remove unused test tab from dialogs
 
 ## [0.2.0] - 2026-02-07
 
 ### Added
+
 - Update versioning guidelines and increment project version to 0.2.0
 - Implement screenshot processing and status updates in PicConverter
 - Add VerticalScrolledTtkFrame to enhance status display in PicConverterFrame
@@ -593,6 +707,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add comprehensive project configuration template for AI agents in Python and Shell
 
 ### Changed
+
 - Add RotatingLabel and TabbedForm widgets with comprehensive demos and tests
 - Improve type hinting and clean up unused methods in DbManagerStarSystem
 - Remove unused database model files and refactor event handling in JournalImporter for body signals, codexes, and genus scans.
@@ -620,7 +735,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add configuration documentation for disco2 plugin
 - Add EdJournalDispatcher class with queue management
 - Example journal logs
-- Add pony ORM  to project
+- Add pony ORM to project
 - Refactor docstrings in load.py to remove unnecessary line breaks
 - Add initial data.py file with header and purpose section
 - Add type annotations for author and version variables; introduce plugin name
@@ -634,6 +749,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Initial commit
 
 ### Fixed
+
 - Remove unnecessary config.save() call in prefs_changed function
 - Update body_id check in DbManagerStarSystem to use event data
 - Correct variable names for star system and body attributes in database models

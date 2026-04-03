@@ -223,6 +223,9 @@ See [EXAMPLES.md](docs/EXAMPLES.md) for complete templates and patterns.
 The main dialog now supports a dedicated `Vessel` tab with dynamic title updates
 based on `VesselData.ship_name` and optional `VesselData.ship_ident`, showing
 grouped ship overview, fitted modules, cargo inventory, and ShipLocker data.
+The `Overview` section is pinned at the top of the tab in a static frame, while
+the lower `Details` panel remains vertically scrollable and exposes collapsible
+sections for cargo inventory, modules, and ShipLocker rows.
 Vessel updates are delivered through the dispatcher broadcast path to
 `VesselProcessor`, which then forwards typed vessel messages to the GUI layer.
 
