@@ -222,7 +222,7 @@ class VesselGui(LoggingComponentMixin, MessageConsumerMixin):
         ship_ident: Optional[str] = self.vessel_data.ship_ident
         if not ship_name:
             return "Vessel"
-        title = f"{ship_name}"
+        title: str = f"{ship_name}"
         if ship_ident:
             title = f"{title} [{ship_ident}]"
         return title
@@ -400,9 +400,9 @@ class VesselFrame(ttk.Frame, TkBase, BData):
     # #[PUBLIC METHODS]####################################################################
     def update_display(self) -> None:
         """Refresh all displayed vessel information from the bound VesselGui."""
-        vessel = self.__gui.vessel_data
+        vessel: VesselData = self.__gui.vessel_data
 
-        overview_data = {
+        overview_data: Dict[str, str] = {
             "Cargo Capacity": self.__format_int(vessel.cargo_capacity),
             "Hull Health": self.__format_float(vessel.hull_health),
             "Max Jump Range": self.__format_float(vessel.max_jump_range),
@@ -511,7 +511,7 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         * parent: tk.Widget - Parent container for generated rows.
         * title: str - Section title to render.
         """
-        vessel = self.__gui.vessel_data
+        vessel: VesselData = self.__gui.vessel_data
         if title == "Cargo Inventory":
             self.__render_inventory_rows(parent, vessel)
         elif title == "Modules":
@@ -672,7 +672,7 @@ class VesselFrame(ttk.Frame, TkBase, BData):
 
     def __render_details(self) -> None:
         """Rebuild the lower details panel."""
-        panel = self.__details_panel
+        panel: VerticalScrolledTkFrame = self.__details_panel
         for widget in panel.interior.winfo_children():
             widget.destroy()
 
@@ -717,10 +717,10 @@ class VesselFrame(ttk.Frame, TkBase, BData):
             vessel.inventory,
             key=lambda entry: ((entry.name or "").lower(), -(entry.count or 0)),
         ):
-            name = item.name or "-"
-            count = item.count if item.count is not None else 0
-            stolen = item.stolen if item.stolen is not None else 0
-            value_parts = [f"Count {count}"]
+            name: str = item.name or "-"
+            count: int = item.count if item.count is not None else 0
+            stolen: int = item.stolen if item.stolen is not None else 0
+            value_parts: List[str] = [f"Count {count}"]
             if stolen:
                 value_parts.append(f"Stolen {stolen}")
             self.__detail_panel_row(parent, name, " | ".join(value_parts))
@@ -747,8 +747,8 @@ class VesselFrame(ttk.Frame, TkBase, BData):
                 grouped[category],
                 key=lambda entry: (entry.name_localised or entry.name or "").lower(),
             ):
-                name = item.name_localised or item.name or "-"
-                count = item.count if item.count is not None else 0
+                name: str = item.name_localised or item.name or "-"
+                count: int = item.count if item.count is not None else 0
                 self.__detail_panel_row(parent, name, f"Count {count}")
 
     def __format_module_line(self, module: ModulesData) -> str:
@@ -760,7 +760,7 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         ### Returns:
         str - Formatted module description.
         """
-        item_name = module.item_localised or module.item or "-"
+        item_name: str = module.item_localised or module.item or "-"
         details: List[str] = []
         if module.priority is not None:
             details.append(f"prio {module.priority}")
@@ -772,7 +772,7 @@ class VesselFrame(ttk.Frame, TkBase, BData):
             details.append("on" if module.on else "off")
         if module.engineering and module.engineering.blueprint_name:
             details.append(f"eng {module.engineering.blueprint_name}")
-        suffix = f" ({', '.join(details)})" if details else ""
+        suffix: str = f" ({', '.join(details)})" if details else ""
         return f"{item_name}{suffix}"
 
     def __render_module_rows(self, parent: tk.Widget, vessel: VesselData) -> None:
@@ -788,7 +788,7 @@ class VesselFrame(ttk.Frame, TkBase, BData):
 
         grouped: Dict[str, List[ModulesData]] = {}
         for module in vessel.modules:
-            slot = (module.slot or "").lower()
+            slot: str = (module.slot or "").lower()
             if slot.startswith("hardpoint"):
                 category = "Hardpoints"
             elif slot.startswith("utility"):
@@ -812,7 +812,7 @@ class VesselFrame(ttk.Frame, TkBase, BData):
                     entry.item_localised or entry.item or "",
                 ),
             ):
-                slot_name = module.slot or "-"
+                slot_name: str = module.slot or "-"
                 self.__detail_panel_row(
                     parent, slot_name, self.__format_module_line(module)
                 )
@@ -823,7 +823,7 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         ### Arguments:
         * title: str - Section title to toggle.
         """
-        states = self.__section_states
+        states: Dict[str, bool] = self.__section_states
         states[title] = not states.get(title, False)
         self.__render_details()
 
