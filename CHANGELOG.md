@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.35] - 2026-04-03
+
+### Changed
+
+- Highlighted grouped category rows inside the scrollable `Vessel` details sections using raised frames to improve readability.
+- Updated README to document the emphasized category rows in the vessel details panel.
+
+## [0.9.34] - 2026-04-03
+
+### Fixed
+
+- Preserved existing `ShipLocker` items when a subsequent `Loadout` full refresh updates ship state without locker payload data.
+- Added a regression test covering the `ShipLocker` followed by `Loadout` event sequence.
+- Updated README to document that locker snapshots survive later loadout refreshes.
+
 ## [0.9.33] - 2026-04-03
 
 ### Fixed

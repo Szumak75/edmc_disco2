@@ -611,6 +611,27 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         )
         value.pack(side=tk.LEFT, fill=tk.X, expand=True)
 
+    def __detail_panel_section_row(self, parent: tk.Widget, title: str) -> None:
+        """Create a highlighted category row inside a details section.
+
+        ### Arguments:
+        * parent: tk.Widget - Parent container.
+        * title: str - Category title text.
+        """
+        row_frame = tk.Frame(parent, relief=tk.RAISED, borderwidth=1)
+        row_frame.pack(fill=tk.X, pady=(4, 2), padx=1)
+
+        label = tk.Label(
+            row_frame,
+            text=title,
+            font=("TkDefaultFont", 9, "bold"),
+            anchor=tk.W,
+            justify=tk.LEFT,
+            padx=6,
+            pady=2,
+        )
+        label.pack(fill=tk.X, expand=True)
+
     def __detail_section(
         self, parent: tk.Widget, title: str, expanded: bool = False
     ) -> None:
@@ -742,7 +763,7 @@ class VesselFrame(ttk.Frame, TkBase, BData):
             grouped.setdefault(category, []).append(item)
 
         for category in sorted(grouped):
-            self.__detail_panel_row(parent, "Category", category.title())
+            self.__detail_panel_section_row(parent, category.title())
             for item in sorted(
                 grouped[category],
                 key=lambda entry: (entry.name_localised or entry.name or "").lower(),
@@ -763,15 +784,15 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         item_name: str = module.item_localised or module.item or "-"
         details: List[str] = []
         if module.priority is not None:
-            details.append(f"prio {module.priority}")
+            details.append(f"prio: {module.priority}")
         if module.health is not None:
-            details.append(f"health {module.health:.2f}")
+            details.append(f"health: {module.health:.2f}")
         if module.value is not None:
-            details.append(f"value {module.value:,}")
+            details.append(f"value: {module.value:,}")
         if module.on is not None:
             details.append("on" if module.on else "off")
         if module.engineering and module.engineering.blueprint_name:
-            details.append(f"eng {module.engineering.blueprint_name}")
+            details.append(f"eng: {module.engineering.blueprint_name}")
         suffix: str = f" ({', '.join(details)})" if details else ""
         return f"{item_name}{suffix}"
 
@@ -804,7 +825,7 @@ class VesselFrame(ttk.Frame, TkBase, BData):
             grouped.setdefault(category, []).append(module)
 
         for category in sorted(grouped):
-            self.__detail_panel_row(parent, "Group", category)
+            self.__detail_panel_section_row(parent, category)
             for module in sorted(
                 grouped[category],
                 key=lambda entry: (

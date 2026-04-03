@@ -226,6 +226,10 @@ grouped ship overview, fitted modules, cargo inventory, and ShipLocker data.
 The `Overview` section is pinned at the top of the tab in a static frame, while
 the lower `Details` panel remains vertically scrollable and exposes collapsible
 sections for cargo inventory, modules, and ShipLocker rows.
+`ShipLocker` snapshots are preserved when a subsequent `Loadout` refresh updates
+the ship state without carrying locker data.
+Category rows inside the scrollable vessel details sections are visually
+highlighted to separate grouped entries more clearly.
 Vessel updates are delivered through the dispatcher broadcast path to
 `VesselProcessor`, which then forwards typed vessel messages to the GUI layer.
 

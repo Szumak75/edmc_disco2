@@ -532,5 +532,56 @@ class TestVesselData(unittest.TestCase):
         self.assertEqual(items_by_name["atmosphericdata"].category, "Data")
         self.assertFalse(current.reload_items)
 
+    def test_loadout_reload_preserves_existing_ship_locker_items(self) -> None:
+        """Test that `Loadout` reload keeps an existing ShipLocker snapshot."""
+        current = VesselData()
+
+        locker = VesselData()
+        locker.update_from_event(
+            {
+                "timestamp": "2025-02-14T23:28:31Z",
+                "event": "ShipLocker",
+                "Items": [
+                    {
+                        "Name": "healthmonitor",
+                        "Name_Localised": "Health Monitor",
+                        "OwnerID": 0,
+                        "Count": 6,
+                    }
+                ],
+            }
+        )
+        current.update_from_vessel(locker)
+
+        loadout = VesselData()
+        loadout.update_from_event(
+            {
+                "timestamp": "2025-12-10T20:53:33Z",
+                "event": "Loadout",
+                "Ship": "panthermkii",
+                "ShipID": 59,
+                "ShipName": "Silesia",
+                "ShipIdent": "GWE-59",
+                "ModulesValue": 1148960,
+                "HullHealth": 1.0,
+                "UnladenMass": 1703.880005,
+                "CargoCapacity": 1265,
+                "MaxJumpRange": 33.481663,
+                "FuelCapacity": {
+                    "Main": 128.0,
+                    "Reserve": 1.11,
+                },
+                "Rebuy": 57448,
+                "Modules": [],
+            }
+        )
+        current.update_from_vessel(loadout)
+
+        self.assertEqual(current.event, "Loadout")
+        self.assertEqual(current.ship_name, "Silesia")
+        self.assertEqual(len(current.items), 1)
+        self.assertEqual(current.items[0].name, "healthmonitor")
+        self.assertEqual(current.items[0].count, 6)
+
 
 # #[EOF]#######################################################################

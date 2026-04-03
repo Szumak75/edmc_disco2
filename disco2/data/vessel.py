@@ -1297,16 +1297,18 @@ class VesselData(_BaseVesselData):
         MAX_JUMP_RANGE: str = "__max_jump_range__"
         MODULES: str = "__modules__"
         MODULES_VALUE: str = "__modules_value__"
+        REBUY: str = "__rebuy__"
         RELOAD_ALL: str = "__reload_all__"
         RELOAD_INVENTORY: str = "__reload_inventory__"
         RELOAD_ITEMS: str = "__reload_items__"
-        REBUY: str = "__rebuy__"
         SHIP: str = "__ship__"
         SHIP_ID: str = "__ship_id__"
         SHIP_IDENT: str = "__ship_ident__"
         SHIP_LOCALISED: str = "__ship_localised__"
         SHIP_NAME: str = "__ship_name__"
         TIMESTAMP: str = "__timestamp__"
+        TO_CARRIER: str = "tocarrier"
+        TO_SHIP: str = "toship"
         TRANSFERS: str = "__transfers__"
         UNLADEN_MASS: str = "__unladen_mass__"
         VESSEL: str = "__vessel__"
@@ -2198,13 +2200,13 @@ class VesselData(_BaseVesselData):
         if transfer_item.item_type is None or transfer_item.count is None:
             return
 
-        if transfer_item.direction == "toship":
+        if transfer_item.direction == self.__Keys.TO_SHIP:
             self.__add_inventory_delta(
                 item_type=transfer_item.item_type,
                 count=transfer_item.count,
             )
             return
-        if transfer_item.direction == "tocarrier":
+        if transfer_item.direction == self.__Keys.TO_CARRIER:
             self.__add_inventory_delta(
                 item_type=transfer_item.item_type,
                 count=-transfer_item.count,
@@ -2216,13 +2218,17 @@ class VesselData(_BaseVesselData):
         ### Arguments:
         * vessel_data: VesselData - Source vessel data.
         """
+        existing_items: List[LockerItemData] = list(self.items)
         self.clear()
         self.cargo_capacity = vessel_data.cargo_capacity
         self.event = vessel_data.event
         self.fuel_capacity = vessel_data.fuel_capacity
         self.hull_health = vessel_data.hull_health
         self.inventory = list(vessel_data.inventory)
-        self.items = list(vessel_data.items)
+        if vessel_data.reload_items or vessel_data.items:
+            self.items = list(vessel_data.items)
+        else:
+            self.items = existing_items
         self.max_jump_range = vessel_data.max_jump_range
         self.modules = list(vessel_data.modules)
         self.modules_value = vessel_data.modules_value
