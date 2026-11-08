@@ -111,38 +111,47 @@ class InfoMessageParser(NoNewAttributes):
             elif tmp_msg.startswith("$Pirate_StartInterdiction"):
                 info_msg = InfoMessage(
                     message=f"{time_str}⚠️ Interdiction by {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} started!",
+                    foreground_color="yellow",
                 )
             elif tmp_msg.startswith("$Pirate_OnDeclarePiracyAttack"):
                 info_msg = InfoMessage(
                     message=f"{time_str}⚔️ Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} declared piracy against you!",
+                    foreground_color="red",
                 )
             elif tmp_msg.startswith("$Pirate_Arrival"):
                 info_msg = InfoMessage(
                     message=f"{time_str}🚨 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} has arrived!",
+                    foreground_color="red",
                 )
             elif tmp_msg.startswith("$Pirate_OnEnemyShipDetection"):
                 info_msg = InfoMessage(
                     message=f"{time_str}👀 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} detected your ship!",
+                    foreground_color="yellow",
                 )
             elif tmp_msg.startswith("$Pirate_OnStartScanCargo"):
                 info_msg = InfoMessage(
                     message=f"{time_str}📦 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} started scanning your cargo!",
+                    foreground_color="yellow",
                 )
             elif tmp_msg.startswith("$Pirate_OnCargoFound"):
                 info_msg = InfoMessage(
                     message=f"{time_str}📦 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} found your cargo!",
+                    foreground_color="yellow",
                 )
             elif tmp_msg.startswith("$Pirate_UnprovokedAttack"):
                 info_msg = InfoMessage(
                     message=f"{time_str}⚔️ Unprovoked attack by {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')}!",
+                    foreground_color="red",
                 )
             elif tmp_msg.startswith("$Pirate_LargeCargoIgnoreThreat"):
                 info_msg = InfoMessage(
                     message=f"{time_str}⚠️ Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} found your large cargo!",
+                    foreground_color="yellow",
                 )
             elif tmp_msg.startswith("$Pirate_OnTargetFleeing"):
                 info_msg = InfoMessage(
                     message=f"{time_str}🏃 Pirate {raw_data.get(EDKeys.FROM_LOCALISED, 'Unknown')} is fleeing!",
+                    foreground_color="yellow",
                 )
         elif event_type == EDEventNames.UNDER_ATTACK:
             info_msg = InfoMessage(
