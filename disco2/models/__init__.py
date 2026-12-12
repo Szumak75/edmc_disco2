@@ -37,9 +37,11 @@ def define_entities_star_system(db):
     Tuple - Tuple containing all entity classes in the following order:
            (TSystem, TSystemFeatures, TBody, TBodyFeatures, TSignal,
             TBodySignals, TGenusScan, TGenus, TBodyGenuses, TCodex, TBodyCodexes,
-            TNotes, TBodyNotes, TSystemNotes)
+            TNotes, TBodyNotes, TSystemNotes, TProbes, TSystemBookmark)
     """
-    TSystem, TSystemFeatures, TSystemFactions = define_system_entities(db)
+    TSystem, TSystemFeatures, TSystemFactions, TSystemBookmark = define_system_entities(
+        db
+    )
     (
         TBody,
         TBodyFeatures,
@@ -77,6 +79,7 @@ def define_entities_star_system(db):
         TBodyNotes,
         TSystemNotes,
         TProbes,
+        TSystemBookmark,
     )
 
 

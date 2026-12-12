@@ -11,12 +11,13 @@ import os
 import shutil
 import unittest
 from pathlib import Path
+from queue import Queue
 from typing import Dict, List
 
 from disco2.comm.db_processor import DbProcessor, db_session
-from disco2.comm.messages import DbArchivalMessage
+from disco2.comm.messages import DbArchivalMessage, DbQueryMessage
 from disco2.core import App
-from disco2.keys import EDEventNames, EDKeys
+from disco2.keys import EDEventNames, EDKeys, ResponseDbQueryStatusKeys
 
 
 class TestDbProcessorQueries(unittest.TestCase):
@@ -163,6 +164,74 @@ class TestDbProcessorQueries(unittest.TestCase):
         names: List[str] = result.get("names", [])
         self.assertIn("Sol", names)
         self.assertIn("Sochi", names)
+
+    def test_system_bookmark_toggle_and_pinned_search_results(self) -> None:
+        """Verify bookmarks toggle by address and remain pinned without a prefix."""
+        reply_queue: Queue = Queue()
+        self.processor._handle_query(
+            DbQueryMessage(
+                query_object={
+                    "type": "system_bookmark_toggle",
+                    "system_address": 1,
+                },
+                reply_queue=reply_queue,
+            )
+        )
+        response = reply_queue.get_nowait()
+
+        self.assertEqual(response.status, ResponseDbQueryStatusKeys.OK)
+        self.assertEqual(response.data, {"is_bookmarked": True})
+
+        with db_session:
+            system_data = self.processor._query_system_enrichment_full(
+                {"system_address": 1}
+            )
+            result = self.processor._query_system_name_search(
+                {"prefix": "", "limit": 15}
+            )
+        self.assertIsNotNone(system_data)
+        assert system_data is not None
+        self.assertTrue(system_data["is_bookmarked"])
+        self.assertEqual(result["systems"], [])
+        self.assertEqual(
+            result["bookmarks"],
+            [{"name": "Sol", "system_address": 1, "coords": [0.0, 0.0, 0.0]}],
+        )
+
+        reply_queue = Queue()
+        self.processor._handle_query(
+            DbQueryMessage(
+                query_object={
+                    "type": "system_bookmark_toggle",
+                    "system_address": 1,
+                },
+                reply_queue=reply_queue,
+            )
+        )
+        response = reply_queue.get_nowait()
+        self.assertEqual(response.status, ResponseDbQueryStatusKeys.OK)
+        self.assertEqual(response.data, {"is_bookmarked": False})
+
+    def test_bookmarked_system_is_excluded_from_regular_suggestions(self) -> None:
+        """Avoid listing a saved system twice in autocomplete results."""
+        with db_session:
+            system = self.processor.entities.ESystem.get(system_address=1)
+            self.assertIsNotNone(system)
+            assert system is not None
+            self.processor.entities.ESystem_Bookmark(system=system)
+            result = self.processor._query_system_name_search(
+                {"prefix": "so", "limit": 15}
+            )
+
+        self.assertEqual(result["names"], ["Sochi"])
+        self.assertEqual(
+            [item["system_address"] for item in result["systems"]],
+            [2],
+        )
+        self.assertEqual(
+            [item["system_address"] for item in result["bookmarks"]],
+            [1],
+        )
 
 
 # #[EOF]#######################################################################

@@ -18,7 +18,7 @@ from tkinter import ttk
 from pathlib import Path
 from queue import Queue
 from typing import Dict, Any, Optional
-from unittest.mock import MagicMock, patch, PropertyMock
+from unittest.mock import MagicMock, patch, PropertyMock, call
 
 from disco2.core import App
 from disco2.comm.messages import RawJournalMessage, StatusMessage, VesselMessage
@@ -32,7 +32,7 @@ from disco2.modules import (
     VesselProcessor,
 )
 from disco2.modules.frame_mixin import ModuleFrameMixin
-from disco2.data import Configuration, InventoryData, VesselData
+from disco2.data import Configuration, InventoryData, SearchStarSystem, VesselData
 from disco2.widgets import LabeledLabel, NotesDisplay
 
 
@@ -541,7 +541,103 @@ class TestStarSystemInfoPanel(TestModulesBase):
                 child for child in row.winfo_children() if isinstance(child, tk.Button)
             )
             action_button.invoke()
-            callback.assert_called_once_with()
+            callback.assert_called_once_with(action_button)
+        finally:
+            root.destroy()
+
+    def test_bookmark_suggestions_are_pinned_and_select_by_address(self) -> None:
+        """Pin bookmarks above search results and resolve selections by address."""
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(f"Tk unavailable in test environment: {exc}")
+        root.withdraw()
+
+        try:
+            gui = StarSystemGui(self.app, Queue())
+            frame = gui.create_frame(parent=root)
+            gui.search_star_system = MagicMock()
+
+            frame.update_suggestions(
+                systems=[
+                    {"name": "Sol", "system_address": 101},
+                    {"name": "Sol", "system_address": 102},
+                    {"name": "Achenar", "system_address": 202},
+                ],
+                bookmarks=[{"name": "Sol", "system_address": 303}],
+            )
+
+            combo = frame.ss_entry
+            self.assertEqual(
+                combo["values"],
+                ("★ Sol", "Sol [101]", "Sol [102]", "Achenar"),
+            )
+            combo.set("★ Sol")
+            root.update()
+            frame._StarSystemFrame__on_ss_button_click()
+            gui.search_star_system.assert_called_once_with(
+                "★ Sol",
+                system_address=303,
+            )
+
+            combo.set("Sol [102]")
+            root.update()
+            frame._StarSystemFrame__on_ss_button_click()
+            self.assertEqual(
+                gui.search_star_system.call_args,
+                call("Sol [102]", system_address=102),
+            )
+
+            self.assertEqual(
+                frame._get_data(key=frame._StarSystemFrame__Keys.BOOKMARKS),
+                [{"name": "Sol", "system_address": 303}],
+            )
+            frame.show_bookmarks_only()
+            self.assertEqual(tuple(combo["values"]), ("★ Sol",))
+        finally:
+            root.destroy()
+
+    def test_system_info_row_toggles_bookmark_state(self) -> None:
+        """Show and update the bookmark action for the displayed system."""
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(f"Tk unavailable in test environment: {exc}")
+        root.withdraw()
+
+        try:
+            gui = StarSystemGui(self.app, Queue())
+            frame = gui.create_frame(parent=root)
+            gui.toggle_system_bookmark = MagicMock()
+            star_system = SearchStarSystem()
+            star_system.star_system = "Sol"
+            star_system.system_address = 404
+            star_system.star_system_data_dict = {
+                "name": "Sol",
+                "system_address": 404,
+                "is_bookmarked": False,
+            }
+
+            gui._StarSystemGui__update_info_panel(star_system)
+            system_row = next(
+                widget
+                for widget in frame.sss_info_panel.interior.winfo_children()
+                if isinstance(widget, LabeledLabel)
+                and widget.label["text"] == "System:"
+            )
+            bookmark_button = next(
+                widget
+                for widget in system_row.winfo_children()
+                if isinstance(widget, tk.Button)
+            )
+            self.assertEqual(bookmark_button["text"], "☆")
+
+            bookmark_button.invoke()
+            self.assertEqual(gui.toggle_system_bookmark.call_args.args[0], 404)
+            on_result = gui.toggle_system_bookmark.call_args.args[1]
+            on_result(True)
+            self.assertEqual(bookmark_button["text"], "★")
+            self.assertTrue(star_system.star_system_data_dict["is_bookmarked"])
         finally:
             root.destroy()
 

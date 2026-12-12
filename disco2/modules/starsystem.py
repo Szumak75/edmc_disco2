@@ -203,6 +203,7 @@ class StarSystemGui(
             key=_SSGuiKeys.FRAME_REF, value=frame, set_default_type=StarSystemFrame
         )
         self.__update_controls()  # Initial control state update
+        self.request_autocomplete("")
         return frame
 
     def process_message(self, msg: DiscoMessage) -> None:
@@ -280,8 +281,8 @@ class StarSystemGui(
         """Send autocomplete request for the given prefix.
 
         Places the prefix into the autocomplete queue for processing by the
-        dedicated autocomplete worker thread. Only called when prefix has
-        at least 2 characters.
+        dedicated autocomplete worker thread. Empty prefixes load the pinned
+        bookmarks without normal system suggestions.
 
         ### Arguments:
         * prefix: str - The prefix to search for in system names.
@@ -293,22 +294,43 @@ class StarSystemGui(
             return
         ac_queue.put(prefix)
 
-    def search_star_system(self, system_name: str) -> None:
-        """Handle search request for a star system by name.
+    def search_star_system(
+        self, system_name: str, system_address: Optional[int] = None
+    ) -> None:
+        """Handle search request for a star system by name or unique address.
 
-        Called when the user clicks the ss_button after entering a system name
-        in ss_entry. Spawns a background thread that queries the database via
-        _query_system_enrichment_full, populates search_star_system_data, and
-        schedules a UI refresh via after_idle.
+        A selected autocomplete entry supplies its system address; manually
+        entered names continue to use the existing name-based search path.
 
         ### Arguments:
         * system_name: str - The star system name to search for.
+        * system_address: Optional[int] - The unique address of a selected system.
         """
         self.logger.message_info = f"Search requested for star system: {system_name}"
         thread = threading.Thread(
             target=self.__search_thread_func,
-            args=(system_name,),
+            args=(system_name, system_address),
             name="StarSystemGui-Search",
+            daemon=True,
+        )
+        thread.start()
+
+    def toggle_system_bookmark(
+        self,
+        system_address: int,
+        callback: Callable[[Optional[bool]], None],
+    ) -> None:
+        """Toggle a locally stored system bookmark asynchronously.
+
+        ### Arguments:
+        * system_address: int - Unique address of the system to toggle.
+        * callback: Callable[[Optional[bool]], None] - Receives the new state or
+          None when the database request fails.
+        """
+        thread = threading.Thread(
+            target=self.__toggle_system_bookmark_thread,
+            args=(system_address, callback),
+            name="StarSystemGui-Bookmark",
             daemon=True,
         )
         thread.start()
@@ -610,7 +632,9 @@ class StarSystemGui(
 
         self.__show_body_in_info_panel(body_data, body_children, system_name)
 
-    def __search_thread_func(self, system_name: str) -> None:
+    def __search_thread_func(
+        self, system_name: str, system_address: Optional[int] = None
+    ) -> None:
         """Background thread for processing star system search by name.
 
         Sends a system_enrichment_full query to DbProcessor using system_name,
@@ -633,6 +657,7 @@ class StarSystemGui(
             query_object={
                 "type": "system_enrichment_full",
                 "system_name": system_name,
+                "system_address": system_address,
             },
             reply_queue=reply_queue,
         )
@@ -693,6 +718,58 @@ class StarSystemGui(
         except Exception as e:
             self.logger.message_error = f"Search error for '{system_name}': {e}"
 
+    def __toggle_system_bookmark_thread(
+        self,
+        system_address: int,
+        callback: Callable[[Optional[bool]], None],
+    ) -> None:
+        """Send a bookmark toggle query and return the result on the UI thread."""
+        from queue import Empty as QueueEmpty
+
+        from disco2.comm.messages import DbQueryMessage, DbResponseMessage
+
+        state: Optional[bool] = None
+        app: Optional["App"] = self._get_data(key=_SSGuiKeys.APP, default_value=None)
+        if app is None:
+            self.logger.message_error = "Cannot toggle bookmark: app reference is None"
+        else:
+            reply_queue: Queue = Queue()
+            query = DbQueryMessage(
+                query_object={
+                    "type": "system_bookmark_toggle",
+                    "system_address": system_address,
+                },
+                reply_queue=reply_queue,
+            )
+            app.dispatcher.input_dispatcher.input_queue.put(query)
+            try:
+                response: DbResponseMessage = reply_queue.get(timeout=5.0)
+                if response.status == ResponseDbQueryStatusKeys.OK and isinstance(
+                    response.data, dict
+                ):
+                    result: Optional[bool] = response.data.get("is_bookmarked")
+                    if isinstance(result, bool):
+                        state = result
+                    else:
+                        self.logger.message_error = (
+                            "Bookmark toggle returned an invalid state"
+                        )
+                else:
+                    self.logger.message_error = (
+                        f"Bookmark toggle failed for {system_address}: "
+                        f"{response.error_msg}"
+                    )
+            except QueueEmpty:
+                self.logger.message_error = (
+                    f"Bookmark toggle timed out for system {system_address}"
+                )
+            except Exception as exc:
+                self.logger.message_error = f"Bookmark toggle error: {exc}"
+
+        frame: Optional[StarSystemFrame] = self.__ss_frame
+        if frame is not None and frame.winfo_exists():
+            frame.after_idle(callback, state)
+
     def __autocomplete_thread(self) -> None:
         """Worker thread for processing autocomplete requests.
 
@@ -723,12 +800,6 @@ class StarSystemGui(
                     except Empty:
                         break
 
-                if not prefix.strip():
-                    frame: Optional[StarSystemFrame] = self.__ss_frame
-                    if frame:
-                        frame.after_idle(frame.update_suggestions, [])
-                    continue
-
                 # Get app reference for dispatcher access
                 app: Optional[App] = self._get_data(
                     key=_SSGuiKeys.APP, default_value=None
@@ -754,11 +825,18 @@ class StarSystemGui(
                     if response.status == ResponseDbQueryStatusKeys.OK and isinstance(
                         response.data, dict
                     ):
-                        suggestions: List[str] = response.data.get("names", [])
+                        systems: List[Dict] = response.data.get("systems", [])
+                        bookmarks: List[Dict] = response.data.get("bookmarks", [])
                     else:
-                        suggestions = []
+                        systems = []
+                        bookmarks = []
+                        self.logger.message_warning = (
+                            f"Autocomplete query failed for prefix '{prefix}': "
+                            f"{response.error_msg}"
+                        )
                 except Empty:
-                    suggestions = []
+                    systems = []
+                    bookmarks = []
                     self.logger.message_warning = (
                         f"Autocomplete timeout for prefix: {prefix}"
                     )
@@ -766,7 +844,7 @@ class StarSystemGui(
                 # Update UI safely via after_idle
                 frame = self.__ss_frame
                 if frame:
-                    frame.after_idle(frame.update_suggestions, suggestions)
+                    frame.after_idle(frame.update_suggestions, systems, bookmarks)
 
             except Empty:
                 continue
@@ -853,12 +931,25 @@ class StarSystemGui(
             # Display enriched data (example)
             if star_system.star_system_data_dict:
                 data: Dict = star_system.star_system_data_dict
-                # SystemName and SystemAddress
-                if "star_system" in data and "system_address" in data:
-                    header_text = f"{data['star_system']} ({data['system_address']})"
+                system_name: Optional[str] = (
+                    data.get("star_system")
+                    or data.get("name")
+                    or star_system.star_system
+                )
+                system_address: Optional[int] = (
+                    data.get("system_address") or star_system.system_address
+                )
+                if system_name is not None and system_address is not None:
+                    is_bookmarked: bool = bool(data.get("is_bookmarked", False))
+                    header_text = f"{system_name} ({system_address})"
                     self.__info_panel_row(
                         label_text="System",
                         value_text=header_text,
+                        button_ref=lambda button: self.__toggle_system_bookmark_from_info(
+                            button, system_address, data
+                        ),
+                        button_text="★" if is_bookmarked else "☆",
+                        button_tooltip="Toggle system bookmark",
                     )
                 # Discovered date in game date format
                 if "create_timestamp" in data:
@@ -1644,7 +1735,7 @@ class StarSystemGui(
             self.__info_panel_row(
                 "Radius",
                 f"{int(radius) / 1000:.1f} km",
-                button_ref=lambda bd=body_data, r=radius: self.__probes_edit_body_cb(
+                button_ref=lambda _button, bd=body_data, r=radius: self.__probes_edit_body_cb(
                     bd, r
                 ),
             )
@@ -1935,19 +2026,52 @@ class StarSystemGui(
             note_display = NotesDisplay(info_panel.interior, text=note_text)
             note_display.pack(fill=tk.X, padx=5, pady=3)
 
+    def __toggle_system_bookmark_from_info(
+        self,
+        button: tk.Button,
+        system_address: int,
+        system_data: Dict,
+    ) -> None:
+        """Toggle a system bookmark and update the Info panel button.
+
+        ### Arguments:
+        * button: tk.Button - The bookmark action button.
+        * system_address: int - Unique address of the system to toggle.
+        * system_data: Dict - Display data updated with the resulting bookmark state.
+        """
+        button.configure(state=tk.DISABLED)
+
+        def update_button(is_bookmarked: Optional[bool]) -> None:
+            if not button.winfo_exists():
+                return
+            button.configure(state=tk.NORMAL)
+            if is_bookmarked is None:
+                return
+            system_data["is_bookmarked"] = is_bookmarked
+            button.configure(text="★" if is_bookmarked else "☆")
+            frame: Optional[StarSystemFrame] = self.__ss_frame
+            if frame is not None:
+                frame.refresh_suggestions()
+
+        self.toggle_system_bookmark(system_address, update_button)
+
     def __info_panel_row(
         self,
         label_text: str,
         value_text: str,
-        button_ref: Optional[Callable] = None,
+        button_ref: Optional[Callable[[tk.Button], None]] = None,
+        button_text: str = "🦯",
+        button_tooltip: str = "Edit probes",
     ) -> Optional[tk.Label]:
         """Create a single row for the info panel.
 
         ### Arguments:
         * label_text: str - The text for the label.
         * value_text: str - The text for the value.
-        * button_ref: Optional[Callable] - Optional callback for an action button
-          (✏) placed on the right side of the row. Defaults to None.
+        * button_ref: Optional[Callable[[tk.Button], None]] - Optional action
+          callback receiving the button widget.
+        * button_text: str - Action button text. Defaults to the probe icon.
+        * button_tooltip: str - Action button tooltip.
 
         ### Returns:
         Optional[tk.Label] - The value Label widget, or None if the frame is not set.
@@ -1969,16 +2093,16 @@ class StarSystemGui(
             if button_ref is not None:
                 action_btn = tk.Button(
                     row,
-                    text="🦯",
+                    text=button_text,
                     font=("TkDefaultFont", 8),
                     relief=tk.RAISED,
                     borderwidth=1,
                     padx=2,
                     pady=0,
-                    command=button_ref,
+                    command=lambda: button_ref(action_btn),
                 )
                 action_btn.pack(side=tk.RIGHT)
-                CreateToolTip(action_btn, "Edit probes")
+                CreateToolTip(action_btn, button_tooltip)
             return row.value_label
 
     def __info_panel_section_header(
@@ -2469,7 +2593,9 @@ class StarSystemFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
         """Keys for StarSystemGui internal storage."""
 
         AFTER_ID: str = "__after_id__"
+        BOOKMARKS: str = "__bookmarks__"
         GUI_REF: str = "__gui_ref__"
+        SELECTED_SYSTEM_ADDRESS: str = "__selected_system_address__"
 
         # PANEL
         CS_BUTTON: str = "__cs_button__"
@@ -2479,6 +2605,7 @@ class StarSystemFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
         SS_BUTTON: str = "__ss_button__"
         SS_ENTRY: str = "__ss_entry__"
         SS_ENTRY_VAR: str = "__ss_entry_var__"
+        SUGGESTION_ADDRESS_MAP: str = "__suggestion_address_map__"
         STAR_SYSTEM_FRAME: str = "__star_system_frame__"
 
     # #[CONSTRUCTOR]#######################################################################
@@ -2497,6 +2624,21 @@ class StarSystemFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
             key=self.__Keys.GUI_REF,
             value=gui,
             set_default_type=StarSystemGui,
+        )
+        self._set_data(
+            key=self.__Keys.BOOKMARKS,
+            value=[],
+            set_default_type=List[Dict],
+        )
+        self._set_data(
+            key=self.__Keys.SUGGESTION_ADDRESS_MAP,
+            value={},
+            set_default_type=Dict[str, int],
+        )
+        self._set_data(
+            key=self.__Keys.SELECTED_SYSTEM_ADDRESS,
+            value=None,
+            set_default_type=Optional[int],
         )
 
         # Configure frame appearance
@@ -2519,21 +2661,109 @@ class StarSystemFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
             self.__ssf_set_name(name=star_system.star_system)
         # Additional UI updates would go here based on the star_system data
 
-    def update_suggestions(self, suggestions: List[str]) -> None:
-        """Update the autocomplete dropdown with the given suggestions.
+    def update_suggestions(self, systems: List[Dict], bookmarks: List[Dict]) -> None:
+        """Update the dropdown with pinned bookmarks and matching systems.
 
         Called from the autocomplete worker thread via after_idle to ensure
-        thread-safe UI update. Sets the Combobox values list.
+        thread-safe UI updates. Bookmarks are displayed first and marked with a star.
 
         ### Arguments:
-        * suggestions: List[str] - List of system name suggestions to display.
+        * systems: List[Dict] - Matching non-bookmarked systems.
+        * bookmarks: List[Dict] - All saved systems to pin in the dropdown.
         """
         combo: Optional[ttk.Combobox] = self._get_data(
             key=self.__Keys.SS_ENTRY, default_value=None
         )
         if combo is None:
             return
-        combo["values"] = suggestions
+        bookmark_rows: List[Dict] = list(bookmarks)
+        self._set_data(key=self.__Keys.BOOKMARKS, value=bookmark_rows)
+
+        values: List[str] = []
+        address_map: Dict[str, int] = {}
+        self.__append_suggestion_rows(
+            rows=bookmark_rows,
+            bookmark=True,
+            values=values,
+            address_map=address_map,
+        )
+        self.__append_suggestion_rows(
+            rows=systems,
+            bookmark=False,
+            values=values,
+            address_map=address_map,
+        )
+        self._set_data(
+            key=self.__Keys.SUGGESTION_ADDRESS_MAP,
+            value=address_map,
+        )
+        combo["values"] = tuple(values)
+
+    def show_bookmarks_only(self) -> None:
+        """Keep saved bookmarks visible when the search prefix is too short."""
+        bookmarks: List[Dict] = self._get_data(
+            key=self.__Keys.BOOKMARKS,
+            default_value=[],
+        )
+        self.update_suggestions(systems=[], bookmarks=bookmarks)
+
+    def refresh_suggestions(self) -> None:
+        """Reload pinned bookmarks and suggestions for the current search text."""
+        gui: Optional[StarSystemGui] = self._get_data(
+            key=self.__Keys.GUI_REF,
+            default_value=None,
+        )
+        var: Optional[tk.StringVar] = self._get_data(
+            key=self.__Keys.SS_ENTRY_VAR,
+            default_value=None,
+        )
+        if gui is None or var is None:
+            return
+        text: str = var.get().strip()
+        address_map: Dict[str, int] = self._get_data(
+            key=self.__Keys.SUGGESTION_ADDRESS_MAP,
+            default_value={},
+        )
+        prefix: str = text if len(text) >= 2 and text not in address_map else ""
+        gui.request_autocomplete(prefix)
+
+    def __append_suggestion_rows(
+        self,
+        rows: List[Dict],
+        bookmark: bool,
+        values: List[str],
+        address_map: Dict[str, int],
+    ) -> None:
+        """Append unique display labels and preserve each system address.
+
+        ### Arguments:
+        * rows: List[Dict] - Database search result rows.
+        * bookmark: bool - Whether rows are pinned bookmark entries.
+        * values: List[str] - Dropdown values being assembled.
+        * address_map: Dict[str, int] - Display label to system address mapping.
+        """
+        name_counts: Dict[str, int] = {}
+        for row in rows:
+            name: Optional[str] = row.get("name")
+            if isinstance(name, str):
+                name_counts[name] = name_counts.get(name, 0) + 1
+
+        for row in rows:
+            name: Optional[str] = row.get("name")
+            address: Optional[int] = row.get("system_address")
+            if (
+                not isinstance(name, str)
+                or not isinstance(address, int)
+                or isinstance(address, bool)
+            ):
+                continue
+            label: str = f"{'★ ' if bookmark else ''}{name}"
+            if name_counts.get(name, 0) > 1:
+                label = f"{label} [{address}]"
+            if label in address_map:
+                label = f"{label} [{address}]"
+            values.append(label)
+            address_map[label] = address
 
     # #[PRIVATE METHODS]#################################################################
     def __setup_ui(self) -> None:
@@ -2790,7 +3020,17 @@ class StarSystemFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
         gui: Optional[StarSystemGui] = self._get_data(key=self.__Keys.GUI_REF)
         if gui is None:
             return
-        gui.search_star_system(search_text)
+        address_map: Dict[str, int] = self._get_data(
+            key=self.__Keys.SUGGESTION_ADDRESS_MAP,
+            default_value={},
+        )
+        selected_address: Optional[int] = self._get_data(
+            key=self.__Keys.SELECTED_SYSTEM_ADDRESS,
+            default_value=None,
+        )
+        if selected_address is None:
+            selected_address = address_map.get(search_text)
+        gui.search_star_system(search_text, system_address=selected_address)
 
     def __on_ss_entry_changed(self, *args: Any) -> None:
         """Handle changes in the star system search entry.
@@ -2821,11 +3061,26 @@ class StarSystemFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
                 pass
             self._set_data(key=self.__Keys.AFTER_ID, value=None)
 
+        address_map: Dict[str, int] = self._get_data(
+            key=self.__Keys.SUGGESTION_ADDRESS_MAP,
+            default_value={},
+        )
+        if text in address_map:
+            self._set_data(
+                key=self.__Keys.SELECTED_SYSTEM_ADDRESS,
+                value=address_map[text],
+            )
+            return
+        self._set_data(
+            key=self.__Keys.SELECTED_SYSTEM_ADDRESS,
+            value=None,
+        )
+
         if len(text) >= 2:
             new_id: str = self.after(250, self.__trigger_autocomplete)
             self._set_data(key=self.__Keys.AFTER_ID, value=new_id)
         else:
-            self.update_suggestions([])
+            self.show_bookmarks_only()
 
     def __on_ss_entry_key(self, event: tk.Event) -> None:
         """Handle key press in the star system search entry.

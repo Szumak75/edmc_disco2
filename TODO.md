@@ -1,7 +1,7 @@
 # EDMC-Disco2 Plugin TODO
 
 **Author:**  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
-**Version:** 0.3.12
+**Version:** 0.3.13
 **Last Updated:** 2026-12-12
 
 ## ⚠️ CRITICAL NOTICE - External Libraries
@@ -56,9 +56,10 @@ In Elite Dangerous, system names are **not unique** — documented cases exist (
 multiple physically distinct systems share the same name. The only guaranteed unique identifier is
 `system_address` (64-bit integer from the journal).
 
-Current state: `search_star_system()` in `StarSystemGui` is a placeholder. The `_query_system_name_search`
-query returns a list of matching names (up to 15) for autocomplete. When the user triggers a full search,
-the following scenarios must be handled:
+Current state: autocomplete now returns system addresses and coordinates, and selected
+suggestions load by address. Saved system bookmarks are pinned above matching systems.
+Manually entered duplicate names still use the existing first-match behavior and need
+disambiguation:
 
 **Proposed solutions (in order of priority):**
 
@@ -94,19 +95,18 @@ In Elite Dangerous, system names are **not guaranteed to be unique** (documented
 on EDSM). The only fully reliable identifier is `system_address` (64-bit integer). The
 following improvements are needed before `search_star_system` is considered complete:
 
-- [ ] **Extend `_query_system_name_search` return format**
+- [x] **Extend `_query_system_name_search` return format**
   Return `system_address` and galactic coordinates alongside each name:
   ```python
   {"systems": [{"name": str, "system_address": int, "coords": [x, y, z]}, ...]}
   ```
   This is the prerequisite for all items below.
 
-- [ ] **Autocomplete disambiguation label**
-  When the query returns multiple records with identical names, display entries with
-  coordinates appended, e.g. `"Sol [0.00 / 0.00 / 0.00]"`, so the user can distinguish
-  them directly in the dropdown. Unique names keep the plain label.
+- [x] **Autocomplete disambiguation label**
+  Duplicate names receive their unique `system_address` in the dropdown label; unique
+  names keep the plain label. Selected entries resolve by address.
 
-- [ ] **Track `system_address` on selection, not name**
+- [x] **Track `system_address` on selection, not name**
   Bind a `<<ComboboxSelected>>` callback that stores the selected `system_address` in
   `BData` (new `_Keys.SELECTED_SYSTEM_ADDRESS`). `search_star_system` should receive
   `system_address` (if available from selection) rather than a bare name string.

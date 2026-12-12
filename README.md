@@ -234,6 +234,9 @@ the existing collapsible details section behavior remains unchanged.
 StarSystem information panel data rows use `LabeledLabel` widgets; body-list
 presentation remains unchanged. Wheel scrolling in the Info panel remains
 available over its content after expanding a section.
+StarSystem search supports persistent system bookmarks: bookmarked systems stay
+at the top of the autocomplete list with a `★` marker, and selecting a suggestion
+loads it by its unique `system_address`.
 StarSystem body and system notes are presented in a read-only, multiline
 auto-sizing widget without a redundant `Note:` field label; note editing remains
 in the existing modal dialog. The display renders basic Markdown headings,

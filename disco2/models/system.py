@@ -21,7 +21,7 @@ def define_system_entities(db) -> tuple:
     * db: Database - Pony ORM database instance to bind entities to.
 
     ### Returns:
-    tuple - (TSystem, TSystemFeatures, TSystemFactions)
+    tuple - (TSystem, TSystemFeatures, TSystemFactions, TSystemBookmark)
     """
 
     class TSystem(db.Entity):
@@ -53,6 +53,7 @@ def define_system_entities(db) -> tuple:
         # Relationships One-To-One
         features = OptionalField("TSystemFeatures")
         notes = OptionalField("TSystemNotes")
+        bookmark = OptionalField("TSystemBookmark")
         # Relationships One-To-Many
         bodies = Set("TBody")
         codexes = Set("TSystemCodex")
@@ -294,7 +295,15 @@ def define_system_entities(db) -> tuple:
                 f"influence={self.influence})"
             )
 
-    return (TSystem, TSystemFeatures, TSystemFactions)
+    class TSystemBookmark(db.Entity):
+        """Bookmark linking one locally stored star system to the user's list."""
+
+        _table_: str = "system_bookmarks"
+
+        id = PrimaryKey(int, size=64, auto=True)
+        system = Required(TSystem, unique=True)
+
+    return (TSystem, TSystemFeatures, TSystemFactions, TSystemBookmark)
 
 
 # #[EOF]#######################################################################

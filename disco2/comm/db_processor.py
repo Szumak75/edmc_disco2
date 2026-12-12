@@ -297,6 +297,7 @@ class _DEntities_Keys(object, metaclass=ReadOnlyClass):
     EProbes: str = "EProbes"
     ESystem_Codex: str = "ESystem_Codex"
     ESystem_Notes: str = "ESystem_Notes"
+    ESystem_Bookmark: str = "ESystem_Bookmark"
     EBody_Codex: str = "EBody_Codex"
 
 
@@ -493,6 +494,14 @@ class Disco2Entities(BData):
     def ESystem_Notes(self, v: Any) -> None:
         self._register(_DEntities_Keys.ESystem_Notes, v)
 
+    @property
+    def ESystem_Bookmark(self) -> Any:
+        return self._get(_DEntities_Keys.ESystem_Bookmark)
+
+    @ESystem_Bookmark.setter
+    def ESystem_Bookmark(self, v: Any) -> None:
+        self._register(_DEntities_Keys.ESystem_Bookmark, v)
+
 
 class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
     """Database processor handling Pony ORM operations in a background thread."""
@@ -642,6 +651,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 TBodyNotes,
                 TSystemNotes,
                 TProbes,
+                TSystemBookmark,
             ) = define_entities_star_system(db)
 
             # Store in entities container
@@ -667,6 +677,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             ent.EBody_Notes = TBodyNotes
             ent.ESystem_Notes = TSystemNotes
             ent.EProbes = TProbes
+            ent.ESystem_Bookmark = TSystemBookmark
 
             # Bind to SQLite
             db_path = self._get_data(key=self.__Keys.DB_PATH)
@@ -970,6 +981,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         result: Dict[str, Any] = {
             "system_address": star_system.system_address,
             "name": star_system.name,
+            "is_bookmarked": star_system.bookmark is not None,
             "star_class": star_system.star_class,
             "pos_x": star_system.pos_x,
             "pos_y": star_system.pos_y,
@@ -1268,6 +1280,11 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                     and query_obj.get("type") == "system_name_search"
                 ):
                     result_data = self._query_system_name_search(query_obj)
+                elif (
+                    isinstance(query_obj, dict)
+                    and query_obj.get("type") == "system_bookmark_toggle"
+                ):
+                    result_data = self._toggle_system_bookmark(query_obj)
                 # Legacy: attribute-based query
                 elif hasattr(query_obj, "system_address"):
                     ESystem = self.entities.ESystem
@@ -1295,35 +1312,95 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             reply_q.put(response)
 
     def _query_system_name_search(self, query: Dict) -> Dict:
-        """Query system names matching a given prefix for autocomplete.
+        """Query autocomplete systems and all saved system bookmarks.
 
-        Searches the systems table for names starting with the given prefix.
-        Results are ordered alphabetically and limited to avoid excess data transfer.
-        Uses the index on systems.name for efficient prefix matching.
+        Bookmarks are returned regardless of prefix. Matching non-bookmarked
+        systems are limited and include their unique address for selection.
 
         ### Arguments:
         * query: Dict - Query parameters containing:
-          - prefix: str - The prefix to search for (case-insensitive via SQLite LIKE).
+          - prefix: str - The prefix to search for.
           - limit: int - Maximum number of results (default: 15).
 
         ### Returns:
-        Dict - Dictionary with key "names" containing a list of matching system names.
+        Dict - Contains `names`, `systems`, and `bookmarks` lists.
         """
         prefix: str = query.get("prefix", "")
         limit: int = query.get("limit", 15)
-
-        if not prefix:
-            return {"names": []}
-        normalized_prefix: str = prefix.strip().lower()
-        if not normalized_prefix:
-            return {"names": []}
-
         ESystem = self.entities.ESystem
-        results = ESystem.select(
-            lambda s: s.name.lower().startswith(normalized_prefix)
-        ).order_by(lambda s: s.name)[:limit]
-        names = [s.name for s in results]
-        return {"names": names}
+        ESystem_Bookmark = self.entities.ESystem_Bookmark
+
+        bookmark_entities = list(ESystem_Bookmark.select())
+        bookmarks: List[Dict[str, Any]] = [
+            {
+                "name": bookmark.system.name,
+                "system_address": bookmark.system.system_address,
+                "coords": [
+                    bookmark.system.pos_x,
+                    bookmark.system.pos_y,
+                    bookmark.system.pos_z,
+                ],
+            }
+            for bookmark in bookmark_entities
+        ]
+        bookmarks.sort(
+            key=lambda item: (item["name"].casefold(), item["system_address"])
+        )
+        bookmarked_addresses = {item["system_address"] for item in bookmarks}
+
+        normalized_prefix: str = prefix.strip().lower()
+        systems: List[Dict[str, Any]] = []
+        if normalized_prefix and limit > 0:
+            results = ESystem.select(
+                lambda s: s.name.lower().startswith(normalized_prefix)
+            ).order_by(lambda s: s.name)
+            for system in results:
+                if system.system_address in bookmarked_addresses:
+                    continue
+                systems.append(
+                    {
+                        "name": system.name,
+                        "system_address": system.system_address,
+                        "coords": [system.pos_x, system.pos_y, system.pos_z],
+                    }
+                )
+                if len(systems) >= limit:
+                    break
+
+        return {
+            "names": [system["name"] for system in systems],
+            "systems": systems,
+            "bookmarks": bookmarks,
+        }
+
+    def _toggle_system_bookmark(self, query: Dict) -> Dict[str, bool]:
+        """Add or remove a bookmark for a locally stored star system.
+
+        ### Arguments:
+        * query: Dict - Query parameters containing the system_address.
+
+        ### Returns:
+        Dict[str, bool] - New bookmark state.
+
+        ### Raises:
+        * ValueError: If the system address is invalid or not stored locally.
+        """
+        system_address = query.get("system_address")
+        if not isinstance(system_address, int) or isinstance(system_address, bool):
+            raise ValueError("A valid system_address is required")
+
+        system = self.entities.ESystem.get(system_address=system_address)
+        if system is None:
+            raise ValueError(f"System {system_address} is not stored in the database")
+
+        bookmark_entity = self.entities.ESystem_Bookmark
+        bookmark = bookmark_entity.get(system=system)
+        if bookmark is not None:
+            bookmark.delete()
+            return {"is_bookmarked": False}
+
+        bookmark_entity(system=system)
+        return {"is_bookmarked": True}
 
     def _handle_notes_update(self, msg: NotesUpdateMessage) -> None:
         """Save or update a notes record for a body or system.
@@ -1415,10 +1492,14 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             return updated
 
         # Update fields based on event data
-        if EDKeys.TIMESTAMP in event and star_system.timestamp <= DateTimeHelper.timestamp_formatter(
-            event.get(EDKeys.TIMESTAMP, 0)
+        if (
+            EDKeys.TIMESTAMP in event
+            and star_system.timestamp
+            <= DateTimeHelper.timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
         ):
-            star_system.timestamp = DateTimeHelper.timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
+            star_system.timestamp = DateTimeHelper.timestamp_formatter(
+                event.get(EDKeys.TIMESTAMP, 0)
+            )
             updated = True
 
             name = event.get(EDKeys.NAME, None)
@@ -1501,7 +1582,9 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                         system=star_system,
                         body_id=body_id,
                         body_name=body_name,
-                        timestamp=DateTimeHelper.timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0)),
+                        timestamp=DateTimeHelper.timestamp_formatter(
+                            event.get(EDKeys.TIMESTAMP, 0)
+                        ),
                         create_timestamp=DateTimeHelper.timestamp_formatter(
                             event.get(EDKeys.TIMESTAMP, 0)
                         ),
@@ -1604,7 +1687,9 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                         system=star_system,
                         body_id=body_id,
                         body_name=body_name or "Unknown",
-                        timestamp=DateTimeHelper.timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0)),
+                        timestamp=DateTimeHelper.timestamp_formatter(
+                            event.get(EDKeys.TIMESTAMP, 0)
+                        ),
                         create_timestamp=DateTimeHelper.timestamp_formatter(
                             event.get(EDKeys.TIMESTAMP, 0)
                         ),
@@ -1853,7 +1938,9 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                         system=star_system,
                         body_id=body_id,
                         body_name=body_name or "Unknown",
-                        timestamp=DateTimeHelper.timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0)),
+                        timestamp=DateTimeHelper.timestamp_formatter(
+                            event.get(EDKeys.TIMESTAMP, 0)
+                        ),
                         create_timestamp=DateTimeHelper.timestamp_formatter(
                             event.get(EDKeys.TIMESTAMP, 0)
                         ),
@@ -2039,7 +2126,9 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             updated = True
 
         if updated:
-            features.timestamp = DateTimeHelper.timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
+            features.timestamp = DateTimeHelper.timestamp_formatter(
+                event.get(EDKeys.TIMESTAMP, 0)
+            )
             commit()
 
         return updated
@@ -2089,10 +2178,14 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                     f" in system {system_address} (signals arrived before Scan)"
                 )
 
-            if EDKeys.TIMESTAMP in event and body.timestamp <= DateTimeHelper.timestamp_formatter(
-                event.get(EDKeys.TIMESTAMP, 0)
+            if (
+                EDKeys.TIMESTAMP in event
+                and body.timestamp
+                <= DateTimeHelper.timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
             ):
-                body.timestamp = DateTimeHelper.timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
+                body.timestamp = DateTimeHelper.timestamp_formatter(
+                    event.get(EDKeys.TIMESTAMP, 0)
+                )
                 updated = True
 
                 signals = event.get(EDKeys.SIGNALS, [])
@@ -2483,8 +2576,10 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             if not body:
                 return updated
 
-            if EDKeys.TIMESTAMP in event and body.timestamp <= DateTimeHelper.timestamp_formatter(
-                event.get(EDKeys.TIMESTAMP, 0)
+            if (
+                EDKeys.TIMESTAMP in event
+                and body.timestamp
+                <= DateTimeHelper.timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
             ):
                 scan_type = event.get(EDKeys.SCAN_TYPE, None)
                 genus = event.get(EDKeys.GENUS, None)
@@ -2501,7 +2596,9 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 EGenus = self.entities.EGenus
                 EGenus_Scan = self.entities.EGenus_Scan
 
-                body.timestamp = DateTimeHelper.timestamp_formatter(event.get(EDKeys.TIMESTAMP, 0))
+                body.timestamp = DateTimeHelper.timestamp_formatter(
+                    event.get(EDKeys.TIMESTAMP, 0)
+                )
                 updated = True
 
                 body_genuses = body.genuses
