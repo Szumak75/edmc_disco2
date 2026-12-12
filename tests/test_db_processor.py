@@ -141,6 +141,44 @@ class TestDbProcessorQueries(unittest.TestCase):
             assert star_system is not None
             self.assertEqual(star_system.timestamp, 2000)
 
+    def test_fss_body_signals_preserves_planetary_mining_data(self) -> None:
+        """Store planetary mining signal data and include it in enrichment."""
+        self.processor._handle_archival(
+            DbArchivalMessage(
+                data={
+                    EDKeys.EVENT: EDEventNames.FSS_BODY_SIGNALS,
+                    EDKeys.SYSTEM_ADDRESS: 1,
+                    EDKeys.BODY_ID: 12,
+                    EDKeys.BODY_NAME: "Sol 9",
+                    EDKeys.TIMESTAMP: 3000,
+                    EDKeys.SIGNALS: [
+                        {
+                            EDKeys.TYPE: "$PlanetaryMiningLocation_Name;",
+                            EDKeys.TYPE_LOCALISED: "Planetary Mining Location",
+                            EDKeys.COUNT: 28,
+                        }
+                    ],
+                }
+            )
+        )
+
+        with db_session:
+            result = self.processor._query_system_enrichment_full({"system_address": 1})
+            self.assertIsNotNone(result)
+            assert result is not None
+            body_data = next(body for body in result["bodies"] if body["body_id"] == 12)
+
+        self.assertEqual(
+            body_data["signals"]["signals"],
+            [
+                {
+                    "type": "$PlanetaryMiningLocation_Name;",
+                    "type_localised": "Planetary Mining Location",
+                    "count": 28,
+                }
+            ],
+        )
+
     def test_query_system_enrichment_full_is_case_insensitive(self) -> None:
         """Verify full system query by name is case-insensitive.
 

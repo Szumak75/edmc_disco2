@@ -662,6 +662,53 @@ class TestStarSystemInfoPanel(TestModulesBase):
         finally:
             root.destroy()
 
+    def test_planetary_mining_signal_appears_in_body_list_and_info(self) -> None:
+        """Show planetary mining counts in the body summary and signal details."""
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(f"Tk unavailable in test environment: {exc}")
+        root.withdraw()
+
+        try:
+            gui = StarSystemGui(self.app, Queue())
+            frame = gui.create_frame(parent=root)
+            body_data = {
+                "body_id": 12,
+                "body_name": "Test System 9",
+                "features": {"body_type": "Planet"},
+                "signals": {
+                    "signals": [
+                        {
+                            "type": "$PlanetaryMiningLocation_Name;",
+                            "type_localised": "Planetary Mining Location",
+                            "count": 28,
+                        }
+                    ]
+                },
+            }
+
+            gui._StarSystemGui__ss_panel_row(frame.sss_panel, body_data, "Test System")
+            body_row = frame.sss_panel.interior.winfo_children()[-1]
+            mining_icon = next(
+                child
+                for child in body_row.winfo_children()
+                if isinstance(child, tk.Label) and child["text"] == "⛏28"
+            )
+            self.assertEqual(mining_icon["text"], "⛏28")
+
+            gui._StarSystemGui__signals_toggle_state = True
+            gui._StarSystemGui__show_body_in_info_panel(body_data, [], "Test System")
+            mining_row = next(
+                widget
+                for widget in frame.sss_info_panel.interior.winfo_children()
+                if isinstance(widget, LabeledLabel)
+                and widget.label["text"] == "Planetary Mining Location:"
+            )
+            self.assertEqual(mining_row.get(), "28")
+        finally:
+            root.destroy()
+
     def test_info_panel_note_uses_multiline_display_without_field_label(self) -> None:
         """Test notes are displayed as multiline text without a Note label."""
         try:

@@ -1342,8 +1342,9 @@ class StarSystemGui(
 
         Builds a packed Frame containing: optional indent spacer, body name label
         (left), and right-aligned status labels (distance, temperature, icons for
-        landable / terraform / bio / geo / first-discovered / first-mapped /
-        scoopable). A left-click on the row triggers __show_body_in_info_panel.
+        landable / terraform / bio / geo / mining / human / guardian / other /
+        first-discovered / first-mapped / scoopable). A left-click on the row
+        triggers __show_body_in_info_panel.
 
         ### Arguments:
         * panel: VerticalScrolledTkFrame - Parent scrolled panel to attach the row to.
@@ -1389,9 +1390,11 @@ class StarSystemGui(
         geo_count: int = 0
         human_count: int = 0
         guardian_count: int = 0
+        mining_count: int = 0
         other_count: int = 0
         for sig in sig_list:
             sig_type: str = sig.get("type") or ""
+            sig_type_localised: str = sig.get("type_localised") or ""
             sig_count: int = sig.get("count") or 0
             if "Biological" in sig_type:
                 bio_count = sig_count
@@ -1401,6 +1404,11 @@ class StarSystemGui(
                 human_count = sig_count
             elif "Guardian" in sig_type:
                 guardian_count = sig_count
+            elif (
+                "PlanetaryMiningLocation" in sig_type
+                or sig_type_localised == "Planetary Mining Location"
+            ):
+                mining_count = sig_count
             elif "Other" in sig_type:
                 other_count = sig_count
 
@@ -1494,6 +1502,16 @@ class StarSystemGui(
             )
             guard_lbl.pack(side=tk.RIGHT, padx=2)
             CreateToolTip(guard_lbl, f"Guardian signals: {guardian_count}")
+
+        if mining_count > 0:
+            mining_lbl = tk.Label(
+                row_frame,
+                text=f"⛏{mining_count}",
+                font=("TkDefaultFont", 8),
+                fg="#996633",
+            )
+            mining_lbl.pack(side=tk.RIGHT, padx=2)
+            CreateToolTip(mining_lbl, f"Planetary Mining Locations: {mining_count}")
 
         if other_count > 0:
             other_lbl = tk.Label(
