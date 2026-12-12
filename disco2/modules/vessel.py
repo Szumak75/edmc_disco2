@@ -561,7 +561,9 @@ class VesselFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
                 entry_fill=True,
             )
             widget.grid(row=row_index, column=0, sticky=tk.EW, padx=4, pady=2)
-            widget.label.configure(font=("TkDefaultFont", 9, "bold"))
+            widget.label.configure(
+                font=("TkDefaultFont", 9, "bold"), anchor=tk.W, justify=tk.LEFT
+            )
             widget.entry.configure(font=("TkDefaultFont", 9))
             widget.set("-")
             self.__overview_vars[key] = widget
@@ -598,7 +600,9 @@ class VesselFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
             entry_fill=True,
         )
         row.pack(fill=tk.X, pady=1)
-        row.label.configure(font=("TkDefaultFont", 9, "bold"), anchor=tk.W)
+        row.label.configure(
+            font=("TkDefaultFont", 9, "bold"), anchor=tk.W, justify=tk.LEFT
+        )
         row.entry.configure(font=("TkDefaultFont", 9))
         row.set(value_text)
 
@@ -732,7 +736,7 @@ class VesselFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
             name: str = ItemNameHelper.format_item_name(item.name)
             count: int = item.count if item.count is not None else 0
             stolen: int = item.stolen if item.stolen is not None else 0
-            value_parts: List[str] = [f"Count {count}"]
+            value_parts: List[str] = [f"{count}"]
             if stolen:
                 value_parts.append(f"Stolen {stolen}")
             self.__detail_panel_row(parent, name, " | ".join(value_parts))
@@ -763,7 +767,7 @@ class VesselFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
                     item.name
                 )
                 count: int = item.count if item.count is not None else 0
-                self.__detail_panel_row(parent, name, f"Count {count}")
+                self.__detail_panel_row(parent, name, f"{count}")
 
     def __format_module_line(self, module: ModulesData) -> str:
         """Format a single module line.
