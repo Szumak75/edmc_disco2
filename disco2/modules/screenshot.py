@@ -38,7 +38,7 @@ from disco2.jsktoolbox.basetool.data import BData
 from disco2.jsktoolbox.basetool.threads import ThBaseObject
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
-from disco2.jsktoolbox.tktool import TkBase, VerticalScrolledTtkFrame, CreateToolTip
+from disco2.jsktoolbox.tktool import TkBase, VerticalScrolledTkFrame, CreateToolTip
 from disco2.modules.frame_mixin import ModuleFrameMixin
 from disco2.modules import StatusClientMixin
 
@@ -774,7 +774,7 @@ class PicConverterFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
         * message: str - Status message to display.
         * result_file_path: Optional[str] - Path to result file for "view" button.
         """
-        scrolled: Optional[VerticalScrolledTtkFrame] = self._get_data(
+        scrolled: Optional[VerticalScrolledTkFrame] = self._get_data(
             key=_IntKeys.SCROLLED_FRAME
         )
         if scrolled is None:
@@ -926,15 +926,15 @@ class PicConverterFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
 
         # === ROW 1: Scrolled content area ===
 
-        # Create VerticalScrolledTtkFrame
-        scrolled_frame = VerticalScrolledTtkFrame(inner_frame)
+        # Create VerticalScrolledTkFrame
+        scrolled_frame = VerticalScrolledTkFrame(inner_frame)
         scrolled_frame.grid(
             row=1, column=0, columnspan=2, sticky=tk.NSEW, padx=5, pady=5
         )
         self._set_data(
             key=_IntKeys.SCROLLED_FRAME,
             value=scrolled_frame,
-            set_default_type=VerticalScrolledTtkFrame,
+            set_default_type=VerticalScrolledTkFrame,
         )
 
         # Initialize first entry tracker for reverse order
