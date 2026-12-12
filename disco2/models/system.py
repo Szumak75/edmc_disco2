@@ -6,7 +6,7 @@ Created: 2025-10-20
 Purpose: System-related ORM entity definitions for Elite Dangerous exploration data.
 """
 
-from typing import List, Optional, Tuple, cast
+from typing import Any, Iterable, List, Optional, Tuple, cast
 
 from disco2.pony312.orm.core import PrimaryKey, Required, Set, Optional as OptionalField
 from disco2.keys import EDKeys
@@ -57,7 +57,7 @@ def define_system_entities(db) -> tuple:
         bodies = Set("TBody")
         codexes = Set("TSystemCodex")
 
-        def get_body(self, body_id: int) -> Optional["TBody"]:
+        def get_body(self, body_id: int) -> Optional["TBody"]:  # type: ignore
             """Get body by BodyID.
 
             ### Arguments:
@@ -66,7 +66,7 @@ def define_system_entities(db) -> tuple:
             ### Returns:
             * Optional[TBody] - Body entity or None if not found.
             """
-            for body in self.bodies:
+            for body in cast(Iterable[Any], self.bodies):
                 if body.body_id == body_id:
                     return body
             return None
@@ -200,7 +200,7 @@ def define_system_entities(db) -> tuple:
             int - Number of scanned bodies.
             """
             count = 0
-            for body in self.bodies:
+            for body in cast(Iterable[Any], self.bodies):
                 features = body.features
                 if features:
                     if features.star_type or (features.body_type == EDKeys.PLANET):

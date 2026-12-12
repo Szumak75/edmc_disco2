@@ -1400,6 +1400,9 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         ### Returns:
         bool - True if updated, False otherwise.
         """
+        if event.get(EDKeys.EVENT) == EDEventNames.FSD_TARGET:
+            return False
+
         updated = False
 
         system_address = event.get(EDKeys.SYSTEM_ADDRESS, None)

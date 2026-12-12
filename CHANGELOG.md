@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.48] - 2026-12-12
+
+### Fixed
+
+- Prevented `FSDTarget` system selection from changing the last-updated timestamp of an existing system.
+
+## [0.9.47] - 2026-12-12
+
+### Fixed
+
+- Applied the ORM collection iteration typing workaround to `TSystem.scanned_body_count()`.
+
+## [0.9.46] - 2026-12-12
+
+### Fixed
+
+- Made the dynamically generated system body collection iterable to static type checkers in `TSystem.get_body()`.
+
+## [0.9.45] - 2026-12-12
+
+### Fixed
+
+- Removed the unresolved static type reference to the dynamically generated `TBody` entity in `TSystem.get_body()`.
+
 ## [0.9.44] - 2026-12-12
 
 ### Fixed

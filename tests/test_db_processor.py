@@ -14,7 +14,9 @@ from pathlib import Path
 from typing import Dict, List
 
 from disco2.comm.db_processor import DbProcessor, db_session
+from disco2.comm.messages import DbArchivalMessage
 from disco2.core import App
+from disco2.keys import EDEventNames, EDKeys
 
 
 class TestDbProcessorQueries(unittest.TestCase):
@@ -79,6 +81,60 @@ class TestDbProcessorQueries(unittest.TestCase):
             shutil.rmtree(self.temp_dir)
 
     # #[PUBLIC METHODS]####################################################################
+    def test_archival_fsd_jump_updates_existing_timestamp(self) -> None:
+        """Verify exploration events update the system timestamp."""
+        event = {
+            EDKeys.EVENT: EDEventNames.FSD_JUMP,
+            EDKeys.SYSTEM_ADDRESS: 1,
+            EDKeys.TIMESTAMP: 3000,
+        }
+        self.processor._handle_archival(DbArchivalMessage(data=event))
+
+        with db_session:
+            star_system = self.processor.entities.ESystem.get(system_address=1)
+            self.assertIsNotNone(star_system)
+            assert star_system is not None
+            self.assertEqual(star_system.timestamp, 3000)
+
+    def test_archival_fsd_target_creates_missing_system(self) -> None:
+        """Verify targeting an unknown system initializes its timestamp."""
+        event = {
+            EDKeys.EVENT: EDEventNames.FSD_TARGET,
+            EDKeys.SYSTEM_ADDRESS: 999,
+            EDKeys.NAME: "New System",
+            EDKeys.TIMESTAMP: 3000,
+        }
+        self.processor._handle_archival(DbArchivalMessage(data=event))
+
+        with db_session:
+            star_system = self.processor.entities.ESystem.get(system_address=999)
+            self.assertIsNotNone(star_system)
+            assert star_system is not None
+            self.assertEqual(star_system.timestamp, 3000)
+            self.assertEqual(star_system.create_timestamp, 3000)
+
+    def test_archival_fsd_target_does_not_update_existing_system(self) -> None:
+        """Verify targeting a known system does not change its timestamp."""
+        with db_session:
+            star_system = self.processor.entities.ESystem.get(system_address=1)
+            self.assertIsNotNone(star_system)
+            assert star_system is not None
+            star_system.timestamp = 2000
+
+        event = {
+            EDKeys.EVENT: EDEventNames.FSD_TARGET,
+            EDKeys.SYSTEM_ADDRESS: 1,
+            EDKeys.NAME: "Sol",
+            EDKeys.TIMESTAMP: 3000,
+        }
+        self.processor._handle_archival(DbArchivalMessage(data=event))
+
+        with db_session:
+            star_system = self.processor.entities.ESystem.get(system_address=1)
+            self.assertIsNotNone(star_system)
+            assert star_system is not None
+            self.assertEqual(star_system.timestamp, 2000)
+
     def test_query_system_enrichment_full_is_case_insensitive(self) -> None:
         """Verify full system query by name is case-insensitive.
 
