@@ -955,7 +955,7 @@ class StarSystemGui(
                                 lambda _button: self.__copy_system_name_to_clipboard(
                                     system_name
                                 ),
-                                "Copy",
+                                "📋",
                                 "Copy system name",
                             )
                         ],

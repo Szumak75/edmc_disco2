@@ -645,7 +645,7 @@ class TestStarSystemInfoPanel(TestModulesBase):
             copy_button = next(
                 widget
                 for widget in system_row.winfo_children()
-                if isinstance(widget, tk.Button) and widget["text"] == "Copy"
+                if isinstance(widget, tk.Button) and widget["text"] == "📋"
             )
             self.assertEqual(bookmark_button["text"], "☆")
 
