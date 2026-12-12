@@ -5,18 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.57] - 2026-12-12
+
+### Changed
+
+- Routed the Star System Info clipboard action through the JskToolBox clipboard utility.
+
 ## [0.9.56] - 2026-12-12
 
-### Fixed
+### Added
 
-- Preserved a larger recorded body count when a NavBeaconScan reports a lower NumBodies value, without skipping updates to other system data.
+- Added a Star System Info action to copy only the system name to the clipboard.
 
 ## [0.9.55] - 2026-12-12
 
 ### Added
 
 - Added a paginated System Search tab for incomplete or unknown scan progress, with local-radius and explicit full-database search modes.
-- Added NavBeaconScan body counts to system records and aligned scanned-body counting with system enrichment.
+
+### Changed
+
+- Aligned scanned-body counting with the route-progress and enrichment queries.
 
 ## [0.9.54] - 2026-12-12
 

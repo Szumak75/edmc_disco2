@@ -1669,12 +1669,10 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 star_system.non_body_count = non_body_count
 
         body_count = event.get(EDKeys.BODY_COUNT)
-        if body_count is None:
-            body_count = event.get(EDKeys.NUM_BODIES)
         if (
             isinstance(body_count, int)
             and not isinstance(body_count, bool)
-            and (star_system.body_count is None or body_count > star_system.body_count)
+            and body_count != star_system.body_count
         ):
             star_system.body_count = body_count
             updated = True

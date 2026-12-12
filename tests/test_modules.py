@@ -640,9 +640,18 @@ class TestStarSystemInfoPanel(TestModulesBase):
             bookmark_button = next(
                 widget
                 for widget in system_row.winfo_children()
-                if isinstance(widget, tk.Button)
+                if isinstance(widget, tk.Button) and widget["text"] == "☆"
+            )
+            copy_button = next(
+                widget
+                for widget in system_row.winfo_children()
+                if isinstance(widget, tk.Button) and widget["text"] == "Copy"
             )
             self.assertEqual(bookmark_button["text"], "☆")
+
+            with patch("disco2.modules.starsystem.ClipBoard") as clipboard_class:
+                copy_button.invoke()
+                clipboard_class.return_value.copy.assert_called_once_with("Sol")
 
             bookmark_button.invoke()
             self.assertEqual(gui.toggle_system_bookmark.call_args.args[0], 404)

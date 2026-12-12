@@ -396,7 +396,6 @@ class EDKeys(object, metaclass=ReadOnlyClass):
     NPC_CREW_NAME: str = "NpcCrewName"
     NPC_CREW_TOTAL_WAGES: str = "NpcCrew_TotalWages"
     NULL: str = "Null"
-    NUM_BODIES: str = "NumBodies"
     NUM_CONTRIBUTORS: str = "NumContributors"
     ODYSSEY: str = "Odyssey"
     OFFENDER: str = "Offender"
@@ -1140,7 +1139,6 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.FSD_JUMP: True,
         EDEventNames.FSD_TARGET: True,
         EDEventNames.FSS_DISCOVERY_SCAN: True,
-        EDEventNames.NAV_BEACON_SCAN: True,
         EDEventNames.SAA_SCAN_COMPLETE: True,
         EDEventNames.SCAN: True,
         EDEventNames.SCAN_BARY_CENTRE: True,

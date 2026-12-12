@@ -40,7 +40,7 @@ from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
-from disco2.jsktoolbox.tktool import TkBase
+from disco2.jsktoolbox.tktool import ClipBoard, TkBase
 from disco2.jsktoolbox.tktool.widgets import CreateToolTip, VerticalScrolledTkFrame
 from disco2.modules.frame_mixin import ModuleFrameMixin
 from disco2.keys import ResponseDbQueryStatusKeys
@@ -950,6 +950,15 @@ class StarSystemGui(
                         ),
                         button_text="★" if is_bookmarked else "☆",
                         button_tooltip="Toggle system bookmark",
+                        additional_buttons=[
+                            (
+                                lambda _button: self.__copy_system_name_to_clipboard(
+                                    system_name
+                                ),
+                                "Copy",
+                                "Copy system name",
+                            )
+                        ],
                     )
                 # Discovered date in game date format
                 if "create_timestamp" in data:
@@ -2026,6 +2035,18 @@ class StarSystemGui(
             note_display = NotesDisplay(info_panel.interior, text=note_text)
             note_display.pack(fill=tk.X, padx=5, pady=3)
 
+    def __copy_system_name_to_clipboard(self, system_name: str) -> None:
+        """Copy only the system name to the system clipboard.
+
+        ### Arguments:
+        * system_name: str - System name to copy.
+        """
+        clipboard = ClipBoard()
+        if not clipboard.is_tool:
+            self.logger.message_error = "Cannot copy system name: clipboard unavailable"
+            return
+        clipboard.copy(system_name)
+
     def __toggle_system_bookmark_from_info(
         self,
         button: tk.Button,
@@ -2062,6 +2083,9 @@ class StarSystemGui(
         button_ref: Optional[Callable[[tk.Button], None]] = None,
         button_text: str = "🦯",
         button_tooltip: str = "Edit probes",
+        additional_buttons: Optional[
+            List[Tuple[Callable[[tk.Button], None], str, str]]
+        ] = None,
     ) -> Optional[tk.Label]:
         """Create a single row for the info panel.
 
@@ -2072,6 +2096,8 @@ class StarSystemGui(
           callback receiving the button widget.
         * button_text: str - Action button text. Defaults to the probe icon.
         * button_tooltip: str - Action button tooltip.
+        * additional_buttons: Optional[List[Tuple[Callable, str, str]]] - Extra
+          action buttons with callback, text, and tooltip.
 
         ### Returns:
         Optional[tk.Label] - The value Label widget, or None if the frame is not set.
@@ -2090,19 +2116,26 @@ class StarSystemGui(
             row.pack(fill=tk.X, pady=1)
             row.label.configure(font=("TkDefaultFont", 9, "bold"))
             row.value_label.configure(font=("TkDefaultFont", 9))
+            buttons: List[Tuple[Callable[[tk.Button], None], str, str]] = []
             if button_ref is not None:
+                buttons.append((button_ref, button_text, button_tooltip))
+            if additional_buttons is not None:
+                buttons.extend(additional_buttons)
+            for callback, text, tooltip in buttons:
                 action_btn = tk.Button(
                     row,
-                    text=button_text,
+                    text=text,
                     font=("TkDefaultFont", 8),
                     relief=tk.RAISED,
                     borderwidth=1,
                     padx=2,
                     pady=0,
-                    command=lambda: button_ref(action_btn),
+                )
+                action_btn.configure(
+                    command=lambda btn=action_btn, action=callback: action(btn)
                 )
                 action_btn.pack(side=tk.RIGHT)
-                CreateToolTip(action_btn, button_tooltip)
+                CreateToolTip(action_btn, tooltip)
             return row.value_label
 
     def __info_panel_section_header(
@@ -2701,10 +2734,12 @@ class StarSystemFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
 
     def show_bookmarks_only(self) -> None:
         """Keep saved bookmarks visible when the search prefix is too short."""
-        bookmarks: List[Dict] = self._get_data(
+        bookmarks: Optional[List[Dict]] = self._get_data(
             key=self.__Keys.BOOKMARKS,
             default_value=[],
         )
+        if bookmarks is None:
+            bookmarks = []
         self.update_suggestions(systems=[], bookmarks=bookmarks)
 
     def refresh_suggestions(self) -> None:
@@ -2720,10 +2755,12 @@ class StarSystemFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
         if gui is None or var is None:
             return
         text: str = var.get().strip()
-        address_map: Dict[str, int] = self._get_data(
+        address_map: Optional[Dict[str, int]] = self._get_data(
             key=self.__Keys.SUGGESTION_ADDRESS_MAP,
             default_value={},
         )
+        if address_map is None:
+            address_map = {}
         prefix: str = text if len(text) >= 2 and text not in address_map else ""
         gui.request_autocomplete(prefix)
 
@@ -3020,10 +3057,12 @@ class StarSystemFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
         gui: Optional[StarSystemGui] = self._get_data(key=self.__Keys.GUI_REF)
         if gui is None:
             return
-        address_map: Dict[str, int] = self._get_data(
+        address_map: Optional[Dict[str, int]] = self._get_data(
             key=self.__Keys.SUGGESTION_ADDRESS_MAP,
             default_value={},
         )
+        if address_map is None:
+            address_map = {}
         selected_address: Optional[int] = self._get_data(
             key=self.__Keys.SELECTED_SYSTEM_ADDRESS,
             default_value=None,
@@ -3061,10 +3100,12 @@ class StarSystemFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
                 pass
             self._set_data(key=self.__Keys.AFTER_ID, value=None)
 
-        address_map: Dict[str, int] = self._get_data(
+        address_map: Optional[Dict[str, int]] = self._get_data(
             key=self.__Keys.SUGGESTION_ADDRESS_MAP,
             default_value={},
         )
+        if address_map is None:
+            address_map = {}
         if text in address_map:
             self._set_data(
                 key=self.__Keys.SELECTED_SYSTEM_ADDRESS,

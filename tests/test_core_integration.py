@@ -24,7 +24,6 @@ from disco2.data import Configuration
 from disco2.comm.dispatcher import Dispatcher
 from disco2.jsktoolbox.edmctool.logs2 import LoggingServer
 from disco2.comm.messages import (
-    DbArchivalMessage,
     RawJournalMessage,
     SystemSearchMessage,
 )
@@ -390,8 +389,8 @@ class TestDispatcher(unittest.TestCase):
 
         self.assertIs(db_queue.get_nowait(), message)
 
-    def test_nav_beacon_scan_is_archived(self) -> None:
-        """Route NavBeaconScan events to the database for body-count updates."""
+    def test_nav_beacon_scan_is_not_archived(self) -> None:
+        """Ignore NavBeaconScan instead of analyzing its unreliable NumBodies."""
         dispatcher = Dispatcher(app=self.app)
         db_queue = queue.Queue()
         dispatcher.register_db_queue(db_queue)
@@ -407,9 +406,7 @@ class TestDispatcher(unittest.TestCase):
 
         dispatcher.input_dispatcher._handle_raw_journal(message)
 
-        archived = db_queue.get_nowait()
-        self.assertIsInstance(archived, DbArchivalMessage)
-        self.assertEqual(archived.data["NumBodies"], 33)
+        self.assertTrue(db_queue.empty())
 
 
 class TestIntegration(unittest.TestCase):
