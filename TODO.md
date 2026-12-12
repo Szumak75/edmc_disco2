@@ -1,8 +1,8 @@
 # EDMC-Disco2 Plugin TODO
 
 **Author:**  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
-**Version:** 0.3.10
-**Last Updated:** 2026-02-08
+**Version:** 0.3.11
+**Last Updated:** 2026-12-12
 
 ## ⚠️ CRITICAL NOTICE - External Libraries
 
@@ -18,6 +18,17 @@ The following directories contain **local copies** of external libraries and **M
 - ❌ **DO NOT CUSTOMIZE** - Modifications will be lost
 - ❌ **DO NOT COMMIT CHANGES** to these directories
 - ✅ **USE AS-IS** - Import and use provided APIs only
+
+---
+
+## External Library Requests
+
+### JskToolBox: Guard VerticalScrolledFrame when content fits
+
+- **Location:** `jsktoolbox/tktool/widgets.py` (`VerticalScrolledTkFrame`, `VerticalScrolledTtkFrame`)
+- **Problem:** Mouse-wheel handlers call `Canvas.yview_scroll()` even when the interior is shorter than the canvas viewport. Tk permits a negative canvas origin in this case, shifting the content down; shrinking content after scrolling can also leave it at a stale offset.
+- **Requested change:** Recompute the scrollregion from the embedded interior bounds, skip wheel scrolling when those bounds do not exceed the viewport height, and reset the view to the top when content fits. Apply the same behavior to both Tk and ttk variants.
+- **Proposal:** `tmp/widgets.py` contains a local copy with the proposed changes; external library source remains unchanged.
 
 ---
 

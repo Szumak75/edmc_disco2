@@ -617,6 +617,29 @@ class _VerticalScrolledMixin(BData):
             set_default_type=Union[tk.Scrollbar, ttk.Scrollbar],
         )
 
+    def _update_scrollregion(self) -> None:
+        """Refresh the scrollregion and reset the view when content fits."""
+        bbox: Optional[Tuple[int, int, int, int]] = self._canvas.bbox(
+            self._interior_id
+        )
+        self._canvas.config(scrollregion=bbox or (0, 0, 0, 0))
+        if not self._has_vertical_overflow():
+            self._canvas.yview_moveto(0)
+
+    def _has_vertical_overflow(self) -> bool:
+        """Check whether the interior is taller than the visible canvas.
+
+        ### Returns:
+        bool - True when vertical scrolling can move through hidden content.
+        """
+        bbox: Optional[Tuple[int, int, int, int]] = self._canvas.bbox(
+            self._interior_id
+        )
+        return (
+            bbox is not None
+            and bbox[3] - bbox[1] > self._canvas.winfo_height()
+        )
+
 
 class VerticalScrolledTkFrame(tk.Frame, TkBase, _VerticalScrolledMixin):
     """Scrollable Tk frame container.
@@ -688,15 +711,7 @@ class VerticalScrolledTkFrame(tk.Frame, TkBase, _VerticalScrolledMixin):
         ### Returns:
         None - Updates canvas scroll region and optional width synchronisation.
         """
-        # Update the scrollbar to match the size of the inner frame.
-        self._canvas.config(
-            scrollregion=(
-                0,
-                0,
-                self._interior.winfo_reqwidth(),
-                self._interior.winfo_reqheight(),
-            )
-        )
+        self._update_scrollregion()
         if self._interior.winfo_reqwidth() != self._canvas.winfo_width():
             # Update the canvas's width to fit the inner frame.
             self._canvas.config(width=self._interior.winfo_reqwidth())
@@ -715,6 +730,7 @@ class VerticalScrolledTkFrame(tk.Frame, TkBase, _VerticalScrolledMixin):
             self._canvas.itemconfigure(
                 self._interior_id, width=self._canvas.winfo_width()
             )
+        self._update_scrollregion()
 
     def __bind_mouse(self, event: Optional[tk.Event] = None) -> None:
         """Bind global mouse wheel handlers when cursor enters the canvas.
@@ -756,6 +772,9 @@ class VerticalScrolledTkFrame(tk.Frame, TkBase, _VerticalScrolledMixin):
         ### Raises:
         * None: Scroll handling defers to Tkinter canvas methods.
         """
+        self._update_scrollregion()
+        if not self._has_vertical_overflow():
+            return
         if event.num == 4 or event.delta > 0:
             self._canvas.yview_scroll(-1, "units")
         elif event.num == 5 or event.delta < 0:
@@ -832,15 +851,7 @@ class VerticalScrolledTtkFrame(ttk.Frame, TkBase, _VerticalScrolledMixin):
         ### Returns:
         None - Updates canvas scroll region and optional width synchronisation.
         """
-        # Update the scrollbar to match the size of the inner frame.
-        self._canvas.config(
-            scrollregion=(
-                0,
-                0,
-                self._interior.winfo_reqwidth(),
-                self._interior.winfo_reqheight(),
-            )
-        )
+        self._update_scrollregion()
         if self._interior.winfo_reqwidth() != self._canvas.winfo_width():
             # Update the canvas's width to fit the inner frame.
             self._canvas.config(width=self._interior.winfo_reqwidth())
@@ -859,6 +870,7 @@ class VerticalScrolledTtkFrame(ttk.Frame, TkBase, _VerticalScrolledMixin):
             self._canvas.itemconfigure(
                 self._interior_id, width=self._canvas.winfo_width()
             )
+        self._update_scrollregion()
 
     def __bind_mouse(self, event: Optional[tk.Event] = None) -> None:
         """Bind global mouse wheel handlers when cursor enters the canvas.
@@ -900,6 +912,9 @@ class VerticalScrolledTtkFrame(ttk.Frame, TkBase, _VerticalScrolledMixin):
         ### Raises:
         * None: Scroll handling defers to Tkinter canvas methods.
         """
+        self._update_scrollregion()
+        if not self._has_vertical_overflow():
+            return
         if event.num == 4 or event.delta > 0:
             self._canvas.yview_scroll(-1, "units")
         elif event.num == 5 or event.delta < 0:
