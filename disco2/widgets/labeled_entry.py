@@ -68,9 +68,12 @@ class LabeledEntry(tk.Frame, TkBase, BData):
     # #[CONSTRUCTOR]###############################################################
     def __init__(
         self,
-        parent: Union[tk.Frame, tk.Tk],
+        parent: Union[tk.Widget, tk.Frame, tk.Tk],
         label_text: str,
         entry_width: int = 20,
+        read_only: bool = False,
+        label_width: Optional[int] = None,
+        entry_fill: bool = False,
         *args: Any,
         **kwargs: Any,
     ) -> None:
@@ -80,9 +83,12 @@ class LabeledEntry(tk.Frame, TkBase, BData):
         properly laid out and stored in BData for type-safe access.
 
         ### Arguments:
-        * parent: Union[tk.Frame, tk.Tk] - The parent widget.
+        * parent: Union[tk.Widget, tk.Frame, tk.Tk] - The parent widget.
         * label_text: str - The text for the label.
         * entry_width: int - The width of the entry field (default is 20).
+        * read_only: bool - Whether the entry is presentation-only.
+        * label_width: Optional[int] - Optional fixed label width.
+        * entry_fill: bool - Whether the entry expands horizontally.
         * args, **kwargs: Additional arguments passed to tk.Frame.
         """
         # Initialize Frame first
@@ -90,15 +96,21 @@ class LabeledEntry(tk.Frame, TkBase, BData):
 
         # Create label widget and store in BData
         label = tk.Label(self, text=label_text)
+        if label_width is not None:
+            label.configure(width=label_width)
         self._set_data(key=self.__Keys.LABEL, value=label, set_default_type=tk.Label)
 
         # Create entry widget and store in BData
         entry = tk.Entry(self, width=entry_width)
         self._set_data(key=self.__Keys.ENTRY, value=entry, set_default_type=tk.Entry)
+        self.set_read_only(read_only)
 
         # Layout widgets
         label.pack(side=Pack.Side.LEFT, padx=(0, 5))
-        entry.pack(side=Pack.Side.LEFT)
+        if entry_fill:
+            entry.pack(side=Pack.Side.LEFT, fill=tk.X, expand=True)
+        else:
+            entry.pack(side=Pack.Side.LEFT)
 
     # #[PUBLIC METHODS]############################################################
     def get(self) -> str:
@@ -115,8 +127,21 @@ class LabeledEntry(tk.Frame, TkBase, BData):
         ### Arguments:
         * text: str - The text to set in the entry field.
         """
+        state: str = str(self.entry.cget("state"))
+        if state == "readonly":
+            self.entry.configure(state="normal")
         self.entry.delete(0, tk.END)
         self.entry.insert(0, text)
+        if state == "readonly":
+            self.entry.configure(state="readonly")
+
+    def set_read_only(self, read_only: bool) -> None:
+        """Set whether the entry accepts direct user editing.
+
+        ### Arguments:
+        * read_only: bool - True enables presentation-only mode.
+        """
+        self.entry.configure(state="readonly" if read_only else "normal")
 
     # #[PUBLIC PROPERTIES]#########################################################
     @property

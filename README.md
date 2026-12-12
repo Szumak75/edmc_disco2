@@ -16,7 +16,7 @@ Elite Dangerous Market Connector (EDMC) plugin for tracking discoveries and expl
 - `disco2/data.py` → `disco2/data/` package (`config.py`, `starsystem.py`, `gfx.py`)
 - `disco2/gfx_data.py` → `disco2/data/gfx.py`
 - `disco2/dialogs.py` → `disco2/dialogs/` package (`form_container.py`, `main_dialog.py`)
-- `disco2/widgets.py` → `disco2/widgets/` package (`labeled_entry.py`, `tabbed_form.py`, `rotating_label.py`, `rotating_multi_label.py`, `notes_editor.py`, `probes_dialog.py`)
+- `disco2/widgets.py` → `disco2/widgets/` package (`labeled_entry.py`, `labeled_label.py`, `tabbed_form.py`, `rotating_label.py`, `rotating_multi_label.py`, `notes_editor.py`, `probes_dialog.py`)
 - `disco2/config_panels.py` → `disco2/prefs/` package (`screenshot_config_panel.py`)
 - `disco2/logs.py` → `disco2/core/logs.py`
 - `disco2/models.py` → `disco2/models/` package (`system.py`, `body.py`, `signals.py`, `bio.py`, `codex.py`, `notes.py`, `probes.py`, `helpers.py`)
@@ -214,7 +214,7 @@ See [EXAMPLES.md](docs/EXAMPLES.md) for complete templates and patterns.
 **UI Components:**
 
 - **`disco2/widgets/`** - Custom UI widgets (package)
-  - `labeled_entry.py`, `tabbed_form.py`, `rotating_label.py`, `rotating_multi_label.py`, `notes_editor.py`, `probes_dialog.py`
+  - `labeled_entry.py`, `labeled_label.py`, `tabbed_form.py`, `rotating_label.py`, `rotating_multi_label.py`, `notes_editor.py`, `probes_dialog.py`
 - **`disco2/prefs/`** - EDMC configuration panels (package)
   - `screenshot_config_panel.py`
 - **`disco2/dialogs/`** - Application dialogs (package)
@@ -226,6 +226,8 @@ grouped ship overview, fitted modules, cargo inventory, and ShipLocker data.
 The `Overview` section is pinned at the top of the tab in a static frame, while
 the lower `Details` panel remains vertically scrollable and exposes collapsible
 sections for cargo inventory, modules, and ShipLocker rows.
+The overview values and detail rows use read-only `LabeledEntry` widgets, while
+the existing collapsible details section behavior remains unchanged.
 `ShipLocker` snapshots are preserved when a subsequent `Loadout` refresh updates
 the ship state without carrying locker data.
 Category rows inside the scrollable vessel details sections are visually

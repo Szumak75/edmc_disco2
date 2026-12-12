@@ -17,7 +17,7 @@ from unittest.mock import MagicMock
 sys.modules["myNotebook"] = MagicMock()
 sys.modules["theme"] = MagicMock()
 
-from disco2.widgets import LabeledEntry
+from disco2.widgets import LabeledEntry, LabeledLabel
 
 
 class TestLabeledEntry(unittest.TestCase):
@@ -119,6 +119,24 @@ class TestLabeledEntry(unittest.TestCase):
         widget.set("Los Angeles")
         self.assertEqual(widget.get(), "Los Angeles")
 
+    def test_read_only_entry(self) -> None:
+        """Test read-only entry mode and programmatic updates."""
+        widget = LabeledEntry(
+            self.root,
+            label_text="Status:",
+            read_only=True,
+            label_width=12,
+            entry_fill=True,
+        )
+
+        self.assertEqual(str(widget.entry.cget("state")), "readonly")
+        widget.set("Online")
+        self.assertEqual(widget.get(), "Online")
+        self.assertEqual(str(widget.entry.cget("state")), "readonly")
+
+        widget.set_read_only(False)
+        self.assertEqual(str(widget.entry.cget("state")), "normal")
+
     def test_entry_width_parameter(self) -> None:
         """Test entry_width parameter sets entry widget width."""
         # Test default width
@@ -202,6 +220,80 @@ class TestLabeledEntry(unittest.TestCase):
         )
 
         # Verify Frame attributes
+        self.assertEqual(widget["relief"], tk.RAISED)
+        self.assertEqual(widget["bd"], 2)
+
+
+class TestLabeledLabel(unittest.TestCase):
+    """Test suite for LabeledLabel widget."""
+
+    root: tk.Tk = None  # type: ignore
+
+    def setUp(self) -> None:
+        """Set up test fixtures with a hidden Tk root."""
+        try:
+            self.root = tk.Tk()
+            self.root.withdraw()
+        except tk.TclError:
+            self.root = None  # type: ignore
+            self.skipTest("No display available for Tkinter tests")
+
+    def tearDown(self) -> None:
+        """Clean up the Tk root."""
+        if self.root:
+            try:
+                self.root.destroy()
+            except tk.TclError:
+                pass
+            finally:
+                self.root = None  # type: ignore
+
+    def test_initialization_and_properties(self) -> None:
+        """Test labels and initial value are created."""
+        widget = LabeledLabel(
+            self.root,
+            label_text="Status:",
+            value_text="Online",
+            label_width=12,
+            value_width=20,
+        )
+
+        self.assertIsInstance(widget, tk.Frame)
+        self.assertEqual(widget.label["text"], "Status:")
+        self.assertEqual(widget.value_label["text"], "Online")
+        self.assertEqual(str(widget.label["width"]), "12")
+        self.assertEqual(str(widget.value_label["width"]), "20")
+
+    def test_set_and_get_roundtrip(self) -> None:
+        """Test value updates and retrieval."""
+        widget = LabeledLabel(self.root, label_text="Name:")
+
+        widget.set("Silesia")
+        self.assertEqual(widget.get(), "Silesia")
+        widget.set("ZX-1")
+        self.assertEqual(widget.get(), "ZX-1")
+
+    def test_widget_hierarchy_and_independence(self) -> None:
+        """Test widget hierarchy and independent instances."""
+        first = LabeledLabel(self.root, label_text="First:", value_text="A")
+        second = LabeledLabel(self.root, label_text="Second:", value_text="B")
+
+        self.assertEqual(first.label.master, first)
+        self.assertEqual(first.value_label.master, first)
+        first.set("Changed")
+        self.assertEqual(first.get(), "Changed")
+        self.assertEqual(second.get(), "B")
+
+    def test_frame_kwargs_passed_through(self) -> None:
+        """Test additional Frame options are passed through."""
+        widget = LabeledLabel(
+            self.root,
+            label_text="Test:",
+            value_text="Value",
+            relief=tk.RAISED,
+            bd=2,
+        )
+
         self.assertEqual(widget["relief"], tk.RAISED)
         self.assertEqual(widget["bd"], 2)
 

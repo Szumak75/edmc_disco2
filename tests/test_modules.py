@@ -465,6 +465,12 @@ class TestVesselModule(TestModulesBase):
             gui = VesselGui(self.app, Queue())
             frame = gui.create_frame(parent=parent)
             self.assertIsNotNone(frame)
+            overview_widgets = frame._VesselFrame__overview_vars
+            self.assertIn("Ship Name", overview_widgets)
+            self.assertEqual(
+                str(overview_widgets["Ship Name"].entry.cget("state")),
+                "readonly",
+            )
         finally:
             root.destroy()
 

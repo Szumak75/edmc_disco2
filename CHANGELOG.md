@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.38] - 2026-12-12
+
+### Added
+
+- Added `LabeledLabel`, a composite two-label widget for read-only presentation with shared `get()` and `set()` APIs.
+- Exported `LabeledLabel` from the `disco2.widgets` package.
+
+## [0.9.37] - 2026-12-12
+
+### Added
+
+- Added read-only presentation mode, optional label width and expandable entry layout to `LabeledEntry`.
+
+### Changed
+
+- Replaced the vessel overview `StringVar` and label rows with read-only `LabeledEntry` widgets.
+- Replaced vessel details label-and-frame rows with read-only `LabeledEntry` widgets while preserving collapsible sections.
+
 ## [0.9.36] - 2026-04-03
 
 ### Added

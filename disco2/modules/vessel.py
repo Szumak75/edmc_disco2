@@ -33,7 +33,7 @@ from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.tktool import TkBase
 from disco2.jsktoolbox.tktool.widgets import VerticalScrolledTkFrame
-from disco2.widgets import TabbedForm
+from disco2.widgets import LabeledEntry, TabbedForm
 
 if TYPE_CHECKING:
     from disco2.core import App
@@ -380,7 +380,7 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         self._set_data(
             key=_FrameKeys.OVERVIEW_VARS,
             value={},
-            set_default_type=Dict[str, tk.StringVar],
+            set_default_type=Dict[str, LabeledEntry],
         )
         self._set_data(
             key=_FrameKeys.SECTION_STATES,
@@ -417,7 +417,9 @@ class VesselFrame(ttk.Frame, TkBase, BData):
             "Vessel Scope": vessel.vessel or "-",
         }
         for key, value in overview_data.items():
-            self.__overview_vars.get(key, tk.StringVar()).set(value)
+            widget: Optional[LabeledEntry] = self.__overview_vars.get(key)
+            if widget is not None:
+                widget.set(value)
 
         self.__render_details()
 
@@ -467,23 +469,23 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         return gui
 
     @property
-    def __overview_vars(self) -> Dict[str, tk.StringVar]:
-        """Get overview string variables.
+    def __overview_vars(self) -> Dict[str, LabeledEntry]:
+        """Get overview labeled entry widgets.
 
         ### Returns:
-        Dict[str, tk.StringVar] - Mapping of overview labels to StringVar objects.
+        Dict[str, LabeledEntry] - Mapping of overview labels to widgets.
         """
-        vars_dict: Optional[Dict[str, tk.StringVar]] = self._get_data(
+        widgets: Optional[Dict[str, LabeledEntry]] = self._get_data(
             key=_FrameKeys.OVERVIEW_VARS, default_value=None
         )
-        if vars_dict is None:
-            vars_dict = {}
+        if widgets is None:
+            widgets = {}
             self._set_data(
                 key=_FrameKeys.OVERVIEW_VARS,
-                value=vars_dict,
-                set_default_type=Dict[str, tk.StringVar],
+                value=widgets,
+                set_default_type=Dict[str, LabeledEntry],
             )
-        return vars_dict
+        return widgets
 
     @property
     def __section_states(self) -> Dict[str, bool]:
@@ -542,7 +544,7 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         overview_frame = tk.LabelFrame(inner_frame, padx=5, pady=5)
         overview_frame.grid(row=0, column=0, sticky=tk.EW, padx=5, pady=5)
         overview_frame.configure(text=" Overview ", font=("TkDefaultFont", 10, "bold"))
-        overview_frame.columnconfigure(1, weight=1)
+        overview_frame.columnconfigure(0, weight=1)
 
         for row_index, key in enumerate(
             [
@@ -559,17 +561,19 @@ class VesselFrame(ttk.Frame, TkBase, BData):
                 "Vessel Scope",
             ]
         ):
-            label = ttk.Label(overview_frame, text=f"{key}:")
-            label.grid(row=row_index, column=0, sticky=tk.W, padx=4, pady=2)
-            var = tk.StringVar(value="-")
-            ttk.Label(overview_frame, textvariable=var).grid(
-                row=row_index,
-                column=1,
-                sticky=tk.W,
-                padx=4,
-                pady=2,
+            widget = LabeledEntry(
+                overview_frame,
+                label_text=f"{key}:",
+                entry_width=40,
+                read_only=True,
+                label_width=18,
+                entry_fill=True,
             )
-            self.__overview_vars[key] = var
+            widget.grid(row=row_index, column=0, sticky=tk.EW, padx=4, pady=2)
+            widget.label.configure(font=("TkDefaultFont", 9, "bold"))
+            widget.entry.configure(font=("TkDefaultFont", 9))
+            widget.set("-")
+            self.__overview_vars[key] = widget
 
         details_frame = tk.LabelFrame(inner_frame, padx=5, pady=5)
         details_frame.grid(row=1, column=0, sticky=tk.NSEW, padx=5, pady=(0, 5))
@@ -594,23 +598,18 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         * label_text: str - Left-side label text.
         * value_text: str - Right-side value text.
         """
-        row_frame = tk.Frame(parent, relief=tk.FLAT, borderwidth=0)
-        row_frame.pack(fill=tk.X, pady=1)
-
-        label = tk.Label(
-            row_frame, text=f"{label_text}: ", font=("TkDefaultFont", 9, "bold")
+        row = LabeledEntry(
+            parent,
+            label_text=f"{label_text}:",
+            entry_width=100,
+            read_only=True,
+            label_width=24,
+            entry_fill=True,
         )
-        label.pack(side=tk.LEFT)
-
-        value = tk.Label(
-            row_frame,
-            text=value_text,
-            font=("TkDefaultFont", 9),
-            anchor=tk.W,
-            justify=tk.LEFT,
-            wraplength=760,
-        )
-        value.pack(side=tk.LEFT, fill=tk.X, expand=True)
+        row.pack(fill=tk.X, pady=1)
+        row.label.configure(font=("TkDefaultFont", 9, "bold"))
+        row.entry.configure(font=("TkDefaultFont", 9))
+        row.set(value_text)
 
     def __detail_panel_section_row(self, parent: tk.Widget, title: str) -> None:
         """Create a highlighted category row inside a details section.
