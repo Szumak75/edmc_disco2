@@ -1,7 +1,7 @@
 # EDMC-Disco2 Plugin TODO
 
 **Author:**  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
-**Version:** 0.3.13
+**Version:** 0.3.14
 **Last Updated:** 2026-12-12
 
 ## ⚠️ CRITICAL NOTICE - External Libraries

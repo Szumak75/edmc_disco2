@@ -323,6 +323,33 @@ class TestDatabaseModels(unittest.TestCase):
             )
             self.assertEqual(systems, [])
 
+    def test_system_get_systems_in_sphere_by_position(self):
+        """Test selecting systems around coordinates without a stored center."""
+        with db_session:
+            self.TSystem(
+                system_address=930001,
+                name="Position Sphere Inside",
+                pos_x=1003.0,
+                pos_y=1004.0,
+                pos_z=1000.0,
+                create_timestamp=1234567890,
+            )
+            self.TSystem(
+                system_address=930002,
+                name="Position Sphere Outside",
+                pos_x=1006.0,
+                pos_y=1000.0,
+                pos_z=1000.0,
+                create_timestamp=1234567890,
+            )
+
+            systems = self.TSystem.get_systems_in_sphere_by_position(
+                center_position=(1000.0, 1000.0, 1000.0),
+                radius=5.0,
+            )
+            names = {system.name for system in systems}
+            self.assertEqual(names, {"Position Sphere Inside"})
+
     def test_body_features(self):
         """Test body features entity."""
         with db_session:
@@ -504,7 +531,7 @@ class TestDatabaseModels(unittest.TestCase):
                 body_id=2,
                 create_timestamp=1234567890,
             )
-            features2 = self.TBodyFeatures(body=body2, body_type="Planet")
+            features2 = self.TBodyFeatures(body=body2, planet_class="Test planet")
 
             # Body without features
             body3 = self.TBody(

@@ -6,10 +6,10 @@ Created: 2025-10-20
 Purpose: System-related ORM entity definitions for Elite Dangerous exploration data.
 """
 
+from math import isfinite
 from typing import Any, Iterable, List, Optional, Tuple, cast
 
 from disco2.pony312.orm.core import PrimaryKey, Required, Set, Optional as OptionalField
-from disco2.keys import EDKeys
 
 
 def define_system_entities(db) -> tuple:
@@ -126,13 +126,48 @@ def define_system_entities(db) -> tuple:
                 return []
             if center.pos_x is None or center.pos_y is None or center.pos_z is None:
                 return []
-            if radius < 0.0:
+            center_position: Tuple[float, float, float] = (
+                center.pos_x,
+                center.pos_y,
+                center.pos_z,
+            )
+            exclude_system_address: Optional[int] = (
+                None if include_center else center_system_address
+            )
+            return cls.get_systems_in_sphere_by_position(
+                center_position=center_position,
+                radius=radius,
+                exclude_system_address=exclude_system_address,
+            )
+
+        @classmethod
+        def get_systems_in_sphere_by_position(
+            cls,
+            center_position: Tuple[float, float, float],
+            radius: float,
+            exclude_system_address: Optional[int] = None,
+        ) -> List["TSystem"]:
+            """Get systems inside a sphere defined by arbitrary coordinates.
+
+            The bounding cube is queried from the database, then candidates
+            are filtered by exact Euclidean distance.
+
+            ### Arguments:
+            * center_position: Tuple[float, float, float] - Sphere center (x, y, z).
+            * radius: float - Sphere radius in LY.
+            * exclude_system_address: Optional[int] - Optional system to exclude.
+
+            ### Returns:
+            List[TSystem] - Systems with coordinates inside the sphere.
+            """
+            if radius < 0.0 or not isfinite(radius):
+                return []
+            if len(center_position) != 3 or not all(
+                isfinite(coordinate) for coordinate in center_position
+            ):
                 return []
 
-            center_x: float = center.pos_x  # type: ignore
-            center_y: float = center.pos_y  # type: ignore
-            center_z: float = center.pos_z  # type: ignore
-
+            center_x, center_y, center_z = center_position
             candidates: List[TSystem] = cls.get_systems_in_cube(
                 point_a=(center_x - radius, center_y - radius, center_z - radius),
                 point_b=(center_x + radius, center_y + radius, center_z + radius),
@@ -143,7 +178,7 @@ def define_system_entities(db) -> tuple:
             for item in candidates:
                 if item.pos_x is None or item.pos_y is None or item.pos_z is None:
                     continue
-                if not include_center and item.system_address == center_system_address:
+                if item.system_address == exclude_system_address:
                     continue
 
                 delta_x: float = item.pos_x - center_x  # type: ignore
@@ -204,7 +239,10 @@ def define_system_entities(db) -> tuple:
             for body in cast(Iterable[Any], self.bodies):
                 features = body.features
                 if features:
-                    if features.star_type or (features.body_type == EDKeys.PLANET):
+                    if (
+                        features.star_type is not None
+                        or features.planet_class is not None
+                    ):
                         count += 1
             return count
 

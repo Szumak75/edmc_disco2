@@ -1140,6 +1140,7 @@ class EDMCEventFilter(object, metaclass=ReadOnlyClass):
         EDEventNames.FSD_JUMP: True,
         EDEventNames.FSD_TARGET: True,
         EDEventNames.FSS_DISCOVERY_SCAN: True,
+        EDEventNames.NAV_BEACON_SCAN: True,
         EDEventNames.SAA_SCAN_COMPLETE: True,
         EDEventNames.SCAN: True,
         EDEventNames.SCAN_BARY_CENTRE: True,

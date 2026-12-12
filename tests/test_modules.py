@@ -21,8 +21,13 @@ from typing import Dict, Any, Optional
 from unittest.mock import MagicMock, patch, PropertyMock, call
 
 from disco2.core import App
-from disco2.comm.messages import RawJournalMessage, StatusMessage, VesselMessage
-from disco2.modules import StarSystemGui, StatusClientMixin
+from disco2.comm.messages import (
+    LocationMessage,
+    RawJournalMessage,
+    StatusMessage,
+    VesselMessage,
+)
+from disco2.modules import StarSystemGui, StatusClientMixin, SystemSearchGui
 from disco2.modules import (
     PicConverter,
     _PCKeys,
@@ -32,7 +37,14 @@ from disco2.modules import (
     VesselProcessor,
 )
 from disco2.modules.frame_mixin import ModuleFrameMixin
-from disco2.data import Configuration, InventoryData, SearchStarSystem, VesselData
+from disco2.data import (
+    Configuration,
+    CurrentStarSystem,
+    InventoryData,
+    JumpToStarSystem,
+    SearchStarSystem,
+    VesselData,
+)
 from disco2.widgets import LabeledLabel, NotesDisplay
 
 
@@ -731,6 +743,49 @@ class TestStarSystemInfoPanel(TestModulesBase):
             first_row.event_generate("<MouseWheel>", delta=-120)
             root.update()
             self.assertGreater(canvas.yview()[0], initial_position)
+        finally:
+            root.destroy()
+
+
+class TestSystemSearchGui(TestModulesBase):
+    """Tests for the database-backed system search module."""
+
+    def test_only_current_location_updates_search_center(self) -> None:
+        """Ignore jump targets when capturing the current search position."""
+        gui = SystemSearchGui(
+            app=self.app,
+            input_queue=Queue(),
+            on_system_selected=MagicMock(),
+        )
+        current = CurrentStarSystem()
+        current.star_position = (1.0, 2.0, 3.0)
+        gui.process_message(LocationMessage(star_system=current))
+        self.assertEqual(gui.current_position, (1.0, 2.0, 3.0))
+
+        target = JumpToStarSystem()
+        target.star_position = (9.0, 9.0, 9.0)
+        gui.process_message(LocationMessage(star_system=target))
+        self.assertEqual(gui.current_position, (1.0, 2.0, 3.0))
+
+    def test_create_frame(self) -> None:
+        """Build the search controls and results table."""
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(f"Tk unavailable in test environment: {exc}")
+        root.withdraw()
+        gui = SystemSearchGui(self.app, Queue(), MagicMock())
+        try:
+            frame = gui.create_frame(root)
+            frame.pack(fill=tk.BOTH, expand=True)
+            root.update()
+            self.assertIsInstance(frame, ttk.Frame)
+            treeviews = [
+                widget
+                for widget in frame.winfo_children()
+                if isinstance(widget, tk.Frame)
+            ]
+            self.assertTrue(treeviews)
         finally:
             root.destroy()
 

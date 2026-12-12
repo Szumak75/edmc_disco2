@@ -87,6 +87,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         MASTER: str = "__master_widget__"
         SSP: str = "__screenshot_processor__"
         SS_LABEL: str = "__star_system_label__"
+        SYSTEM_SEARCH_Q: str = "__system_search_queue__"
         SSysQ: str = "__starsystem_queue__"
         STATUS_PROC: str = "__status_processor__"
         VESSEL_PROC: str = "__vessel_processor__"
@@ -170,6 +171,13 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
             set_default_type=Queue,
         )
 
+        system_search_queue = Queue()
+        self._set_data(
+            key=self.__Keys.SYSTEM_SEARCH_Q,
+            value=system_search_queue,
+            set_default_type=Queue,
+        )
+
         # Initialize output queue for Dispatcher to send messages to the main dialog (loose coupling)
         output_queue = Queue()
         self._set_data(
@@ -182,6 +190,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         dispatcher.register_db_queue(db_processor.input_queue)
         dispatcher.register_screenshot_queue(screenshot_processor.input_queue)
         dispatcher.register_gui_queue(starsystem_queue)
+        dispatcher.register_gui_queue(system_search_queue)
         dispatcher.register_gui_queue(output_queue)
         dispatcher.register_gui_queue(vessel_processor.input_queue)
 
@@ -310,6 +319,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
                 app=app,
                 screenshot_processor=screenshot_processor,
                 starsystem_queue=starsystem_queue,
+                system_search_queue=self._system_search_queue,
                 vessel_processor=vessel_processor,
                 configuration=configuration,
             )
@@ -370,6 +380,28 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
                 currentframe(),
             )
         return ssysq
+
+    @property
+    def _system_search_queue(self) -> Queue:
+        """Get the queue carrying location updates to SystemSearchGui.
+
+        ### Returns:
+        Queue - The system-search location queue.
+
+        ### Raises:
+        * RuntimeError: Queue was not initialized.
+        """
+        search_queue: Optional[Queue] = self._get_data(
+            key=self.__Keys.SYSTEM_SEARCH_Q, default_value=None
+        )
+        if search_queue is None:
+            raise Raise.error(
+                "System search queue not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return search_queue
 
     @property
     def _status_processor(self) -> StatusProcessor:

@@ -11,6 +11,7 @@ Pony ORM (via disco2.pony312 alias). Processes messages from an input queue:
 - DbArchivalMessage: Persists journal event data (scan results, system data).
 - DbQueryMessage: Executes search/enrichment queries and returns results via
   reply queue as DbResponseMessage.
+- SystemSearchMessage: Finds systems with incomplete or unknown scan counts.
 - ScanMessage: Processes and stores body/scan event data.
 
 Key classes:
@@ -20,6 +21,7 @@ Key classes:
 """
 
 from inspect import currentframe
+from math import sqrt
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, TYPE_CHECKING
@@ -66,6 +68,7 @@ from disco2.comm.messages import (
     NotesUpdateMessage,
     ProbesMessage,
     ScanMessage,
+    SystemSearchMessage,
 )
 from disco2.comm.mixins import MessageConsumerMixin
 from disco2.models import define_entities_star_system
@@ -735,6 +738,8 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         try:
             if isinstance(msg, DbQueryMessage):
                 self._handle_query(msg)
+            elif isinstance(msg, SystemSearchMessage):
+                self._handle_system_search(msg)
             elif isinstance(msg, DbArchivalMessage):
                 self._handle_archival(msg)
             elif isinstance(msg, NotesUpdateMessage):
@@ -860,7 +865,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
 
         Retrieves star_class, body_count, and scanned_body_count from database.
         Scanned bodies are those with TBodyFeatures that have either star_type
-        or body_type == "Planet".
+        or a non-null planet_class.
 
         ### Arguments:
         * query: Dict - Query parameters with system_address.
@@ -1311,6 +1316,141 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             )
             reply_q.put(response)
 
+    def _handle_system_search(self, msg: SystemSearchMessage) -> None:
+        """Execute a system search and return results through its one-shot queue.
+
+        ### Arguments:
+        * msg: SystemSearchMessage - Search criteria and response queue.
+        """
+        try:
+            with db_session:
+                result_data = self._query_system_search(msg)
+            response = DbResponseMessage(
+                status=ResponseDbQueryStatusKeys.OK,
+                data=result_data,
+            )
+        except Exception as exc:
+            self.logger.message_error = f"System search failed: {exc}"
+            response = DbResponseMessage(
+                status=ResponseDbQueryStatusKeys.ERROR,
+                error_msg=str(exc),
+            )
+        msg.reply_queue.put(response)
+
+    def _query_system_search(self, msg: SystemSearchMessage) -> Dict[str, Any]:
+        """Find systems whose body-scan progress is incomplete or unknown.
+
+        ### Arguments:
+        * msg: SystemSearchMessage - Search scope and pagination criteria.
+
+        ### Returns:
+        Dict[str, Any] - Paginated systems and total result count.
+        """
+        ESystem = self.entities.ESystem
+        EBody = self.entities.EBody
+        center_position = msg.center_position
+
+        if msg.search_all:
+            systems = ESystem.select().order_by(lambda system: system.system_address)
+        else:
+            if center_position is None:
+                raise ValueError("A current position is required for radius search")
+            systems = ESystem.get_systems_in_sphere_by_position(
+                center_position=center_position,
+                radius=msg.radius_ly,
+            )
+
+        scanned_counts: Dict[int, int] = {}
+        if msg.search_all:
+            bodies = EBody.select(lambda body: body.features is not None).prefetch(
+                EBody.system, EBody.features
+            )
+        else:
+            x_min = center_position[0] - msg.radius_ly
+            x_max = center_position[0] + msg.radius_ly
+            y_min = center_position[1] - msg.radius_ly
+            y_max = center_position[1] + msg.radius_ly
+            z_min = center_position[2] - msg.radius_ly
+            z_max = center_position[2] + msg.radius_ly
+            bodies = EBody.select(lambda body: body.features is not None)
+            bodies = bodies.filter(lambda body: body.system.pos_x is not None)
+            bodies = bodies.filter(lambda body: body.system.pos_y is not None)
+            bodies = bodies.filter(lambda body: body.system.pos_z is not None)
+            bodies = bodies.filter(
+                lambda body: body.system.pos_x >= x_min and body.system.pos_x <= x_max
+            )
+            bodies = bodies.filter(
+                lambda body: body.system.pos_y >= y_min and body.system.pos_y <= y_max
+            )
+            bodies = bodies.filter(
+                lambda body: body.system.pos_z >= z_min and body.system.pos_z <= z_max
+            )
+            bodies = bodies.prefetch(EBody.system, EBody.features)
+
+        for body in bodies:
+            features = body.features
+            if features is not None and (
+                features.star_type is not None or features.planet_class is not None
+            ):
+                system_address = body.system.system_address
+                scanned_counts[system_address] = (
+                    scanned_counts.get(system_address, 0) + 1
+                )
+
+        page_start = (msg.page - 1) * msg.page_size
+        page_end = page_start + msg.page_size
+        matching_systems: List[Dict[str, Any]] = []
+        total_count = 0
+
+        for system in systems:
+            scanned_count = scanned_counts.get(system.system_address, 0)
+            if system.body_count is not None and scanned_count >= system.body_count:
+                continue
+
+            distance: Optional[float] = None
+            if (
+                center_position is not None
+                and system.pos_x is not None
+                and system.pos_y is not None
+                and system.pos_z is not None
+            ):
+                distance = sqrt(
+                    (system.pos_x - center_position[0]) ** 2
+                    + (system.pos_y - center_position[1]) ** 2
+                    + (system.pos_z - center_position[2]) ** 2
+                )
+
+            row = {
+                "name": system.name,
+                "system_address": system.system_address,
+                "body_count": system.body_count,
+                "scanned_body_count": scanned_count,
+                "distance_ly": distance,
+            }
+            if not msg.search_all:
+                matching_systems.append(row)
+            elif page_start <= total_count < page_end:
+                matching_systems.append(row)
+            total_count += 1
+
+        if not msg.search_all:
+            matching_systems.sort(
+                key=lambda row: (
+                    row["distance_ly"],
+                    row["name"].casefold(),
+                    row["system_address"],
+                )
+            )
+            total_count = len(matching_systems)
+            matching_systems = matching_systems[page_start:page_end]
+
+        return {
+            "items": matching_systems,
+            "total_count": total_count,
+            "page": msg.page,
+            "page_size": msg.page_size,
+        }
+
     def _query_system_name_search(self, query: Dict) -> Dict:
         """Query autocomplete systems and all saved system bookmarks.
 
@@ -1521,16 +1661,23 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 star_system.pos_y = float(star_pos[1])
                 star_system.pos_z = float(star_pos[2])
 
-            body_count = event.get(EDKeys.BODY_COUNT, None)
-            if body_count is not None and body_count != star_system.body_count:
-                star_system.body_count = body_count
-
             non_body_count = event.get(EDKeys.NON_BODY_COUNT, None)
             if (
                 non_body_count is not None
                 and non_body_count != star_system.non_body_count
             ):
                 star_system.non_body_count = non_body_count
+
+        body_count = event.get(EDKeys.BODY_COUNT)
+        if body_count is None:
+            body_count = event.get(EDKeys.NUM_BODIES)
+        if (
+            isinstance(body_count, int)
+            and not isinstance(body_count, bool)
+            and body_count != star_system.body_count
+        ):
+            star_system.body_count = body_count
+            updated = True
 
         if updated:
             # In Pony, commit happens automatically at end of db_session usually,

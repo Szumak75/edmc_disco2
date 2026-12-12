@@ -598,7 +598,7 @@ class VesselFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
             entry_fill=True,
         )
         row.pack(fill=tk.X, pady=1)
-        row.label.configure(font=("TkDefaultFont", 9, "bold"))
+        row.label.configure(font=("TkDefaultFont", 9, "bold"), anchor=tk.W)
         row.entry.configure(font=("TkDefaultFont", 9))
         row.set(value_text)
 

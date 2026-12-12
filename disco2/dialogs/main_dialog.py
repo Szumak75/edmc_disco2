@@ -29,7 +29,11 @@ from disco2.comm.messages import StatusMessage, InfoMessage
 from disco2.dialogs.form_container import FormContainer
 
 if TYPE_CHECKING:
-    from disco2.modules import ScreenshotProcessor, StarSystemGui, VesselProcessor
+    from disco2.modules import (
+        ScreenshotProcessor,
+        StarSystemGui,
+        VesselProcessor,
+    )
     from disco2.core import App
 
 from disco2.keys import DialogKeys
@@ -54,6 +58,8 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         MAXSIZE_SET: str = "__maxsize_set__"
         ROT_LABEL: str = "__rotating_label__"
         SCREENSHOT_TAB: str = "__screenshot_tab__"
+        SYSTEM_SEARCH_GUI: str = "__system_search_gui__"
+        SYSTEM_SEARCH_TAB: str = "__system_search_tab__"
         STAR_SYSTEM_TAB: str = "__star_system_tab__"
         STARSYSTEM_GUI: str = "__starsystem_gui__"
         STATUS_BAR: str = "__status_bar__"
@@ -71,6 +77,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         app: "App",
         screenshot_processor: "ScreenshotProcessor",
         starsystem_queue: Queue,
+        system_search_queue: Queue,
         vessel_processor: Optional["VesselProcessor"],
         configuration: "Configuration",
     ) -> None:
@@ -83,6 +90,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         * app: App - Application instance for logging.
         * screenshot_processor: ScreenshotProcessor - Screenshot processor (for accessing dialog_queue).
         * starsystem_queue: Queue - Queue registered with Dispatcher for star system events.
+        * system_search_queue: Queue - Queue receiving current-location updates.
         * vessel_processor: Optional[VesselProcessor] - Vessel processor providing dialog queue.
         * configuration: Configuration - Configuration instance for storing window geometry.
         """
@@ -122,6 +130,21 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
                 key=self.__Keys.STARSYSTEM_GUI,
                 value=starsystem_gui,
                 set_default_type=StarSystemGui,
+            )
+
+        if app and system_search_queue is not None:
+            from disco2.modules import SystemSearchGui
+
+            system_search_gui = SystemSearchGui(
+                app=app,
+                input_queue=system_search_queue,
+                on_system_selected=self.__open_system_search_result,
+            )
+            system_search_gui.start_worker()
+            self._set_data(
+                key=self.__Keys.SYSTEM_SEARCH_GUI,
+                value=system_search_gui,
+                set_default_type=SystemSearchGui,
             )
 
         if app and vessel_processor is not None:
@@ -370,6 +393,12 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         if starsystem_gui:
             starsystem_gui.stop()  # type: ignore[union-attr]
 
+        system_search_gui: Optional[object] = self._get_data(
+            key=self.__Keys.SYSTEM_SEARCH_GUI, default_value=None
+        )
+        if system_search_gui:
+            system_search_gui.stop()  # type: ignore[union-attr]
+
         vessel_gui: Optional[object] = self._get_data(
             key=self.__Keys.VESSEL_GUI, default_value=None
         )
@@ -525,6 +554,23 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
 
         self.logger.message_info = "Info message worker stopped"
 
+    def __open_system_search_result(
+        self, system_name: str, system_address: int
+    ) -> None:
+        """Open a selected database result in the Star System tab.
+
+        ### Arguments:
+        * system_name: str - Name shown in the search result.
+        * system_address: int - Unique system address.
+        """
+        gui: Optional["StarSystemGui"] = self._get_data(
+            key=self.__Keys.STARSYSTEM_GUI, default_value=None
+        )
+        if gui is None:
+            return
+        gui.search_star_system(system_name, system_address=system_address)
+        self.__tabbed_form.select_tab(self._star_system_tab.idx)
+
     def __setup_ui(self) -> None:
         """Set up the user interface components."""
         self.title(f"{__plugin_name__} v{__version_string__}")
@@ -554,6 +600,19 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
             self._set_data(
                 key=self.__Keys.STAR_SYSTEM_TAB,
                 value=FormContainer(self.__tabbed_form.add_tab("Star System")),
+                set_default_type=FormContainer,
+            )
+
+        system_search_gui = self._get_data(
+            key=self.__Keys.SYSTEM_SEARCH_GUI, default_value=None
+        )
+        if system_search_gui:
+            search_frame = system_search_gui.create_frame(parent=self.__tabbed_form)
+            self._set_data(
+                key=self.__Keys.SYSTEM_SEARCH_TAB,
+                value=FormContainer(
+                    self.__tabbed_form.add_tab("System Search", frame=search_frame)
+                ),
                 set_default_type=FormContainer,
             )
 

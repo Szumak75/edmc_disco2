@@ -15,7 +15,12 @@ from queue import Queue
 from typing import Dict, List
 
 from disco2.comm.db_processor import DbProcessor, db_session
-from disco2.comm.messages import DbArchivalMessage, DbQueryMessage
+from disco2.comm.messages import (
+    DbArchivalMessage,
+    DbQueryMessage,
+    DbResponseMessage,
+    SystemSearchMessage,
+)
 from disco2.core import App
 from disco2.keys import EDEventNames, EDKeys, ResponseDbQueryStatusKeys
 
@@ -136,6 +141,34 @@ class TestDbProcessorQueries(unittest.TestCase):
             assert star_system is not None
             self.assertEqual(star_system.timestamp, 2000)
 
+    def test_nav_beacon_scan_updates_body_count_without_rewinding_timestamp(
+        self,
+    ) -> None:
+        """Use NavBeaconScan.NumBodies as the known system body count."""
+        with db_session:
+            system = self.processor.entities.ESystem.get(system_address=1)
+            self.assertIsNotNone(system)
+            assert system is not None
+            system.timestamp = 4000
+
+        self.processor._handle_archival(
+            DbArchivalMessage(
+                data={
+                    EDKeys.EVENT: EDEventNames.NAV_BEACON_SCAN,
+                    EDKeys.SYSTEM_ADDRESS: 1,
+                    EDKeys.NUM_BODIES: 33,
+                    EDKeys.TIMESTAMP: 3000,
+                }
+            )
+        )
+
+        with db_session:
+            system = self.processor.entities.ESystem.get(system_address=1)
+            self.assertIsNotNone(system)
+            assert system is not None
+            self.assertEqual(system.body_count, 33)
+            self.assertEqual(system.timestamp, 4000)
+
     def test_query_system_enrichment_full_is_case_insensitive(self) -> None:
         """Verify full system query by name is case-insensitive.
 
@@ -232,6 +265,112 @@ class TestDbProcessorQueries(unittest.TestCase):
             [item["system_address"] for item in result["bookmarks"]],
             [1],
         )
+
+    def test_system_search_returns_unknown_and_partial_scans(self) -> None:
+        """Include unknown totals and partial scans, but omit complete systems."""
+        with db_session:
+            entities = self.processor.entities
+            partial = entities.ESystem.get(system_address=2)
+            complete = entities.ESystem.get(system_address=3)
+            unknown_count = entities.ESystem.get(system_address=1)
+            self.assertIsNotNone(partial)
+            self.assertIsNotNone(complete)
+            self.assertIsNotNone(unknown_count)
+            assert (
+                partial is not None
+                and complete is not None
+                and unknown_count is not None
+            )
+            partial.body_count = 2
+            complete.body_count = 1
+
+            unknown_count_body = entities.EBody(
+                system=unknown_count,
+                body_name="Sol",
+                body_id=0,
+                create_timestamp=1000,
+            )
+            entities.EBody_Features(body=unknown_count_body, star_type="G")
+            partial_body = entities.EBody(
+                system=partial,
+                body_name="Sochi 1",
+                body_id=1,
+                create_timestamp=1001,
+            )
+            entities.EBody_Features(body=partial_body, planet_class="Test planet")
+            complete_body = entities.EBody(
+                system=complete,
+                body_name="Achenar 1",
+                body_id=1,
+                create_timestamp=1002,
+            )
+            entities.EBody_Features(body=complete_body, planet_class="Test planet")
+
+            entities.ESystem(
+                system_address=4,
+                name="Route Target",
+                create_timestamp=1003,
+            )
+
+            local_result = self.processor._query_system_search(
+                SystemSearchMessage(
+                    center_position=(0.0, 0.0, 0.0),
+                    radius_ly=5.0,
+                    search_all=False,
+                    page=1,
+                    page_size=10,
+                    reply_queue=Queue(),
+                )
+            )
+            all_result = self.processor._query_system_search(
+                SystemSearchMessage(
+                    center_position=None,
+                    radius_ly=100.0,
+                    search_all=True,
+                    page=1,
+                    page_size=10,
+                    reply_queue=Queue(),
+                )
+            )
+
+        local_rows = local_result["items"]
+        self.assertEqual(
+            [row["system_address"] for row in local_rows],
+            [1, 2],
+        )
+        self.assertEqual(local_rows[0]["body_count"], None)
+        self.assertEqual(local_rows[0]["scanned_body_count"], 1)
+        self.assertEqual(local_rows[1]["body_count"], 2)
+        self.assertEqual(local_rows[1]["scanned_body_count"], 1)
+
+        all_rows = all_result["items"]
+        self.assertEqual(
+            [row["system_address"] for row in all_rows],
+            [1, 2, 4],
+        )
+        self.assertEqual(all_result["total_count"], 3)
+        self.assertIsNone(all_rows[-1]["distance_ly"])
+
+    def test_system_search_returns_paginated_reply(self) -> None:
+        """Return one-shot database responses with the requested page metadata."""
+        reply_queue = Queue()
+        message = SystemSearchMessage(
+            center_position=None,
+            radius_ly=100.0,
+            search_all=True,
+            page=1,
+            page_size=1,
+            reply_queue=reply_queue,
+        )
+
+        self.processor._handle_system_search(message)
+
+        response = reply_queue.get_nowait()
+        self.assertIsInstance(response, DbResponseMessage)
+        self.assertEqual(response.status, ResponseDbQueryStatusKeys.OK)
+        self.assertEqual(response.data["total_count"], 3)
+        self.assertEqual(response.data["page"], 1)
+        self.assertEqual(len(response.data["items"]), 1)
 
 
 # #[EOF]#######################################################################

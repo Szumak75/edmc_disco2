@@ -28,7 +28,12 @@ from typing import Dict, Any, Optional, List
 
 from disco2.comm.info_status import InfoMessageParser, StatusMessageParser
 from disco2.core import App
-from disco2.keys import EDEventNames, EDMCEventFilter, EDKeys
+from disco2.keys import (
+    EDEventNames,
+    EDMCEventFilter,
+    EDKeys,
+    ResponseDbQueryStatusKeys,
+)
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.basetool import ThBaseObject
@@ -49,6 +54,7 @@ from disco2.comm.messages import (
     DbResponseMessage,
     ScanMessage,
     StatusMessage,
+    SystemSearchMessage,
 )
 from disco2.comm.mixins import MessageConsumerMixin, MessageProducerMixin
 
@@ -102,6 +108,8 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
             self._handle_raw_journal(msg)
         elif isinstance(msg, DbQueryMessage):
             self._handle_db_query(msg)
+        elif isinstance(msg, SystemSearchMessage):
+            self._handle_system_search(msg)
         elif isinstance(msg, NotesUpdateMessage):
             self._handle_notes_update(msg)
         elif isinstance(msg, ProbesMessage):
@@ -138,6 +146,26 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         else:
             self.logger.message_error = "DB Queue not registered, dropping query"
             # Optional: send error response to reply_queue
+
+    def _handle_system_search(self, msg: SystemSearchMessage) -> None:
+        """Route a system search request to the database processor.
+
+        ### Arguments:
+        * msg: SystemSearchMessage - The system search request.
+        """
+        db_queue: Optional[Queue] = self._get_data(key=self.__Keys.DB_QUEUE)
+        if db_queue:
+            db_queue.put(msg)
+            return
+
+        error_msg = "DB Queue not registered; system search was not processed"
+        self.logger.message_error = error_msg
+        msg.reply_queue.put(
+            DbResponseMessage(
+                status=ResponseDbQueryStatusKeys.ERROR,
+                error_msg=error_msg,
+            )
+        )
 
     def _handle_notes_update(self, msg: NotesUpdateMessage) -> None:
         """Route notes update to DB Processor, then trigger GUI refresh.

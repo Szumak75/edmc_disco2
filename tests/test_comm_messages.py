@@ -16,6 +16,7 @@ from disco2.comm.messages import (
     DbQueryMessage,
     DbResponseMessage,
     ScreenshotProcessingMessage,
+    SystemSearchMessage,
     VesselMessage,
 )
 from disco2.data import StarSystem, StarSystemData, VesselData
@@ -66,6 +67,42 @@ class TestDbQueryMessage(unittest.TestCase):
         reply_queue = Queue()
         msg = DbQueryMessage(query_object={}, reply_queue=reply_queue)
         self.assertIsInstance(msg, DiscoMessage)
+
+
+class TestSystemSearchMessage(unittest.TestCase):
+    """Test cases for typed system-search requests."""
+
+    def test_initialization_and_validation(self):
+        """Store search scope and one-shot reply queue."""
+        reply_queue = Queue()
+        msg = SystemSearchMessage(
+            center_position=(1.0, 2.0, 3.0),
+            radius_ly=100.0,
+            search_all=False,
+            page=2,
+            page_size=50,
+            reply_queue=reply_queue,
+        )
+
+        self.assertEqual(msg.center_position, (1.0, 2.0, 3.0))
+        self.assertEqual(msg.radius_ly, 100.0)
+        self.assertFalse(msg.search_all)
+        self.assertEqual(msg.page, 2)
+        self.assertEqual(msg.page_size, 50)
+        self.assertIs(msg.reply_queue, reply_queue)
+        self.assertIsInstance(msg, DiscoMessage)
+
+    def test_radius_search_requires_center_position(self):
+        """Reject a local search without current coordinates."""
+        with self.assertRaises(ValueError):
+            SystemSearchMessage(
+                center_position=None,
+                radius_ly=100.0,
+                search_all=False,
+                page=1,
+                page_size=100,
+                reply_queue=Queue(),
+            )
 
 
 class TestDbResponseMessage(unittest.TestCase):

@@ -23,7 +23,11 @@ from disco2.core import App, Disco2
 from disco2.data import Configuration
 from disco2.comm.dispatcher import Dispatcher
 from disco2.jsktoolbox.edmctool.logs2 import LoggingServer
-from disco2.comm.messages import RawJournalMessage
+from disco2.comm.messages import (
+    DbArchivalMessage,
+    RawJournalMessage,
+    SystemSearchMessage,
+)
 
 
 class TestApp(unittest.TestCase):
@@ -367,6 +371,45 @@ class TestDispatcher(unittest.TestCase):
         self.assertTrue(
             callable(getattr(dispatcher.input_dispatcher, "process_message"))
         )
+
+    def test_system_search_message_is_routed_to_database(self) -> None:
+        """Route typed system searches through the existing DB queue."""
+        dispatcher = Dispatcher(app=self.app)
+        db_queue = queue.Queue()
+        dispatcher.register_db_queue(db_queue)
+        message = SystemSearchMessage(
+            center_position=(0.0, 0.0, 0.0),
+            radius_ly=100.0,
+            search_all=False,
+            page=1,
+            page_size=100,
+            reply_queue=queue.Queue(),
+        )
+
+        dispatcher.input_dispatcher.process_message(message)
+
+        self.assertIs(db_queue.get_nowait(), message)
+
+    def test_nav_beacon_scan_is_archived(self) -> None:
+        """Route NavBeaconScan events to the database for body-count updates."""
+        dispatcher = Dispatcher(app=self.app)
+        db_queue = queue.Queue()
+        dispatcher.register_db_queue(db_queue)
+        message = RawJournalMessage(
+            cmdr="TestCmdr",
+            is_beta=False,
+            raw_data={
+                "event": "NavBeaconScan",
+                "SystemAddress": 5071147705745,
+                "NumBodies": 33,
+            },
+        )
+
+        dispatcher.input_dispatcher._handle_raw_journal(message)
+
+        archived = db_queue.get_nowait()
+        self.assertIsInstance(archived, DbArchivalMessage)
+        self.assertEqual(archived.data["NumBodies"], 33)
 
 
 class TestIntegration(unittest.TestCase):

@@ -17,6 +17,7 @@ Message types:
 - ScreenshotProcessingMessage: Carries screenshot metadata for conversion.
 - GuiUpdateMessage: Triggers a widget update with key/value payload.
 - DbQueryMessage: Sends a query DTO to DbProcessor with a reply Queue.
+- SystemSearchMessage: Carries typed scan-search criteria and a one-shot reply Queue.
 - DbResponseMessage: Returns query results or error from DbProcessor.
 - ScanMessage: Carries parsed scan event data (star system, body, coordinates).
 - InfoMessage: Display message with optional color/font for the info panel.
@@ -29,7 +30,8 @@ Message types:
 
 from inspect import currentframe
 from logging import INFO
-from typing import Any, Dict, List, Optional, Union
+from math import isfinite
+from typing import Any, Dict, List, Optional, Tuple, Union
 from queue import Queue
 
 import tkinter as tk
@@ -602,6 +604,145 @@ class DbQueryMessage(DiscoMessage):
     def __str__(self) -> str:
         """String representation for debugging."""
         return f"DbQueryMessage(query_object={self.query_object})"
+
+
+class SystemSearchMessage(DiscoMessage):
+    """Request a paginated search for systems with incomplete scan data."""
+
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for internal storage in the message."""
+
+        CENTER_POSITION: str = "__ssm_center_position__"
+        PAGE: str = "__ssm_page__"
+        PAGE_SIZE: str = "__ssm_page_size__"
+        RADIUS_LY: str = "__ssm_radius_ly__"
+        REPLY_QUEUE: str = "__ssm_reply_queue__"
+        SEARCH_ALL: str = "__ssm_search_all__"
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(
+        self,
+        center_position: Optional[Tuple[float, float, float]],
+        radius_ly: float,
+        search_all: bool,
+        page: int,
+        page_size: int,
+        reply_queue: Queue,
+    ) -> None:
+        """Initialize a typed system search request.
+
+        ### Arguments:
+        * center_position: Optional[Tuple[float, float, float]] - Search center.
+        * radius_ly: float - Search radius in light-years.
+        * search_all: bool - Search the entire database when True.
+        * page: int - One-based result page.
+        * page_size: int - Maximum results per page.
+        * reply_queue: Queue - One-shot queue for the database response.
+
+        ### Raises:
+        * ValueError: If search criteria or pagination values are invalid.
+        """
+        super().__init__()
+        if not isinstance(search_all, bool):
+            raise ValueError("search_all must be a bool")
+        if not isinstance(radius_ly, (int, float)) or isinstance(radius_ly, bool):
+            raise ValueError("radius_ly must be numeric")
+        if not isfinite(radius_ly) or radius_ly < 0:
+            raise ValueError("radius_ly must be finite and non-negative")
+        if center_position is not None and (
+            len(center_position) != 3
+            or any(
+                not isinstance(value, (int, float))
+                or isinstance(value, bool)
+                or not isfinite(value)
+                for value in center_position
+            )
+        ):
+            raise ValueError("center_position must contain three finite numbers")
+        if not search_all and center_position is None:
+            raise ValueError("center_position is required for radius searches")
+        if not isinstance(page, int) or isinstance(page, bool) or page < 1:
+            raise ValueError("page must be a positive integer")
+        if (
+            not isinstance(page_size, int)
+            or isinstance(page_size, bool)
+            or not 1 <= page_size <= 500
+        ):
+            raise ValueError("page_size must be between 1 and 500")
+        if not isinstance(reply_queue, Queue):
+            raise ValueError("reply_queue must be a Queue")
+
+        self._set_data(
+            key=self.__Keys.CENTER_POSITION,
+            value=center_position,
+            set_default_type=Optional[Tuple[float, float, float]],
+        )
+        self._set_data(
+            key=self.__Keys.RADIUS_LY, value=float(radius_ly), set_default_type=float
+        )
+        self._set_data(
+            key=self.__Keys.SEARCH_ALL, value=search_all, set_default_type=bool
+        )
+        self._set_data(key=self.__Keys.PAGE, value=page, set_default_type=int)
+        self._set_data(key=self.__Keys.PAGE_SIZE, value=page_size, set_default_type=int)
+        self._set_data(
+            key=self.__Keys.REPLY_QUEUE, value=reply_queue, set_default_type=Queue
+        )
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def center_position(self) -> Optional[Tuple[float, float, float]]:
+        """Get the search center coordinates.
+
+        ### Returns:
+        Optional[Tuple[float, float, float]] - Search center or None.
+        """
+        return self._get_data(key=self.__Keys.CENTER_POSITION)
+
+    @property
+    def page(self) -> int:
+        """Get the requested result page.
+
+        ### Returns:
+        int - One-based page number.
+        """
+        return self._get_data(key=self.__Keys.PAGE)
+
+    @property
+    def page_size(self) -> int:
+        """Get the maximum results per page.
+
+        ### Returns:
+        int - Page size.
+        """
+        return self._get_data(key=self.__Keys.PAGE_SIZE)
+
+    @property
+    def radius_ly(self) -> float:
+        """Get the search radius.
+
+        ### Returns:
+        float - Radius in light-years.
+        """
+        return self._get_data(key=self.__Keys.RADIUS_LY)
+
+    @property
+    def reply_queue(self) -> Queue:
+        """Get the one-shot response queue.
+
+        ### Returns:
+        Queue - Queue receiving a DbResponseMessage.
+        """
+        return self._get_data(key=self.__Keys.REPLY_QUEUE)
+
+    @property
+    def search_all(self) -> bool:
+        """Determine whether the whole database should be searched.
+
+        ### Returns:
+        bool - True for an unrestricted database search.
+        """
+        return self._get_data(key=self.__Keys.SEARCH_ALL)
 
 
 class DbResponseMessage(DiscoMessage):
