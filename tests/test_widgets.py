@@ -322,6 +322,67 @@ class TestNotesDisplay(unittest.TestCase):
             finally:
                 self.root = None  # type: ignore
 
+    def test_markdown_formatting_preserves_source_text(self) -> None:
+        """Render basic Markdown styles and preserve the original note."""
+        self.root.geometry("480x260")
+        self.root.deiconify()
+        parent = tk.Frame(self.root, background="#d8e0e8")
+        parent.pack(fill=tk.BOTH, expand=True)
+        source = (
+            "# Heading\n\n"
+            "**bold** and *italic* with `inline code`\n"
+            "- bullet\n"
+            "2. numbered\n"
+            "```python\nprint('code block')\n```"
+        )
+        note = NotesDisplay(parent, text=source)
+        note.pack(fill=tk.X)
+        self.root.update()
+
+        text_widget = note._NotesDisplay__text_widget
+        rendered = text_widget.get("1.0", "end-1c")
+        self.assertEqual(note.get(), source)
+        self.assertIn("Heading", rendered)
+        self.assertIn("\u2022 bullet", rendered)
+        self.assertIn("2. numbered", rendered)
+        self.assertIn("print('code block')", rendered)
+        self.assertNotIn("**bold**", rendered)
+        self.assertNotIn("```", rendered)
+
+        for value, expected_tag in (
+            ("Heading", "heading1"),
+            ("bold", "bold"),
+            ("italic", "italic"),
+            ("inline code", "inline_code"),
+            ("print('code block')", "code_block"),
+        ):
+            index = text_widget.search(value, "1.0", stopindex=tk.END)
+            self.assertTrue(index)
+            self.assertIn(expected_tag, text_widget.tag_names(index))
+
+    def test_heading_height_keeps_following_list_visible(self) -> None:
+        """Keep list text visible after a larger Markdown heading."""
+        self.root.geometry("480x160")
+        self.root.deiconify()
+        parent = tk.Frame(self.root, background="#d8e0e8")
+        parent.pack(fill=tk.BOTH, expand=True)
+        note = NotesDisplay(
+            parent,
+            text="# Orbital\n- Worlidge Terminal",
+        )
+        note.pack(fill=tk.X)
+        self.root.update()
+
+        text_widget = note._NotesDisplay__text_widget
+        line_info = text_widget.dlineinfo("2.0")
+        self.assertIsNotNone(line_info)
+        assert line_info is not None
+        default_line_height: int = int(
+            text_widget.tk.call("font", "metrics", "TkDefaultFont", "-linespace")
+        )
+        self.assertGreaterEqual(line_info[3], default_line_height)
+        self.assertIn("\u2022 Worlidge Terminal", text_widget.get("1.0", "end-1c"))
+
     def test_multiline_text_is_read_only_and_left_aligned(self) -> None:
         """Test note text, wrapping, and read-only presentation."""
         self.root.geometry("480x260")

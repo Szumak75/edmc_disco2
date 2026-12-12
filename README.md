@@ -235,7 +235,9 @@ StarSystem information panel data rows use `LabeledLabel` widgets; body-list
 presentation remains unchanged.
 StarSystem body and system notes are presented in a read-only, multiline
 auto-sizing widget without a redundant `Note:` field label; note editing remains
-in the existing modal dialog.
+in the existing modal dialog. The display renders basic Markdown headings,
+bold and italic emphasis, inline and fenced code, and flat ordered or unordered
+lists while preserving the original note text.
 `ShipLocker` snapshots are preserved when a subsequent `Loadout` refresh updates
 the ship state without carrying locker data.
 Category rows inside the scrollable vessel details sections are visually

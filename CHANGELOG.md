@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.50] - 2026-12-12
+
+### Fixed
+
+- Adjusted `NotesDisplay` height for larger Markdown headings so following lines remain visible.
+
+## [0.9.49] - 2026-12-12
+
+### Added
+
+- Added basic Markdown rendering to `NotesDisplay` while retaining the original note text for retrieval.
+
 ## [0.9.48] - 2026-12-12
 
 ### Fixed
