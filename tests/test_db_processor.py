@@ -169,6 +169,35 @@ class TestDbProcessorQueries(unittest.TestCase):
             self.assertEqual(system.body_count, 33)
             self.assertEqual(system.timestamp, 4000)
 
+    def test_nav_beacon_scan_does_not_reduce_body_count(self) -> None:
+        """Preserve a larger known body count while updating other system data."""
+        with db_session:
+            system = self.processor.entities.ESystem.get(system_address=1)
+            self.assertIsNotNone(system)
+            assert system is not None
+            system.body_count = 40
+            system.timestamp = 2000
+
+        self.processor._handle_archival(
+            DbArchivalMessage(
+                data={
+                    EDKeys.EVENT: EDEventNames.NAV_BEACON_SCAN,
+                    EDKeys.SYSTEM_ADDRESS: 1,
+                    EDKeys.NUM_BODIES: 33,
+                    EDKeys.STAR_POS: [10.0, 20.0, 30.0],
+                    EDKeys.TIMESTAMP: 3000,
+                }
+            )
+        )
+
+        with db_session:
+            system = self.processor.entities.ESystem.get(system_address=1)
+            self.assertIsNotNone(system)
+            assert system is not None
+            self.assertEqual(system.body_count, 40)
+            self.assertEqual(system.star_pos, [10.0, 20.0, 30.0])
+            self.assertEqual(system.timestamp, 3000)
+
     def test_query_system_enrichment_full_is_case_insensitive(self) -> None:
         """Verify full system query by name is case-insensitive.
 

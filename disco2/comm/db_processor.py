@@ -1674,7 +1674,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         if (
             isinstance(body_count, int)
             and not isinstance(body_count, bool)
-            and body_count != star_system.body_count
+            and (star_system.body_count is None or body_count > star_system.body_count)
         ):
             star_system.body_count = body_count
             updated = True

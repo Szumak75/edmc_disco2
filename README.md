@@ -240,6 +240,8 @@ loads it by its unique `system_address`.
 The `System Search` tab lists systems with unknown or incomplete scan progress,
 using the current position and a default 100 ly radius. Full-database searches
 are opt-in and paginated; double-clicking a result opens it in the Star System tab.
+Lower `NavBeaconScan.NumBodies` values do not overwrite a higher body count
+already stored in the database; other event data continues to update normally.
 StarSystem body and system notes are presented in a read-only, multiline
 auto-sizing widget without a redundant `Note:` field label; note editing remains
 in the existing modal dialog. The display renders basic Markdown headings,
