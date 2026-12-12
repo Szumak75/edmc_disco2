@@ -67,8 +67,6 @@ class _SSGuiKeys(object, metaclass=ReadOnlyClass):
     DISPLAY_SYSTEM_ADDRESS: str = "__display_system_address__"
     FRAME_REF: str = "__frame_ref__"
     ICON_CACHE: str = "__icon_cache__"
-    INFO_PANEL_SCROLL_BINDTAG: str = "__info_panel_scroll_bindtag__"
-    INFO_PANEL_SCROLL_BOUND: str = "__info_panel_scroll_bound__"
     MATERIALS_TOGGLE: str = "__materials_toggle__"
     SELECTED_BODY_ID: str = "__selected_body_id__"
     SELECTED_SYSTEM_ADDRESS: str = "__selected_system_address__"
@@ -110,17 +108,6 @@ class StarSystemGui(
 
         # Store app reference for DB queries
         self._set_data(key=_SSGuiKeys.APP, value=app, set_default_type=object)
-        self._set_data(
-            key=_SSGuiKeys.INFO_PANEL_SCROLL_BINDTAG,
-            value=f"Disco2InfoPanelScroll_{id(self)}",
-            set_default_type=str,
-        )
-        self._set_data(
-            key=_SSGuiKeys.INFO_PANEL_SCROLL_BOUND,
-            value=False,
-            set_default_type=bool,
-        )
-
         # Initialize message consumer mixin (creates self._input_queue)
         self._init_consumer(dialog_queue)
 
@@ -1947,7 +1934,6 @@ class StarSystemGui(
             info_panel: VerticalScrolledTkFrame = self.__ss_frame.sss_info_panel
             note_display = NotesDisplay(info_panel.interior, text=note_text)
             note_display.pack(fill=tk.X, padx=5, pady=3)
-            self.__bind_info_panel_scroll_widgets(note_display)
 
     def __info_panel_row(
         self,
@@ -1993,7 +1979,6 @@ class StarSystemGui(
                 )
                 action_btn.pack(side=tk.RIGHT)
                 CreateToolTip(action_btn, "Edit probes")
-            self.__bind_info_panel_scroll_widgets(row)
             return row.value_label
 
     def __info_panel_section_header(
@@ -2042,105 +2027,7 @@ class StarSystemGui(
             # Optional: Add separator line
             separator = ttk.Separator(info_panel.interior, orient=tk.HORIZONTAL)
             separator.pack(fill=tk.X, pady=(0, 4))
-            self.__bind_info_panel_scroll_widgets(header_frame)
-            self.__bind_info_panel_scroll_widgets(separator)
             return header
-
-    def __bind_info_panel_scroll_widgets(self, widget: tk.Widget) -> None:
-        """Attach persistent wheel handling to Info panel widgets.
-
-        ### Arguments:
-        * widget: tk.Widget - Newly created widget subtree inside the Info panel.
-        """
-        frame: Optional[StarSystemFrame] = self.__ss_frame
-        if frame is None:
-            return
-
-        panel: VerticalScrolledTkFrame = frame.sss_info_panel
-        bindtag: Optional[str] = self._get_data(
-            key=_SSGuiKeys.INFO_PANEL_SCROLL_BINDTAG,
-            default_value=None,
-        )
-        if bindtag is None:
-            raise Raise.error(
-                "Info panel scroll bindtag is not initialized",
-                RuntimeError,
-                self._c_name,
-                currentframe(),
-            )
-
-        bound: Optional[bool] = self._get_data(
-            key=_SSGuiKeys.INFO_PANEL_SCROLL_BOUND,
-            default_value=False,
-        )
-        if not bound:
-            panel.bind_class(
-                bindtag,
-                "<MouseWheel>",
-                self.__on_info_panel_mousewheel,
-            )
-            panel.bind_class(bindtag, "<4>", self.__on_info_panel_mousewheel)
-            panel.bind_class(bindtag, "<5>", self.__on_info_panel_mousewheel)
-            self._set_data(
-                key=_SSGuiKeys.INFO_PANEL_SCROLL_BOUND,
-                value=True,
-            )
-            self.__tag_info_panel_scroll_widgets(panel, bindtag)
-            return
-
-        self.__tag_info_panel_scroll_widgets(widget, bindtag)
-
-    def __on_info_panel_mousewheel(self, event: tk.Event) -> str:
-        """Scroll the Info panel independently of global wheel bindings.
-
-        ### Arguments:
-        * event: tk.Event - Mouse wheel event.
-
-        ### Returns:
-        str - Breaks event propagation to prevent competing widget scrolling.
-        """
-        frame: Optional[StarSystemFrame] = self.__ss_frame
-        if frame is None:
-            return "break"
-
-        panel: VerticalScrolledTkFrame = frame.sss_info_panel
-        canvas: Optional[tk.Canvas] = next(
-            (child for child in panel.winfo_children() if isinstance(child, tk.Canvas)),
-            None,
-        )
-        if canvas is None:
-            return "break"
-
-        scrollregion = canvas.bbox("all")
-        canvas.configure(scrollregion=scrollregion or (0, 0, 0, 0))
-        first, last = canvas.yview()
-        if last - first >= 1:
-            return "break"
-
-        event_number: Optional[int] = getattr(event, "num", None)
-        event_delta: int = int(getattr(event, "delta", 0) or 0)
-        if event_number == 4 or event_delta > 0:
-            canvas.yview_scroll(-1, "units")
-        elif event_number == 5 or event_delta < 0:
-            canvas.yview_scroll(1, "units")
-        return "break"
-
-    def __tag_info_panel_scroll_widgets(
-        self,
-        widget: tk.Widget,
-        bindtag: str,
-    ) -> None:
-        """Add the Info panel wheel bindtag to a widget subtree.
-
-        ### Arguments:
-        * widget: tk.Widget - Root widget whose descendants are tagged.
-        * bindtag: str - The custom event bindtag for the Info panel.
-        """
-        tags: Tuple[str, ...] = widget.bindtags()
-        if bindtag not in tags:
-            widget.bindtags(tags[:1] + (bindtag,) + tags[1:])
-        for child in widget.winfo_children():
-            self.__tag_info_panel_scroll_widgets(child, bindtag)
 
     def __atmosphere_composition_button_cb(
         self, bd: Dict, ch: Optional[List[Dict]], sn: str

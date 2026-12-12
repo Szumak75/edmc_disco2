@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.53] - 2026-12-12
+
+### Changed
+
+- Reused JskToolBox 1.3.0 mouse-wheel handling in the StarSystem Info panel and removed the duplicate application-level bindings.
+- Marked the scrollregion and scoped mouse-wheel requests as resolved in the bundled JskToolBox update.
+
 ## [0.9.52] - 2026-12-12
 
 ### Added
