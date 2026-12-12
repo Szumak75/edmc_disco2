@@ -474,6 +474,8 @@ class _VerticalScrolledMixin(BData):
 
         INTERIOR: str = "__interior__"
         INTERIOR_ID: str = "__interior_id__"
+        MOUSEWHEEL_BINDTAG: str = "__mousewheel_bindtag__"
+        MOUSEWHEEL_UPDATE_PENDING: str = "__mousewheel_update_pending__"
         CANVAS: str = "__canvas__"
         VSCROLLBAR: str = "__vscrollbar__"
 
@@ -640,6 +642,108 @@ class _VerticalScrolledMixin(BData):
             and bbox[3] - bbox[1] > self._canvas.winfo_height()
         )
 
+    def _initialize_mousewheel_bindings(self) -> None:
+        """Install a widget-scoped mouse-wheel bindtag for this scrolled frame."""
+        bindtag: str = f"VerticalScrolledFrame_{id(self)}"
+        self._set_data(
+            key=self.__Keys.MOUSEWHEEL_BINDTAG,
+            value=bindtag,
+            set_default_type=str,
+        )
+        self._set_data(
+            key=self.__Keys.MOUSEWHEEL_UPDATE_PENDING,
+            value=False,
+            set_default_type=bool,
+        )
+        for sequence in ("<4>", "<5>", "<MouseWheel>"):
+            self.bind_class(bindtag, sequence, self._on_mousewheel)
+        self.bind("<Destroy>", self._cleanup_mousewheel_bindings, add="+")
+        self._bind_mousewheel_widgets(self)
+
+    def _bind_mousewheel_widgets(self, widget: tk.Misc) -> None:
+        """Add this scrolled frame's bindtag to a widget and its descendants.
+
+        ### Arguments:
+        * widget: tk.Misc - The root of the widget subtree to bind.
+        """
+        bindtag: Optional[str] = self._get_data(
+            key=self.__Keys.MOUSEWHEEL_BINDTAG,
+            default_value=None,
+        )
+        if bindtag is None:
+            return
+
+        tags: Tuple[str, ...] = widget.bindtags()
+        if bindtag not in tags:
+            insertion_index: int = 1
+            while (
+                insertion_index < len(tags)
+                and tags[insertion_index].startswith("VerticalScrolledFrame_")
+            ):
+                insertion_index += 1
+            widget.bindtags(
+                tags[:insertion_index] + (bindtag,) + tags[insertion_index:]
+            )
+        for child in widget.winfo_children():
+            self._bind_mousewheel_widgets(child)
+
+    def _cleanup_mousewheel_bindings(self, event: tk.Event) -> None:
+        """Remove this frame's bindtag bindings when the frame is destroyed.
+
+        ### Arguments:
+        * event: tk.Event - The Tk destroy event.
+        """
+        if event.widget is not self:
+            return
+        bindtag: Optional[str] = self._get_data(
+            key=self.__Keys.MOUSEWHEEL_BINDTAG,
+            default_value=None,
+        )
+        if bindtag is not None:
+            for sequence in ("<4>", "<5>", "<MouseWheel>"):
+                self.unbind_class(bindtag, sequence)
+
+    def _on_mousewheel(self, event: tk.Event) -> str:
+        """Scroll this frame when a mouse-wheel event occurs in its subtree.
+
+        ### Arguments:
+        * event: tk.Event - Mouse-wheel event emitted by Tkinter.
+
+        ### Returns:
+        str - Breaks event propagation after handling this frame's wheel event.
+        """
+        self._update_scrollregion()
+        if self._has_vertical_overflow():
+            event_number: Optional[int] = getattr(event, "num", None)
+            event_delta: int = int(getattr(event, "delta", 0) or 0)
+            if event_number == 4 or event_delta > 0:
+                self._canvas.yview_scroll(-1, "units")
+            elif event_number == 5 or event_delta < 0:
+                self._canvas.yview_scroll(1, "units")
+        return "break"
+
+    def _schedule_mousewheel_bindtag_update(self) -> None:
+        """Queue one bindtag refresh after pending content layout is complete."""
+        pending: Optional[bool] = self._get_data(
+            key=self.__Keys.MOUSEWHEEL_UPDATE_PENDING,
+            default_value=False,
+        )
+        if pending:
+            return
+        self._set_data(
+            key=self.__Keys.MOUSEWHEEL_UPDATE_PENDING,
+            value=True,
+        )
+        self._interior.after_idle(self._refresh_mousewheel_bindtags)
+
+    def _refresh_mousewheel_bindtags(self) -> None:
+        """Bind widgets added to the interior since the previous layout."""
+        self._set_data(
+            key=self.__Keys.MOUSEWHEEL_UPDATE_PENDING,
+            value=False,
+        )
+        self._bind_mousewheel_widgets(self._interior)
+
 
 class VerticalScrolledTkFrame(tk.Frame, TkBase, _VerticalScrolledMixin):
     """Scrollable Tk frame container.
@@ -684,8 +788,7 @@ class VerticalScrolledTkFrame(tk.Frame, TkBase, _VerticalScrolledMixin):
         # Configure Events
         self._interior.bind("<Configure>", self.__configure_interior)
         self._canvas.bind("<Configure>", self.__configure_canvas)
-        self._canvas.bind("<Enter>", self.__bind_mouse)
-        self._canvas.bind("<Leave>", self.__unbind_mouse)
+        self._initialize_mousewheel_bindings()
 
     @property
     def interior(self) -> tk.Frame:
@@ -715,6 +818,7 @@ class VerticalScrolledTkFrame(tk.Frame, TkBase, _VerticalScrolledMixin):
         if self._interior.winfo_reqwidth() != self._canvas.winfo_width():
             # Update the canvas's width to fit the inner frame.
             self._canvas.config(width=self._interior.winfo_reqwidth())
+        self._schedule_mousewheel_bindtag_update()
 
     def __configure_canvas(self, event: Optional[tk.Event] = None) -> None:
         """Synchronise the interior frame width with the visible canvas width.
@@ -731,55 +835,6 @@ class VerticalScrolledTkFrame(tk.Frame, TkBase, _VerticalScrolledMixin):
                 self._interior_id, width=self._canvas.winfo_width()
             )
         self._update_scrollregion()
-
-    def __bind_mouse(self, event: Optional[tk.Event] = None) -> None:
-        """Bind global mouse wheel handlers when cursor enters the canvas.
-
-        ### Arguments:
-        * event: Optional[tk.Event] - Tkinter event payload from `<Enter>`.
-
-        ### Returns:
-        None - Registers wheel bindings for Linux and Windows/macOS patterns.
-        """
-        self._canvas.bind_all("<4>", self.__on_mousewheel)
-        self._canvas.bind_all("<5>", self.__on_mousewheel)
-        self._canvas.bind_all("<MouseWheel>", self.__on_mousewheel)
-
-    def __unbind_mouse(self, event: Optional[tk.Event] = None) -> None:
-        """Remove global mouse wheel handlers when cursor leaves the canvas.
-
-        ### Arguments:
-        * event: Optional[tk.Event] - Tkinter event payload from `<Leave>`.
-
-        ### Returns:
-        None - Unregisters wheel bindings installed by `__bind_mouse`.
-        """
-        self._canvas.unbind_all("<4>")
-        self._canvas.unbind_all("<5>")
-        self._canvas.unbind_all("<MouseWheel>")
-
-    def __on_mousewheel(self, event: tk.Event) -> None:
-        """Translate mouse wheel events into vertical scrolling.
-
-        Linux relies on `event.num` while Windows and macOS provide `event.delta`.
-
-        ### Arguments:
-        * event: tk.Event - Mouse wheel event emitted by Tkinter.
-
-        ### Returns:
-        None - Adjusts the canvas viewport in response to the event.
-
-        ### Raises:
-        * None: Scroll handling defers to Tkinter canvas methods.
-        """
-        self._update_scrollregion()
-        if not self._has_vertical_overflow():
-            return
-        if event.num == 4 or event.delta > 0:
-            self._canvas.yview_scroll(-1, "units")
-        elif event.num == 5 or event.delta < 0:
-            self._canvas.yview_scroll(1, "units")
-
 
 class VerticalScrolledTtkFrame(ttk.Frame, TkBase, _VerticalScrolledMixin):
     """Scrollable ttk frame container.
@@ -824,8 +879,7 @@ class VerticalScrolledTtkFrame(ttk.Frame, TkBase, _VerticalScrolledMixin):
         # Configure Events
         self._interior.bind("<Configure>", self.__configure_interior)
         self._canvas.bind("<Configure>", self.__configure_canvas)
-        self._canvas.bind("<Enter>", self.__bind_mouse)
-        self._canvas.bind("<Leave>", self.__unbind_mouse)
+        self._initialize_mousewheel_bindings()
 
     @property
     def interior(self) -> ttk.Frame:
@@ -855,6 +909,7 @@ class VerticalScrolledTtkFrame(ttk.Frame, TkBase, _VerticalScrolledMixin):
         if self._interior.winfo_reqwidth() != self._canvas.winfo_width():
             # Update the canvas's width to fit the inner frame.
             self._canvas.config(width=self._interior.winfo_reqwidth())
+        self._schedule_mousewheel_bindtag_update()
 
     def __configure_canvas(self, event: tk.Event) -> None:
         """Synchronise the interior frame width with the visible canvas width.
@@ -871,54 +926,5 @@ class VerticalScrolledTtkFrame(ttk.Frame, TkBase, _VerticalScrolledMixin):
                 self._interior_id, width=self._canvas.winfo_width()
             )
         self._update_scrollregion()
-
-    def __bind_mouse(self, event: Optional[tk.Event] = None) -> None:
-        """Bind global mouse wheel handlers when cursor enters the canvas.
-
-        ### Arguments:
-        * event: Optional[tk.Event] - Tkinter event payload from `<Enter>`.
-
-        ### Returns:
-        None - Registers wheel bindings for Linux and Windows/macOS patterns.
-        """
-        self._canvas.bind_all("<4>", self.__on_mousewheel)
-        self._canvas.bind_all("<5>", self.__on_mousewheel)
-        self._canvas.bind_all("<MouseWheel>", self.__on_mousewheel)
-
-    def __unbind_mouse(self, event: Optional[tk.Event] = None) -> None:
-        """Remove global mouse wheel handlers when cursor leaves the canvas.
-
-        ### Arguments:
-        * event: Optional[tk.Event] - Tkinter event payload from `<Leave>`.
-
-        ### Returns:
-        None - Unregisters wheel bindings installed by `__bind_mouse`.
-        """
-        self._canvas.unbind_all("<4>")
-        self._canvas.unbind_all("<5>")
-        self._canvas.unbind_all("<MouseWheel>")
-
-    def __on_mousewheel(self, event: tk.Event) -> None:
-        """Translate mouse wheel events into vertical scrolling.
-
-        Linux relies on `event.num` while Windows and macOS provide `event.delta`.
-
-        ### Arguments:
-        * event: tk.Event - Mouse wheel event emitted by Tkinter.
-
-        ### Returns:
-        None - Adjusts the canvas viewport in response to the event.
-
-        ### Raises:
-        * None: Scroll handling defers to Tkinter canvas methods.
-        """
-        self._update_scrollregion()
-        if not self._has_vertical_overflow():
-            return
-        if event.num == 4 or event.delta > 0:
-            self._canvas.yview_scroll(-1, "units")
-        elif event.num == 5 or event.delta < 0:
-            self._canvas.yview_scroll(1, "units")
-
 
 # #[EOF]#######################################################################

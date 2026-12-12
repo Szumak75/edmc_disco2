@@ -570,5 +570,73 @@ class TestStarSystemInfoPanel(TestModulesBase):
         finally:
             root.destroy()
 
+    def test_info_panel_mousewheel_survives_section_expansion(self) -> None:
+        """Keep wheel scrolling active after a collapsible section is expanded."""
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(f"Tk unavailable in test environment: {exc}")
+
+        try:
+            root.geometry("640x240")
+            gui = StarSystemGui(self.app, Queue())
+            frame = gui.create_frame(parent=root)
+            frame.pack(fill=tk.BOTH, expand=True)
+            root.update()
+
+            panel = frame.sss_info_panel
+            signals = [
+                {"type_localised": f"Signal {index}", "count": 1} for index in range(30)
+            ]
+            gui._StarSystemGui__show_body_in_info_panel(
+                {
+                    "body_id": 1,
+                    "body_name": "Test Body",
+                    "features": {"body_type": "Planet"},
+                    "signals": {"signals": signals},
+                },
+                [],
+                "Test System",
+            )
+            root.update()
+
+            signals_header: Optional[tk.Label] = None
+            for widget in panel.interior.winfo_children():
+                if isinstance(widget, tk.Frame):
+                    signals_header = next(
+                        (
+                            child
+                            for child in widget.winfo_children()
+                            if isinstance(child, tk.Label)
+                            and "Signals" in str(child.cget("text"))
+                        ),
+                        None,
+                    )
+                    if signals_header is not None:
+                        break
+
+            self.assertIsNotNone(signals_header)
+            assert signals_header is not None
+            signals_header.event_generate("<Button-1>")
+            root.update()
+
+            canvas: tk.Canvas = next(
+                child
+                for child in panel.winfo_children()
+                if isinstance(child, tk.Canvas)
+            )
+            self.assertLess(canvas.yview()[1] - canvas.yview()[0], 1)
+
+            panel.unbind_all("<MouseWheel>")
+            panel.unbind_all("<4>")
+            panel.unbind_all("<5>")
+            first_row: tk.Widget = panel.interior.winfo_children()[0]
+            initial_position: float = canvas.yview()[0]
+            first_row.event_generate("<MouseWheel>", delta=-120)
+            root.update()
+            self.assertGreater(canvas.yview()[0], initial_position)
+        finally:
+            root.destroy()
+
 
 # #[EOF]#############################################################################

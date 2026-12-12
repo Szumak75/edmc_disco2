@@ -30,6 +30,13 @@ The following directories contain **local copies** of external libraries and **M
 - **Requested change:** Recompute the scrollregion from the embedded interior bounds, skip wheel scrolling when those bounds do not exceed the viewport height, and reset the view to the top when content fits. Apply the same behavior to both Tk and ttk variants.
 - **Proposal:** `tmp/widgets.py` contains a local copy with the proposed changes; external library source remains unchanged.
 
+### JskToolBox: Scope mouse-wheel bindings to each scrolled frame
+
+- **Location:** `jsktoolbox/tktool/widgets.py` (`VerticalScrolledTkFrame`, `VerticalScrolledTtkFrame`)
+- **Problem:** Both variants use `bind_all()` when the pointer enters the canvas and `unbind_all()` when it leaves. This can remove unrelated wheel bindings, and rebuilding expandable content can leave scrolling inactive until the pointer re-enters the canvas.
+- **Requested change:** Replace global wheel binding/unbinding with a unique per-frame bindtag applied to the canvas and its descendants. Refresh tags for dynamically added content and keep the handler scoped to its own canvas.
+- **Proposal:** `tmp/widgets.py` contains the proposed scoped bindings for both variants, together with the existing short-content scrolling fix; external library source remains unchanged.
+
 ---
 
 ## Current Tasks

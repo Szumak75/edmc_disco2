@@ -232,7 +232,8 @@ sections for cargo inventory, modules, and ShipLocker rows.
 The overview values and detail rows use read-only `LabeledEntry` widgets, while
 the existing collapsible details section behavior remains unchanged.
 StarSystem information panel data rows use `LabeledLabel` widgets; body-list
-presentation remains unchanged.
+presentation remains unchanged. Wheel scrolling in the Info panel remains
+available over its content after expanding a section.
 StarSystem body and system notes are presented in a read-only, multiline
 auto-sizing widget without a redundant `Note:` field label; note editing remains
 in the existing modal dialog. The display renders basic Markdown headings,

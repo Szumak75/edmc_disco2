@@ -178,3 +178,6 @@ logs/*
 # backups
 *.bak
 *.backup
+
+# others
+tmp/*

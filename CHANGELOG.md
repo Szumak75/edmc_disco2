@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.52] - 2026-12-12
+
+### Added
+
+- Added a scoped mouse-wheel binding proposal for both scrolled frame variants to `tmp/widgets.py` and documented the JskToolBox request.
+
+## [0.9.51] - 2026-12-12
+
+### Fixed
+
+- Kept Info panel wheel scrolling available over dynamically rebuilt section content.
+
 ## [0.9.50] - 2026-12-12
 
 ### Fixed
