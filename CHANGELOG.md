@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.44] - 2026-12-12
+
+### Fixed
+
+- Corrected the optional return type annotation for `Text.count()` in `NotesDisplay`.
+
+## [0.9.43] - 2026-12-12
+
+### Fixed
+
+- Fixed `NotesDisplay` height calculation so all explicit and wrapped note lines are visible.
+- Matched the note presentation background to its parent widget.
+
+## [0.9.42] - 2026-12-12
+
+### Added
+
+- Added `NotesDisplay`, a read-only multiline widget that auto-sizes to the wrapped note content.
+
+### Changed
+
+- Replaced the StarSystem system/body note rows with full-width `NotesDisplay` widgets and removed the redundant `Note:` label without changing the note editor.
+
+## [0.9.41] - 2026-12-12
+
+### Changed
+
+- Replaced StarSystem info panel key-value label rows with `LabeledLabel` while preserving optional action buttons and tooltip targets.
+
 ## [0.9.40] - 2026-12-12
 
 ### Added

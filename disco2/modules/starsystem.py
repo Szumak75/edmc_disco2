@@ -45,6 +45,7 @@ from disco2.jsktoolbox.tktool.widgets import CreateToolTip, VerticalScrolledTkFr
 from disco2.modules.frame_mixin import ModuleFrameMixin
 from disco2.keys import ResponseDbQueryStatusKeys
 from disco2.tools import DateTimeHelper
+from disco2.widgets import LabeledLabel, NotesDisplay
 
 if TYPE_CHECKING:
     from disco2.core import App
@@ -982,7 +983,7 @@ class StarSystemGui(
                     )
                 )
                 if has_note and self.__system_notes_toggle_state:
-                    self.__info_panel_row("Note", note_text)
+                    self.__info_panel_note(note_text)
                 if system_notes_header and has_note:
                     system_notes_header.bind(
                         "<Button-1>",
@@ -1915,7 +1916,7 @@ class StarSystemGui(
             button_ref=lambda bd=body_data: self.__notes_edit_body_cb(bd),
         )
         if has_body_note and self.__body_notes_toggle_state:
-            self.__info_panel_row("Note", body_note_text)
+            self.__info_panel_note(body_note_text)
         if body_notes_header and has_body_note:
             body_notes_header.bind(
                 "<Button-1>",
@@ -1923,6 +1924,17 @@ class StarSystemGui(
                     bd, ch, sn
                 ),
             )
+
+    def __info_panel_note(self, note_text: str) -> None:
+        """Render a multiline note without a redundant field label.
+
+        ### Arguments:
+        * note_text: str - Note text to display.
+        """
+        if self.__ss_frame:
+            info_panel: VerticalScrolledTkFrame = self.__ss_frame.sss_info_panel
+            note_display = NotesDisplay(info_panel.interior, text=note_text)
+            note_display.pack(fill=tk.X, padx=5, pady=3)
 
     def __info_panel_row(
         self,
@@ -1943,11 +1955,21 @@ class StarSystemGui(
         """
         if self.__ss_frame:
             info_panel: VerticalScrolledTkFrame = self.__ss_frame.sss_info_panel
-            row_frame = tk.Frame(info_panel.interior, relief=tk.FLAT, borderwidth=1)
-            row_frame.pack(fill=tk.X, pady=1)
+            row = LabeledLabel(
+                info_panel.interior,
+                label_text=f"{label_text}:",
+                value_text=value_text,
+                label_width=20,
+                value_fill=True,
+                relief=tk.FLAT,
+                borderwidth=1,
+            )
+            row.pack(fill=tk.X, pady=1)
+            row.label.configure(font=("TkDefaultFont", 9, "bold"))
+            row.value_label.configure(font=("TkDefaultFont", 9))
             if button_ref is not None:
                 action_btn = tk.Button(
-                    row_frame,
+                    row,
                     text="🦯",
                     font=("TkDefaultFont", 8),
                     relief=tk.RAISED,
@@ -1958,13 +1980,7 @@ class StarSystemGui(
                 )
                 action_btn.pack(side=tk.RIGHT)
                 CreateToolTip(action_btn, "Edit probes")
-            label = tk.Label(
-                row_frame, text=label_text + ": ", font=("TkDefaultFont", 9, "bold")
-            )
-            label.pack(side=tk.LEFT)
-            value = tk.Label(row_frame, text=value_text, font=("TkDefaultFont", 9))
-            value.pack(side=tk.LEFT)
-            return value
+            return row.value_label
 
     def __info_panel_section_header(
         self,

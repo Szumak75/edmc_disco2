@@ -215,7 +215,7 @@ See [EXAMPLES.md](docs/EXAMPLES.md) for complete templates and patterns.
 **UI Components:**
 
 - **`disco2/widgets/`** - Custom UI widgets (package)
-  - `labeled_entry.py`, `labeled_label.py`, `tabbed_form.py`, `rotating_label.py`, `rotating_multi_label.py`, `notes_editor.py`, `probes_dialog.py`
+  - `labeled_entry.py`, `labeled_label.py`, `notes.py`, `tabbed_form.py`, `rotating_label.py`, `rotating_multi_label.py`, `notes_editor.py`, `probes_dialog.py`
 - **`disco2/prefs/`** - EDMC configuration panels (package)
   - `screenshot_config_panel.py`
 - **`disco2/dialogs/`** - Application dialogs (package)
@@ -231,6 +231,11 @@ the lower `Details` panel remains vertically scrollable and exposes collapsible
 sections for cargo inventory, modules, and ShipLocker rows.
 The overview values and detail rows use read-only `LabeledEntry` widgets, while
 the existing collapsible details section behavior remains unchanged.
+StarSystem information panel data rows use `LabeledLabel` widgets; body-list
+presentation remains unchanged.
+StarSystem body and system notes are presented in a read-only, multiline
+auto-sizing widget without a redundant `Note:` field label; note editing remains
+in the existing modal dialog.
 `ShipLocker` snapshots are preserved when a subsequent `Loadout` refresh updates
 the ship state without carrying locker data.
 Category rows inside the scrollable vessel details sections are visually

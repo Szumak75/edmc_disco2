@@ -17,7 +17,7 @@ from unittest.mock import MagicMock
 sys.modules["myNotebook"] = MagicMock()
 sys.modules["theme"] = MagicMock()
 
-from disco2.widgets import LabeledEntry, LabeledLabel
+from disco2.widgets import LabeledEntry, LabeledLabel, NotesDisplay
 
 
 class TestLabeledEntry(unittest.TestCase):
@@ -296,6 +296,57 @@ class TestLabeledLabel(unittest.TestCase):
 
         self.assertEqual(widget["relief"], tk.RAISED)
         self.assertEqual(widget["bd"], 2)
+
+
+class TestNotesDisplay(unittest.TestCase):
+    """Test suite for NotesDisplay widget."""
+
+    root: tk.Tk = None  # type: ignore
+
+    def setUp(self) -> None:
+        """Set up a hidden Tk root."""
+        try:
+            self.root = tk.Tk()
+            self.root.withdraw()
+        except tk.TclError:
+            self.root = None  # type: ignore
+            self.skipTest("No display available for Tkinter tests")
+
+    def tearDown(self) -> None:
+        """Clean up the Tk root."""
+        if self.root:
+            try:
+                self.root.destroy()
+            except tk.TclError:
+                pass
+            finally:
+                self.root = None  # type: ignore
+
+    def test_multiline_text_is_read_only_and_left_aligned(self) -> None:
+        """Test note text, wrapping, and read-only presentation."""
+        self.root.geometry("480x260")
+        self.root.deiconify()
+        parent = tk.Frame(self.root, background="#d8e0e8")
+        parent.pack(fill=tk.BOTH, expand=True)
+        note = NotesDisplay(parent, text="First line\nSecond line\nThird line")
+        note.pack(fill=tk.X, padx=5, pady=3)
+        self.root.update()
+
+        text_widget = note._NotesDisplay__text_widget
+        self.assertEqual(note.get(), "First line\nSecond line\nThird line")
+        self.assertEqual(str(text_widget.cget("state")), "disabled")
+        self.assertEqual(str(text_widget.cget("wrap")), "word")
+        self.assertEqual(
+            text_widget.tag_cget("left", "justify"),
+            tk.LEFT,
+        )
+        self.assertEqual(note.cget("background"), parent.cget("background"))
+        self.assertEqual(text_widget.cget("background"), parent.cget("background"))
+        self.assertGreaterEqual(int(text_widget.cget("height")), 3)
+
+        note.set("wrapped content " * 120)
+        self.root.update()
+        self.assertGreater(int(text_widget.cget("height")), 3)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ from disco2.widgets.tabbed_form import TabbedForm
 from disco2.widgets.rotating_label import RotatingLabel
 from disco2.widgets.rotating_multi_label import RotatingMultiLabel
 from disco2.widgets.notes_editor import NotesEditorDialog
+from disco2.widgets.notes import NotesDisplay
 from disco2.widgets.probes_dialog import ProbesDialog
 
 __all__ = [
@@ -16,5 +17,6 @@ __all__ = [
     "RotatingLabel",
     "RotatingMultiLabel",
     "NotesEditorDialog",
+    "NotesDisplay",
     "ProbesDialog",
 ]

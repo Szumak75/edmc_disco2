@@ -22,7 +22,7 @@ from unittest.mock import MagicMock, patch, PropertyMock
 
 from disco2.core import App
 from disco2.comm.messages import RawJournalMessage, StatusMessage, VesselMessage
-from disco2.modules import StatusClientMixin
+from disco2.modules import StarSystemGui, StatusClientMixin
 from disco2.modules import (
     PicConverter,
     _PCKeys,
@@ -33,6 +33,7 @@ from disco2.modules import (
 )
 from disco2.modules.frame_mixin import ModuleFrameMixin
 from disco2.data import Configuration, InventoryData, VesselData
+from disco2.widgets import LabeledLabel, NotesDisplay
 
 
 class TestModuleFrameMixin(unittest.TestCase):
@@ -501,6 +502,70 @@ class TestVesselModule(TestModulesBase):
             self.assertEqual(
                 str(overview_widgets["Ship Name"].entry.cget("state")),
                 "readonly",
+            )
+        finally:
+            root.destroy()
+
+
+class TestStarSystemInfoPanel(TestModulesBase):
+    """Tests for StarSystem information panel presentation."""
+
+    def test_info_panel_row_uses_labeled_label_and_keeps_action(self) -> None:
+        """Test info rows use LabeledLabel and preserve optional actions."""
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(f"Tk unavailable in test environment: {exc}")
+        root.withdraw()
+
+        try:
+            gui = StarSystemGui(self.app, Queue())
+            frame = gui.create_frame(parent=root)
+            callback = MagicMock()
+
+            value_label = gui._StarSystemGui__info_panel_row(
+                label_text="Radius",
+                value_text="1,234.5 km",
+                button_ref=callback,
+            )
+
+            self.assertIsInstance(value_label, tk.Label)
+            panel = frame.sss_info_panel
+            row = panel.interior.winfo_children()[-1]
+            self.assertIsInstance(row, LabeledLabel)
+            self.assertEqual(row.label["text"], "Radius:")
+            self.assertEqual(row.get(), "1,234.5 km")
+            self.assertIs(value_label, row.value_label)
+
+            action_button = next(
+                child for child in row.winfo_children() if isinstance(child, tk.Button)
+            )
+            action_button.invoke()
+            callback.assert_called_once_with()
+        finally:
+            root.destroy()
+
+    def test_info_panel_note_uses_multiline_display_without_field_label(self) -> None:
+        """Test notes are displayed as multiline text without a Note label."""
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(f"Tk unavailable in test environment: {exc}")
+        root.withdraw()
+
+        try:
+            gui = StarSystemGui(self.app, Queue())
+            frame = gui.create_frame(parent=root)
+
+            gui._StarSystemGui__info_panel_note("First line\nSecond line")
+
+            panel = frame.sss_info_panel
+            note_display = panel.interior.winfo_children()[-1]
+            self.assertIsInstance(note_display, NotesDisplay)
+            self.assertEqual(note_display.get(), "First line\nSecond line")
+            self.assertEqual(
+                note_display.winfo_manager(),
+                "pack",
             )
         finally:
             root.destroy()
