@@ -17,16 +17,18 @@ import tkinter as tk
 from tkinter import ttk
 from pathlib import Path
 from queue import Queue
-from typing import Dict, Any, Optional
+from typing import Any, Dict, List, Optional
 from unittest.mock import MagicMock, patch, PropertyMock, call
 
 from disco2.core import App
 from disco2.comm.messages import (
+    DbResponseMessage,
     LocationMessage,
     RawJournalMessage,
     StatusMessage,
     VesselMessage,
 )
+from disco2.keys import ResponseDbQueryStatusKeys
 from disco2.modules import StarSystemGui, StatusClientMixin, SystemSearchGui
 from disco2.modules import (
     PicConverter,
@@ -842,6 +844,100 @@ class TestSystemSearchGui(TestModulesBase):
                 if isinstance(widget, tk.Frame)
             ]
             self.assertTrue(treeviews)
+        finally:
+            root.destroy()
+
+    def test_route_optimization_reorders_results_in_background(self) -> None:
+        """Sort a page using database coordinates and display its route length."""
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(f"Tk unavailable in test environment: {exc}")
+        root.withdraw()
+
+        gui = SystemSearchGui(
+            self.app,
+            Queue(),
+            MagicMock(),
+            max_jump_range_provider=lambda: 32.5,
+        )
+        try:
+            frame = gui.create_frame(root)
+            frame.set_current_position((0.0, 0.0, 0.0))
+            frame.show_search_response(
+                DbResponseMessage(
+                    status=ResponseDbQueryStatusKeys.OK,
+                    data={
+                        "items": [
+                            {
+                                "name": "Far",
+                                "system_address": 1,
+                                "star_pos": [10.0, 0.0, 0.0],
+                                "body_count": 1,
+                                "scanned_body_count": 0,
+                                "distance_ly": 10.0,
+                            },
+                            {
+                                "name": "Near",
+                                "system_address": 2,
+                                "star_pos": [1.0, 0.0, 0.0],
+                                "body_count": 1,
+                                "scanned_body_count": 0,
+                                "distance_ly": 1.0,
+                            },
+                        ],
+                        "total_count": 2,
+                        "page": 1,
+                        "page_size": 100,
+                    },
+                )
+            )
+
+            optimizers: List[MagicMock] = []
+
+            def create_optimizer(**kwargs: Any) -> MagicMock:
+                optimizer = MagicMock()
+                systems = kwargs["systems"]
+                optimizer.get_final = [systems[1], systems[0]]
+                optimizer.final_distance = 11.0
+                optimizers.append(optimizer)
+                return optimizer
+
+            with patch(
+                "disco2.jsktoolbox.edmctool.math.AlgSimulatedAnnealing",
+                side_effect=create_optimizer,
+            ) as optimizer_class:
+                frame._SystemSearchFrame__optimize_button.invoke()
+                deadline = time.monotonic() + 5.0
+
+                def wait_for_route() -> None:
+                    if (
+                        "Route for page"
+                        in frame._SystemSearchFrame__route_label["text"]
+                        or time.monotonic() >= deadline
+                    ):
+                        root.quit()
+                    else:
+                        root.after(10, wait_for_route)
+
+                root.after(0, wait_for_route)
+                root.mainloop()
+
+            self.assertEqual(
+                frame._SystemSearchFrame__results.get_children(),
+                ("2", "1"),
+            )
+            self.assertIn(
+                "Route for page 1: 11.00 ly (2/2 systems).",
+                frame._SystemSearchFrame__route_label["text"],
+            )
+            self.assertEqual(
+                frame._SystemSearchFrame__status_label["text"],
+                "2 incomplete system(s) found.",
+            )
+            optimizer_class.assert_called_once()
+            self.assertEqual(optimizer_class.call_args.kwargs["jump_range"], 32)
+            optimizers[0].run.assert_called_once()
         finally:
             root.destroy()
 

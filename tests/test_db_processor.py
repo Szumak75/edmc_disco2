@@ -350,8 +350,10 @@ class TestDbProcessorQueries(unittest.TestCase):
         )
         self.assertEqual(local_rows[0]["body_count"], None)
         self.assertEqual(local_rows[0]["scanned_body_count"], 1)
+        self.assertEqual(local_rows[0]["star_pos"], [0.0, 0.0, 0.0])
         self.assertEqual(local_rows[1]["body_count"], 2)
         self.assertEqual(local_rows[1]["scanned_body_count"], 1)
+        self.assertEqual(local_rows[1]["star_pos"], [1.0, 2.0, 3.0])
 
         all_rows = all_result["items"]
         self.assertEqual(
@@ -360,6 +362,7 @@ class TestDbProcessorQueries(unittest.TestCase):
         )
         self.assertEqual(all_result["total_count"], 3)
         self.assertIsNone(all_rows[-1]["distance_ly"])
+        self.assertIsNone(all_rows[-1]["star_pos"])
 
     def test_system_search_returns_paginated_reply(self) -> None:
         """Return one-shot database responses with the requested page metadata."""

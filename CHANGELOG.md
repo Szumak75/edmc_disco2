@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.61] - 2026-12-12
+
+### Fixed
+
+- Constrained route optimization using the current vessel's maximum jump range.
+
+## [0.9.60] - 2026-12-12
+
+### Added
+
+- Added background route optimization for the displayed System Search page, using system coordinates from the database and reporting the calculated route length.
+
 ## [0.9.59] - 2026-12-12
 
 ### Added

@@ -38,6 +38,7 @@ class SystemSearchGui(LoggingComponentMixin, MessageConsumerMixin):
         APP: str = "__app__"
         CURRENT_POSITION: str = "__current_position__"
         FRAME: str = "__frame__"
+        MAX_JUMP_RANGE_PROVIDER: str = "__max_jump_range_provider__"
         ON_SYSTEM_SELECTED: str = "__on_system_selected__"
         RUNNING: str = "__running__"
         THREAD: str = "__thread__"
@@ -48,6 +49,7 @@ class SystemSearchGui(LoggingComponentMixin, MessageConsumerMixin):
         app: App,
         input_queue: Queue,
         on_system_selected: Callable[[str, int], None],
+        max_jump_range_provider: Optional[Callable[[], Optional[float]]] = None,
     ) -> None:
         """Initialize system search.
 
@@ -56,6 +58,8 @@ class SystemSearchGui(LoggingComponentMixin, MessageConsumerMixin):
         * input_queue: Queue - Dedicated queue receiving location messages.
         * on_system_selected: Callable[[str, int], None] - Opens a result in
           the Star System panel.
+        * max_jump_range_provider: Optional[Callable[[], Optional[float]]] -
+          Provides the current vessel's maximum jump range.
         """
         self.attach_logger(server=app.logging_server, name=self._c_name)
         self._init_consumer(input_queue)
@@ -64,6 +68,11 @@ class SystemSearchGui(LoggingComponentMixin, MessageConsumerMixin):
             key=self.__Keys.CURRENT_POSITION,
             value=None,
             set_default_type=Optional[Tuple[float, float, float]],
+        )
+        self._set_data(
+            key=self.__Keys.MAX_JUMP_RANGE_PROVIDER,
+            value=max_jump_range_provider,
+            set_default_type=Optional[Callable],
         )
         self._set_data(key=self.__Keys.FRAME, value=None)
         self._set_data(key=self.__Keys.RUNNING, value=False, set_default_type=bool)
@@ -102,10 +111,11 @@ class SystemSearchGui(LoggingComponentMixin, MessageConsumerMixin):
         * name: str - System name.
         * system_address: int - Unique system address.
         """
-        callback: Callable[[str, int], None] = self._get_data(
+        callback: Optional[Callable[[str, int], None]] = self._get_data(
             key=self.__Keys.ON_SYSTEM_SELECTED
         )
-        callback(name, system_address)
+        if callback:
+            callback(name, system_address)
 
     def process_message(self, msg: DiscoMessage) -> None:
         """Store the latest current-system position from Dispatcher messages.
@@ -208,6 +218,20 @@ class SystemSearchGui(LoggingComponentMixin, MessageConsumerMixin):
         """
         return self._get_data(key=self.__Keys.CURRENT_POSITION)
 
+    @property
+    def max_jump_range(self) -> Optional[float]:
+        """Get the current vessel's maximum jump range.
+
+        ### Returns:
+        Optional[float] - Current maximum jump range, if available.
+        """
+        provider: Optional[Callable[[], Optional[float]]] = self._get_data(
+            key=self.__Keys.MAX_JUMP_RANGE_PROVIDER
+        )
+        if provider is None:
+            return None
+        return provider()
+
     # #[PRIVATE METHODS]###################################################################
     def __perform_search(
         self, message: SystemSearchMessage, frame: "SystemSearchFrame"
@@ -219,7 +243,9 @@ class SystemSearchGui(LoggingComponentMixin, MessageConsumerMixin):
         * frame: SystemSearchFrame - UI receiving the response.
         """
         try:
-            app: App = self._get_data(key=self.__Keys.APP)
+            app: Optional[App] = self._get_data(key=self.__Keys.APP)
+            if not app:
+                raise ValueError("No application instance available")
             app.dispatcher.input_dispatcher.input_queue.put(message)
             response = message.reply_queue.get(timeout=60.0)
             if not isinstance(response, DbResponseMessage):
@@ -278,6 +304,10 @@ class SystemSearchFrame(ModuleFrameMixin, ttk.Frame):
         self.__page = 1
         self.__page_count = 1
         self.__pending = False
+        self.__optimization_pending = False
+        self.__current_position: Optional[Tuple[float, float, float]] = None
+        self.__current_items: List[Dict[str, Any]] = []
+        self.__total_count = 0
 
         inner = self._create_inner_frame()
         inner.grid_columnconfigure(0, weight=1)
@@ -336,6 +366,8 @@ class SystemSearchFrame(ModuleFrameMixin, ttk.Frame):
         footer.grid_columnconfigure(0, weight=1)
         self.__status_label = ttk.Label(footer, text="Ready")
         self.__status_label.grid(row=0, column=0, sticky=tk.W)
+        self.__route_label = ttk.Label(footer, text="")
+        self.__route_label.grid(row=1, column=0, columnspan=5, sticky=tk.W, pady=(4, 0))
         self.__previous_button = ttk.Button(
             footer, text="Previous", command=self.__show_previous_page
         )
@@ -346,7 +378,14 @@ class SystemSearchFrame(ModuleFrameMixin, ttk.Frame):
             footer, text="Next", command=self.__show_next_page
         )
         self.__next_button.grid(row=0, column=3, padx=4)
+        self.__optimize_button = ttk.Button(
+            footer,
+            text="Optimize route",
+            command=self.__optimize_route,
+        )
+        self.__optimize_button.grid(row=0, column=4, padx=(12, 0))
         self.__update_scope_controls()
+        self.__update_optimize_button()
 
     # #[PUBLIC METHODS]####################################################################
     def set_current_position(
@@ -357,15 +396,17 @@ class SystemSearchFrame(ModuleFrameMixin, ttk.Frame):
         ### Arguments:
         * position: Optional[Tuple[float, float, float]] - Current coordinates.
         """
+        self.__current_position = position
         if position is None:
             self.__position_label.config(text="Current position unavailable")
-            return
-        self.__position_label.config(
-            text=(
-                f"Current position: {position[0]:.2f}, "
-                f"{position[1]:.2f}, {position[2]:.2f}"
+        else:
+            self.__position_label.config(
+                text=(
+                    f"Current position: {position[0]:.2f}, "
+                    f"{position[1]:.2f}, {position[2]:.2f}"
+                )
             )
-        )
+        self.__update_optimize_button()
 
     def set_search_pending(self, pending: bool) -> None:
         """Update controls while a database request is in progress.
@@ -374,21 +415,22 @@ class SystemSearchFrame(ModuleFrameMixin, ttk.Frame):
         * pending: bool - Whether the request is still running.
         """
         self.__pending = pending
-        self.__search_button.configure(state=tk.DISABLED if pending else tk.NORMAL)
-        self.__all_database_check.configure(state=tk.DISABLED if pending else tk.NORMAL)
+        busy = pending or self.__optimization_pending
+        self.__search_button.configure(state=tk.DISABLED if busy else tk.NORMAL)
+        self.__all_database_check.configure(state=tk.DISABLED if busy else tk.NORMAL)
         self.__previous_button.configure(
-            state=tk.DISABLED if pending or self.__page <= 1 else tk.NORMAL
+            state=tk.DISABLED if busy or self.__page <= 1 else tk.NORMAL
         )
         self.__next_button.configure(
             state=(
-                tk.DISABLED
-                if pending or self.__page >= self.__page_count
-                else tk.NORMAL
+                tk.DISABLED if busy or self.__page >= self.__page_count else tk.NORMAL
             )
         )
         self.__update_scope_controls()
+        self.__update_optimize_button()
         if pending:
             self.__status_label.config(text="Searching...")
+            self.__route_label.config(text="")
 
     def show_search_error(self, message: str) -> None:
         """Display a database or validation error.
@@ -430,11 +472,7 @@ class SystemSearchFrame(ModuleFrameMixin, ttk.Frame):
             self.show_search_error("Database returned incomplete search results.")
             return
 
-        self.__page = page
-        self.__page_count = max(1, math.ceil(total_count / page_size))
-        for item_id in self.__results.get_children():
-            self.__results.delete(item_id)
-
+        parsed_items: List[Dict[str, Any]] = []
         for item in items:
             if not isinstance(item, dict):
                 self.show_search_error("Database returned an invalid result row.")
@@ -443,6 +481,7 @@ class SystemSearchFrame(ModuleFrameMixin, ttk.Frame):
             system_address = item.get("system_address")
             scanned_count = item.get("scanned_body_count")
             body_count = item.get("body_count")
+            star_pos = item.get("star_pos")
             if (
                 not isinstance(name, str)
                 or not isinstance(system_address, int)
@@ -458,6 +497,182 @@ class SystemSearchFrame(ModuleFrameMixin, ttk.Frame):
             ):
                 self.show_search_error("Database returned an incomplete result row.")
                 return
+            if star_pos is not None and (
+                not isinstance(star_pos, (list, tuple))
+                or len(star_pos) != 3
+                or any(
+                    not isinstance(value, (int, float))
+                    or isinstance(value, bool)
+                    or not math.isfinite(value)
+                    for value in star_pos
+                )
+            ):
+                self.show_search_error("Database returned invalid system coordinates.")
+                return
+            row = dict(item)
+            row["star_pos"] = (
+                tuple(float(value) for value in star_pos)
+                if star_pos is not None
+                else None
+            )
+            parsed_items.append(row)
+
+        self.__page = page
+        self.__page_count = max(1, math.ceil(total_count / page_size))
+        self.__current_items = parsed_items
+        self.__total_count = total_count
+        self.__render_results()
+        self.__page_label.config(text=f"Page {page} of {self.__page_count}")
+        self.__status_label.config(text=f"{total_count} incomplete system(s) found.")
+        self.__route_label.config(text="")
+        self.set_search_pending(False)
+
+    # #[PRIVATE METHODS]###################################################################
+    def __complete_route_optimization(
+        self,
+        ordered_items: List[Dict[str, Any]],
+        route_distance: float,
+        route_count: int,
+    ) -> None:
+        """Display the optimized order and route-length summary."""
+        self.__current_items = ordered_items
+        self.__render_results()
+        self.__optimization_pending = False
+        self.set_search_pending(self.__pending)
+        self.__route_label.config(
+            text=(
+                f"Route for page {self.__page}: {route_distance:.2f} ly "
+                f"({route_count}/{len(ordered_items)} systems)."
+            )
+        )
+
+    def __fail_route_optimization(self, message: str) -> None:
+        """Restore controls and display an optimization error."""
+        self.__optimization_pending = False
+        self.set_search_pending(self.__pending)
+        self.__route_label.config(text=f"Route optimization failed: {message}")
+
+    def __open_selected_system(self, _event: Any) -> None:
+        """Open the selected system in the Star System tab."""
+        selected = self.__results.selection()
+        if not selected:
+            return
+        item = self.__results.item(selected[0])
+        self.__gui.open_system(item["text"], int(selected[0]))
+
+    def __optimize_route(self) -> None:
+        """Optimize the current page's system order in a background worker."""
+        max_jump_range = self.__gui.max_jump_range
+        if (
+            max_jump_range is None
+            or not math.isfinite(max_jump_range)
+            or max_jump_range <= 0
+        ):
+            self.__route_label.config(
+                text="Cannot optimize: current vessel's max jump range is unavailable."
+            )
+            return
+        if self.__current_position is None:
+            self.__status_label.config(
+                text="Current position is required to optimize the route."
+            )
+            return
+        if not any(item.get("star_pos") is not None for item in self.__current_items):
+            self.__status_label.config(
+                text="No systems with coordinates are available to optimize."
+            )
+            return
+
+        items = [dict(item) for item in self.__current_items]
+        start_position = self.__current_position
+        # AlgSimulatedAnnealing accepts jump ranges as integer light-years.
+        jump_range = int(max_jump_range)
+        self.__optimization_pending = True
+        self.set_search_pending(self.__pending)
+        self.__route_label.config(text="Optimizing route for current page...")
+        worker = threading.Thread(
+            target=self.__perform_route_optimization,
+            args=(items, start_position, jump_range),
+            name="SystemSearchGui-Route",
+            daemon=True,
+        )
+        worker.start()
+
+    def __perform_route_optimization(
+        self,
+        items: List[Dict[str, Any]],
+        start_position: Tuple[float, float, float],
+        jump_range: int,
+    ) -> None:
+        """Calculate a route off the Tk thread and marshal results back."""
+        try:
+            from disco2.jsktoolbox.edmctool.data import RscanData
+            from disco2.jsktoolbox.edmctool.math import (
+                AlgSimulatedAnnealing,
+                Euclid,
+            )
+            from disco2.jsktoolbox.edmctool.stars import StarsSystem
+
+            routable_items = [
+                item for item in items if item.get("star_pos") is not None
+            ]
+            points = [
+                StarsSystem(
+                    name=item["name"],
+                    address=item["system_address"],
+                    star_pos=list(item["star_pos"]),
+                )
+                for item in routable_items
+            ]
+            log_queue: Queue = Queue()
+            euclid = Euclid(queue=log_queue, r_data=RscanData())
+            start = StarsSystem(
+                name="Current position",
+                star_pos=list(start_position),
+            )
+            optimizer = AlgSimulatedAnnealing(
+                start=start,
+                systems=points,
+                jump_range=jump_range,
+                log_queue=log_queue,
+                euclid_alg=euclid,
+                plugin_name="EDMC-Disco2",
+            )
+            optimizer.run()
+
+            items_by_address = {item["system_address"]: item for item in routable_items}
+            route_items: List[Dict[str, Any]] = []
+            for system in optimizer.get_final:
+                if system.address in items_by_address:
+                    route_items.append(items_by_address[system.address])
+            route_addresses = {item["system_address"] for item in route_items}
+            ordered_items = route_items + [
+                item for item in items if item["system_address"] not in route_addresses
+            ]
+            self.after(
+                0,
+                self.__complete_route_optimization,
+                ordered_items,
+                optimizer.final_distance,
+                len(route_items),
+            )
+        except Exception as exc:
+            self.__gui.logger.message_error = f"System route optimization failed: {exc}"
+            try:
+                self.after(0, self.__fail_route_optimization, str(exc))
+            except tk.TclError:
+                self.__gui.logger.message_debug = (
+                    "System search tab closed during route optimization"
+                )
+
+    def __render_results(self) -> None:
+        """Render the current result rows in their stored order."""
+        for item_id in self.__results.get_children():
+            self.__results.delete(item_id)
+
+        for item in self.__current_items:
+            body_count = item.get("body_count")
+            scanned_count = item["scanned_body_count"]
             progress = (
                 f"{scanned_count}/{body_count}"
                 if isinstance(body_count, int)
@@ -470,23 +685,10 @@ class SystemSearchFrame(ModuleFrameMixin, ttk.Frame):
             self.__results.insert(
                 "",
                 tk.END,
-                iid=str(system_address),
-                text=name,
-                values=(system_address, progress, distance_text),
+                iid=str(item["system_address"]),
+                text=item["name"],
+                values=(item["system_address"], progress, distance_text),
             )
-
-        self.__page_label.config(text=f"Page {page} of {self.__page_count}")
-        self.__status_label.config(text=f"{total_count} incomplete system(s) found.")
-        self.set_search_pending(False)
-
-    # #[PRIVATE METHODS]###################################################################
-    def __open_selected_system(self, _event: Any) -> None:
-        """Open the selected system in the Star System tab."""
-        selected = self.__results.selection()
-        if not selected:
-            return
-        item = self.__results.item(selected[0])
-        self.__gui.open_system(item["text"], int(selected[0]))
 
     def __start_search(self) -> None:
         """Validate form input and request the first result page."""
@@ -518,9 +720,26 @@ class SystemSearchFrame(ModuleFrameMixin, ttk.Frame):
     def __update_scope_controls(self) -> None:
         """Disable the radius field for unrestricted database searches."""
         radius_state = (
-            tk.DISABLED if self.__search_all.get() or self.__pending else tk.NORMAL
+            tk.DISABLED
+            if self.__search_all.get() or self.__pending or self.__optimization_pending
+            else tk.NORMAL
         )
         self.__radius_entry.configure(state=radius_state)
+
+    def __update_optimize_button(self) -> None:
+        """Enable route optimization only when position and coordinates exist."""
+        has_coordinates = any(
+            item.get("star_pos") is not None for item in self.__current_items
+        )
+        can_optimize = (
+            self.__current_position is not None
+            and has_coordinates
+            and not self.__pending
+            and not self.__optimization_pending
+        )
+        self.__optimize_button.configure(
+            state=tk.NORMAL if can_optimize else tk.DISABLED
+        )
 
 
 # #[EOF]#############################################################################

@@ -32,6 +32,7 @@ if TYPE_CHECKING:
     from disco2.modules import (
         ScreenshotProcessor,
         StarSystemGui,
+        VesselGui,
         VesselProcessor,
     )
     from disco2.core import App
@@ -132,21 +133,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
                 set_default_type=StarSystemGui,
             )
 
-        if app and system_search_queue is not None:
-            from disco2.modules import SystemSearchGui
-
-            system_search_gui = SystemSearchGui(
-                app=app,
-                input_queue=system_search_queue,
-                on_system_selected=self.__open_system_search_result,
-            )
-            system_search_gui.start_worker()
-            self._set_data(
-                key=self.__Keys.SYSTEM_SEARCH_GUI,
-                value=system_search_gui,
-                set_default_type=SystemSearchGui,
-            )
-
+        vessel_gui: Optional["VesselGui"] = None
         if app and vessel_processor is not None:
             from disco2.modules import VesselGui
 
@@ -156,6 +143,28 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
                 key=self.__Keys.VESSEL_GUI,
                 value=vessel_gui,
                 set_default_type=VesselGui,
+            )
+
+        if app and system_search_queue is not None:
+            from disco2.modules import SystemSearchGui
+
+            system_search_gui = SystemSearchGui(
+                app=app,
+                input_queue=system_search_queue,
+                on_system_selected=self.__open_system_search_result,
+                max_jump_range_provider=(
+                    lambda: (
+                        vessel_gui.vessel_data.max_jump_range
+                        if vessel_gui is not None
+                        else None
+                    )
+                ),
+            )
+            system_search_gui.start_worker()
+            self._set_data(
+                key=self.__Keys.SYSTEM_SEARCH_GUI,
+                value=system_search_gui,
+                set_default_type=SystemSearchGui,
             )
 
         self.__setup_ui()

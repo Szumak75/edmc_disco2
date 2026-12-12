@@ -1423,6 +1423,13 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             row = {
                 "name": system.name,
                 "system_address": system.system_address,
+                "star_pos": (
+                    [system.pos_x, system.pos_y, system.pos_z]
+                    if system.pos_x is not None
+                    and system.pos_y is not None
+                    and system.pos_z is not None
+                    else None
+                ),
                 "body_count": system.body_count,
                 "scanned_body_count": scanned_count,
                 "distance_ly": distance,
