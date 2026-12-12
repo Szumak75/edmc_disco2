@@ -14,6 +14,7 @@ import time
 import queue
 import os
 import tkinter as tk
+from tkinter import ttk
 from pathlib import Path
 from queue import Queue
 from typing import Dict, Any, Optional
@@ -30,7 +31,37 @@ from disco2.modules import (
     VesselGui,
     VesselProcessor,
 )
+from disco2.modules.frame_mixin import ModuleFrameMixin
 from disco2.data import Configuration, InventoryData, VesselData
+
+
+class TestModuleFrameMixin(unittest.TestCase):
+    """Tests for shared module tab frame layout."""
+
+    def test_create_inner_frame_sets_standard_shell(self) -> None:
+        """Test the mixin creates and grids the standard grooved frame."""
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(f"Tk unavailable in test environment: {exc}")
+        root.withdraw()
+
+        class TestFrame(ModuleFrameMixin, ttk.Frame):
+            pass
+
+        try:
+            frame = TestFrame(root)
+            inner_frame = frame._create_inner_frame()
+
+            self.assertIsInstance(inner_frame, tk.Frame)
+            self.assertEqual(str(inner_frame.cget("relief")), str(tk.GROOVE))
+            self.assertEqual(int(inner_frame.cget("borderwidth")), 2)
+            self.assertEqual(int(frame.grid_columnconfigure(0)["weight"]), 1)
+            self.assertEqual(int(frame.grid_rowconfigure(0)["weight"]), 1)
+            self.assertEqual(inner_frame.grid_info()["row"], 0)
+            self.assertEqual(inner_frame.grid_info()["column"], 0)
+        finally:
+            root.destroy()
 
 
 class TestModulesBase(unittest.TestCase):

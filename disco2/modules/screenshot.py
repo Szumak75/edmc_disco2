@@ -39,6 +39,7 @@ from disco2.jsktoolbox.basetool.threads import ThBaseObject
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.tktool import TkBase, VerticalScrolledTtkFrame, CreateToolTip
+from disco2.modules.frame_mixin import ModuleFrameMixin
 from disco2.modules import StatusClientMixin
 
 if TYPE_CHECKING:
@@ -724,7 +725,7 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
         return queue
 
 
-class PicConverterFrame(ttk.Frame, TkBase, BData):
+class PicConverterFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
     """GUI frame for PicConverter runtime display.
 
     Displays runtime status and controls for the screenshot conversion
@@ -878,17 +879,7 @@ class PicConverterFrame(ttk.Frame, TkBase, BData):
         - Row 0: Directory browser buttons (source and destination)
         - Row 1: Status/controls placeholder
         """
-        # Configure grid for main frame
-        self.columnconfigure(0, weight=1)
-        self.rowconfigure(0, weight=1)
-
-        # Create inner frame with groove border
-        inner_frame = tk.Frame(
-            self,
-            relief=tk.GROOVE,
-            borderwidth=2,
-        )
-        inner_frame.grid(row=0, column=0, sticky=tk.NSEW, padx=0, pady=0)
+        inner_frame = self._create_inner_frame()
 
         # Configure grid for inner frame (2 rows)
         inner_frame.columnconfigure(0, weight=1)

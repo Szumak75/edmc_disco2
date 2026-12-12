@@ -42,6 +42,7 @@ from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.tktool import TkBase
 from disco2.jsktoolbox.tktool.widgets import CreateToolTip, VerticalScrolledTkFrame
+from disco2.modules.frame_mixin import ModuleFrameMixin
 from disco2.keys import ResponseDbQueryStatusKeys
 from disco2.tools import DateTimeHelper
 
@@ -2439,7 +2440,7 @@ class StarSystemGui(
         self._set_data(key=_SSGuiKeys.SYSTEM_NOTES_TOGGLE, value=value)
 
 
-class StarSystemFrame(ttk.Frame, TkBase, BData):
+class StarSystemFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
     """GUI frame for star system data display.
 
     Displays star system information and related data. This frame is
@@ -2526,18 +2527,7 @@ class StarSystemFrame(ttk.Frame, TkBase, BData):
         Builds the visual layout including inner frame with border and placeholder
         label. This is a placeholder implementation pending final UI design.
         """
-        # Configure grid for main frame
-        self.columnconfigure(0, weight=1)
-        self.rowconfigure(0, weight=1)
-
-        # Create inner frame with groove border
-        inner_frame = tk.Frame(
-            self,
-            relief=tk.GROOVE,
-            # relief=tk.FLAT,
-            borderwidth=2,
-        )
-        inner_frame.grid(row=0, column=0, sticky=tk.NSEW, padx=0, pady=0)
+        inner_frame = self._create_inner_frame()
 
         # Configure grid for inner frame
         inner_frame.columnconfigure(0, weight=3)

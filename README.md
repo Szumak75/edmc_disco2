@@ -195,6 +195,7 @@ See [EXAMPLES.md](docs/EXAMPLES.md) for complete templates and patterns.
 **Processing Modules:**
 
 - **`disco2/modules/`** - Specialized event processors
+  - `frame_mixin.py` - Shared grooved inner-frame layout for module tab views
   - `screenshot.py` - Screenshot processing (ScreenshotProcessor, PicConverter)
   - `starsystem.py` - Star system data processing (StarSystemProcessor)
   - `status.py` - Status message handling
@@ -223,6 +224,8 @@ See [EXAMPLES.md](docs/EXAMPLES.md) for complete templates and patterns.
 The main dialog now supports a dedicated `Vessel` tab with dynamic title updates
 based on `VesselData.ship_name` and optional `VesselData.ship_ident`, showing
 grouped ship overview, fitted modules, cargo inventory, and ShipLocker data.
+Vessel, StarSystem, and Screenshot tab frames share a common mixin for their
+outer grooved content frame while retaining module-specific layouts inside it.
 The `Overview` section is pinned at the top of the tab in a static frame, while
 the lower `Details` panel remains vertically scrollable and exposes collapsible
 sections for cargo inventory, modules, and ShipLocker rows.

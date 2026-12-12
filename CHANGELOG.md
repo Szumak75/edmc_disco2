@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.39] - 2026-12-12
+
+### Changed
+
+- Extracted the shared grooved inner-frame layout into `ModuleFrameMixin` and applied it to Vessel, StarSystem, and Screenshot tab frames.
+
 ## [0.9.38] - 2026-12-12
 
 ### Added

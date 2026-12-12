@@ -33,6 +33,7 @@ from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.tktool import TkBase
 from disco2.jsktoolbox.tktool.widgets import VerticalScrolledTkFrame
+from disco2.modules.frame_mixin import ModuleFrameMixin
 from disco2.widgets import LabeledEntry, TabbedForm
 
 if TYPE_CHECKING:
@@ -359,7 +360,7 @@ class VesselGui(LoggingComponentMixin, MessageConsumerMixin):
         tab_form.set_tab_title(tab_index, self.tab_title)
 
 
-class VesselFrame(ttk.Frame, TkBase, BData):
+class VesselFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
     """Notebook frame showing the current vessel state."""
 
     # #[CONSTRUCTOR]#######################################################################
@@ -525,17 +526,7 @@ class VesselFrame(ttk.Frame, TkBase, BData):
     def __setup_ui(self) -> None:
         """Build the vessel frame layout."""
 
-        self.columnconfigure(0, weight=1)
-        self.rowconfigure(0, weight=1)
-
-        # Create inner frame with groove border
-        inner_frame = tk.Frame(
-            self,
-            relief=tk.GROOVE,
-            # relief=tk.FLAT,
-            borderwidth=2,
-        )
-        inner_frame.grid(row=0, column=0, sticky=tk.NSEW, padx=0, pady=0)
+        inner_frame = self._create_inner_frame()
 
         inner_frame.columnconfigure(0, weight=1)
         inner_frame.rowconfigure(0, weight=0)
