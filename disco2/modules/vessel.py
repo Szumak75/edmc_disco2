@@ -410,11 +410,11 @@ class VesselFrame(ttk.Frame, TkBase, BData):
             "Modules Value": self.__format_int(vessel.modules_value),
             "Rebuy": self.__format_int(vessel.rebuy),
             "Ship ID": self.__format_int(vessel.ship_id),
-            "Ship Ident": vessel.ship_ident or "-",
-            "Ship Name": vessel.ship_name or "-",
-            "Ship Type": (vessel.ship_localised or vessel.ship or "-"),
+            "Ship Ident": vessel.ship_ident or "",
+            "Ship Name": vessel.ship_name or "",
+            "Ship Type": (vessel.ship_localised or vessel.ship or ""),
             "Unladen Mass": self.__format_float(vessel.unladen_mass),
-            "Vessel Scope": vessel.vessel or "-",
+            "Vessel Scope": vessel.vessel or "",
         }
         for key, value in overview_data.items():
             widget: Optional[LabeledEntry] = self.__overview_vars.get(key)
@@ -675,7 +675,7 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         str - Formatted string.
         """
         if value is None:
-            return "-"
+            return ""
         return f"{value:.2f}"
 
     def __format_int(self, value: Optional[int]) -> str:
@@ -688,7 +688,7 @@ class VesselFrame(ttk.Frame, TkBase, BData):
         str - Formatted string.
         """
         if value is None:
-            return "-"
+            return ""
         return f"{value:,}"
 
     def __render_details(self) -> None:
