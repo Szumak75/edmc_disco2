@@ -1767,9 +1767,9 @@ class StarSystemGui(
                 ),
             )
 
-        nprobes: Optional[int] = feat.get("nprobes")
-        if nprobes is not None and star_type is None:
-            self.__info_panel_row("Estimated Probes", str(nprobes))
+        n_probes: Optional[int] = feat.get("nprobes")
+        if n_probes is not None and star_type is None:
+            self.__info_panel_row("Estimated Probes", str(n_probes))
 
         if star_type is None:
             sg: Optional[float] = feat.get("surface_gravity")
@@ -1787,9 +1787,9 @@ class StarSystemGui(
                     self.__info_panel_row("Pressure", f"{sp / 101325:.2f} atm")
                 else:
                     self.__info_panel_row("Pressure", f"{int(sp)} Pa")
-            volc: Optional[str] = feat.get("volcanism")
-            if volc:
-                self.__info_panel_row("Volcanism", volc)
+            volcanism: Optional[str] = feat.get("volcanism")
+            if volcanism:
+                self.__info_panel_row("Volcanism", volcanism)
             tf: Optional[str] = feat.get("terraform_state")
             if tf and tf != "None":
                 self.__info_panel_row("Terraform", tf)

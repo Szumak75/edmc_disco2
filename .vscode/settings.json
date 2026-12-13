@@ -22,6 +22,7 @@
         "Codexes",
         "Datalink",
         "dbproviders",
+        "displaylines",
         "Dropship",
         "DROPSHIPS",
         "earthlike",
@@ -33,6 +34,7 @@
         "Hardpoints",
         "Healt",
         "HIGHESTCONTRIBUTION",
+        "initialdir",
         "Landable",
         "LOADOUT",
         "Localised",
@@ -40,9 +42,11 @@
         "logmaxfilesize",
         "MAGLOCKS",
         "massem",
+        "minwidth",
         "Motherlode",
         "MULTICREW",
         "nonbodycount",
+        "nprobes",
         "OMNIPOL",
         "orbitalinclination",
         "orbitalperiod",
@@ -58,6 +62,7 @@
         "RRGGBB",
         "SCAVS",
         "scoopable",
+        "selectmode",
         "semimajoraxis",
         "starsystem",
         "startfile",
@@ -81,7 +86,8 @@
         "toship",
         "TRADEPROFIT",
         "TRADESPEND",
-        "Undocked"
+        "Undocked",
+        "ypixels"
     ],
     "sqltools.connections": [
         {
