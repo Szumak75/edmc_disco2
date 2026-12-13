@@ -181,3 +181,6 @@ logs/*
 
 # others
 tmp/*
+.continue
+.roo
+
