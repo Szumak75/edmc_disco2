@@ -1400,8 +1400,8 @@ class StarSystemGui(
                 bio_count = sig_count
             elif "Geological" in sig_type:
                 geo_count = sig_count
-            elif "Human" in sig_type:
-                human_count = sig_count
+            # elif "Human" in sig_type:
+            #     human_count = sig_count
             elif "Guardian" in sig_type:
                 guardian_count = sig_count
             elif (
@@ -1483,15 +1483,15 @@ class StarSystemGui(
             geo_tip_done: str = f" ({geo_done} found)" if geo_done > 0 else ""
             CreateToolTip(geo_lbl, f"Geological signals: {geo_count}{geo_tip_done}")
 
-        if human_count > 0:
-            hum_lbl = tk.Label(
-                row_frame,
-                text=f"👤{human_count}",
-                font=("TkDefaultFont", 8),
-                fg="#4444cc",
-            )
-            hum_lbl.pack(side=tk.RIGHT, padx=2)
-            CreateToolTip(hum_lbl, f"Human signals: {human_count}")
+        # if human_count > 0:
+        #     hum_lbl = tk.Label(
+        #         row_frame,
+        #         text=f"👤{human_count}",
+        #         font=("TkDefaultFont", 8),
+        #         fg="#4444cc",
+        #     )
+        #     hum_lbl.pack(side=tk.RIGHT, padx=2)
+        #     CreateToolTip(hum_lbl, f"Human signals: {human_count}")
 
         if guardian_count > 0:
             guard_lbl = tk.Label(
