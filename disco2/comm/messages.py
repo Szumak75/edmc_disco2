@@ -697,7 +697,21 @@ class SystemSearchMessage(DiscoMessage):
         ### Returns:
         Optional[Tuple[float, float, float]] - Search center or None.
         """
-        return self._get_data(key=self.__Keys.CENTER_POSITION)
+        out = self._get_data(key=self.__Keys.CENTER_POSITION)
+        if out is None:
+            return None
+        if (
+            not isinstance(out, tuple)
+            or len(out) != 3
+            or any(
+                not isinstance(value, (int, float))
+                or isinstance(value, bool)
+                or not isfinite(value)
+                for value in out
+            )
+        ):
+            return None
+        return out
 
     @property
     def page(self) -> int:
@@ -706,7 +720,15 @@ class SystemSearchMessage(DiscoMessage):
         ### Returns:
         int - One-based page number.
         """
-        return self._get_data(key=self.__Keys.PAGE)
+        out: Optional[int] = self._get_data(key=self.__Keys.PAGE)
+        if out is None:
+            raise Raise.error(
+                "Page number is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
 
     @property
     def page_size(self) -> int:
@@ -715,7 +737,15 @@ class SystemSearchMessage(DiscoMessage):
         ### Returns:
         int - Page size.
         """
-        return self._get_data(key=self.__Keys.PAGE_SIZE)
+        out = self._get_data(key=self.__Keys.PAGE_SIZE)
+        if out is None:
+            raise Raise.error(
+                "Page size is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
 
     @property
     def radius_ly(self) -> float:
@@ -724,7 +754,15 @@ class SystemSearchMessage(DiscoMessage):
         ### Returns:
         float - Radius in light-years.
         """
-        return self._get_data(key=self.__Keys.RADIUS_LY)
+        out = self._get_data(key=self.__Keys.RADIUS_LY)
+        if out is None:
+            raise Raise.error(
+                "Radius is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
 
     @property
     def reply_queue(self) -> Queue:
@@ -733,7 +771,15 @@ class SystemSearchMessage(DiscoMessage):
         ### Returns:
         Queue - Queue receiving a DbResponseMessage.
         """
-        return self._get_data(key=self.__Keys.REPLY_QUEUE)
+        out = self._get_data(key=self.__Keys.REPLY_QUEUE)
+        if out is None:
+            raise Raise.error(
+                "Reply queue is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
 
     @property
     def search_all(self) -> bool:
@@ -742,7 +788,15 @@ class SystemSearchMessage(DiscoMessage):
         ### Returns:
         bool - True for an unrestricted database search.
         """
-        return self._get_data(key=self.__Keys.SEARCH_ALL)
+        out = self._get_data(key=self.__Keys.SEARCH_ALL)
+        if out is None:
+            raise Raise.error(
+                "Search all is None",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return out
 
 
 class DbResponseMessage(DiscoMessage):

@@ -43,7 +43,7 @@ class StatusMessageParser(NoNewAttributes):
 
             status_msg = StatusMessage(
                 message=message,
-                timeout=5.0,
+                timeout=10.0,
             )
         elif event_type in (
             EDEventNames.DOCKING_GRANTED,
@@ -65,7 +65,7 @@ class StatusMessageParser(NoNewAttributes):
 
             status_msg = StatusMessage(
                 message=message,
-                timeout=5.0,
+                timeout=10.0,
             )
 
         return status_msg

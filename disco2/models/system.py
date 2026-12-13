@@ -126,11 +126,11 @@ def define_system_entities(db) -> tuple:
                 return []
             if center.pos_x is None or center.pos_y is None or center.pos_z is None:
                 return []
-            center_position: Tuple[float, float, float] = (
+            center_position: Tuple[float, float, float] = ( 
                 center.pos_x,
                 center.pos_y,
                 center.pos_z,
-            )
+            ) # type: ignore
             exclude_system_address: Optional[int] = (
                 None if include_center else center_system_address
             )
