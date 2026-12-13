@@ -2126,13 +2126,13 @@ class StarSystemGui(
                 info_panel.interior,
                 label_text=f"{label_text}:",
                 value_text=value_text,
-                label_width=20,
+                label_width=25,
                 value_fill=True,
                 relief=tk.FLAT,
                 borderwidth=1,
             )
             row.pack(fill=tk.X, pady=1)
-            row.label.configure(font=("TkDefaultFont", 9, "bold"))
+            row.label.configure(font=("TkDefaultFont", 9, "bold"), anchor=tk.W)
             row.value_label.configure(font=("TkDefaultFont", 9))
             buttons: List[Tuple[Callable[[tk.Button], None], str, str]] = []
             if button_ref is not None:
