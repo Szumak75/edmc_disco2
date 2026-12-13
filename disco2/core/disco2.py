@@ -371,15 +371,15 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         ### Raises:
         * RuntimeError: Star system queue not properly initialized.
         """
-        ssysq: Optional[Queue] = self._get_data(self.__Keys.SSysQ)
-        if ssysq is None:
+        s_sys_q: Optional[Queue] = self._get_data(self.__Keys.SSysQ)
+        if s_sys_q is None:
             raise Raise.error(
                 "Star system queue not properly initialized",
                 RuntimeError,
                 self._c_name,
                 currentframe(),
             )
-        return ssysq
+        return s_sys_q
 
     @property
     def _system_search_queue(self) -> Queue:
