@@ -180,7 +180,6 @@ logs/*
 *.backup
 
 # others
-tmp/*
+tmp/
 .continue
 .roo
-
