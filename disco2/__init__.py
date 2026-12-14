@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any, Dict, Tuple, List
 __author__: str = "Jacek 'Szumak' Kotlarski"
 __author_email__: str = "szumak@virthost.pl"
 __plugin_name__: str = "Disco2"
-__version_info__: Tuple[int, int, int] = (0, 9, 61)
+__version_info__: Tuple[int, int, int] = (0, 9, 62)
 __version_string__: str = ".".join(map(str, __version_info__))
 
 

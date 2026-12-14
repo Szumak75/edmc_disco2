@@ -84,6 +84,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         DISP_OUTPUT_THREAD: str = "__dispatcher_output_thread__"
         DISP_QUEUE: str = "__dispatcher_queue__"
         JT_LABEL: str = "__jump_to_label__"
+        JUMPS_LABEL: str = "__remaining_jumps_label__"
         MASTER: str = "__master_widget__"
         SSP: str = "__screenshot_processor__"
         SS_LABEL: str = "__star_system_label__"
@@ -553,6 +554,28 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         return stop_event
 
     @property
+    def __remaining_jumps_label(self) -> tk.Label:
+        """Get the remaining jumps label widget.
+
+        ### Returns:
+        tk.Label - The label widget for displaying remaining route jumps.
+
+        ### Raises:
+        * RuntimeError: If remaining jumps label is not initialized.
+        """
+        label: Optional[tk.Label] = self._get_data(
+            key=self.__Keys.JUMPS_LABEL, default_value=None
+        )
+        if label is None:
+            raise Raise.error(
+                "Remaining jumps label not properly initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return label
+
+    @property
     def __star_system_label(self) -> tk.Label:
         """Get the star system label widget.
 
@@ -590,6 +613,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         frame.rowconfigure(0, weight=0)
         frame.rowconfigure(1, weight=0)
         frame.rowconfigure(2, weight=0)
+        frame.rowconfigure(3, weight=0)
 
         tk.Label(frame, text="System:").grid(
             row=0, column=0, padx=1, pady=1, sticky=tk.W
@@ -597,9 +621,13 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         tk.Label(frame, text="Jump to:").grid(
             row=1, column=0, padx=1, pady=1, sticky=tk.W
         )
+        tk.Label(frame, text="Jumps left:").grid(
+            row=2, column=0, padx=1, pady=1, sticky=tk.W
+        )
 
         system_label = tk.Label(frame, text="")
         jump_to_label = tk.Label(frame, text="")
+        remaining_jumps_label = tk.Label(frame, text="")
 
         self._set_data(
             key=self.__Keys.SS_LABEL,
@@ -613,8 +641,15 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
             set_default_type=tk.Label,
         )
 
+        self._set_data(
+            key=self.__Keys.JUMPS_LABEL,
+            value=remaining_jumps_label,
+            set_default_type=tk.Label,
+        )
+
         system_label.grid(row=0, column=1, padx=1, pady=1, sticky=tk.W)
         jump_to_label.grid(row=1, column=1, padx=1, pady=1, sticky=tk.W)
+        remaining_jumps_label.grid(row=2, column=1, padx=1, pady=1, sticky=tk.W)
 
         # Panel UI setup goes here
         button = tk.Button(
@@ -622,7 +657,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
             text="Disco2",
             command=self.__edmc_plugin_app_action,
         )
-        button.grid(row=2, column=0, columnspan=2, padx=1, pady=1, sticky=tk.EW)
+        button.grid(row=3, column=0, columnspan=2, padx=1, pady=1, sticky=tk.EW)
         CreateToolTip(button, "Show Disco2 dialog")
 
         if theme:
@@ -943,6 +978,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         try:
             star_system_label: tk.Label = self.__star_system_label
             jump_to_label: tk.Label = self.__jump_to_label
+            remaining_jumps_label: tk.Label = self.__remaining_jumps_label
         except RuntimeError:
             self.logger.message_debug = (
                 "Location labels not initialized yet, skipping update"
@@ -981,6 +1017,13 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
                 self.__jump_to_label.config(text=f"{prefix} {name} {suffix}")
             else:
                 self.__jump_to_label.config(text="")
+            remaining_jumps_label.config(
+                text=(
+                    ""
+                    if location.remaining_jumps_in_route is None
+                    else str(location.remaining_jumps_in_route)
+                )
+            )
 
 
 # #[EOF]###############################################################################

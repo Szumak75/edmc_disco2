@@ -10,6 +10,9 @@ The following directories contain **local copies** of external libraries and **M
 - ❌ **DO NOT MODIFY** - Changes will be overwritten from repository during sync
 - ❌ **DO NOT SUGGEST MODIFICATIONS** to files in these directories
 - ✅ **DOCUMENT API REQUESTS** in [TODO.md](TODO.md) under "External Library Requests" section
+- ✅ **READING IS ALLOWED**: You MUST be able to read these files to understand class definitions, method signatures, and types required for your tasks.
+- ❌ **MODIFICATION IS FORBIDDEN**: You MUST NOT modify, delete, or suggest any changes to the code within these directories.
+- ✅ **SEARCHING IS ALLOWED**: These folders should be included in search results (e.g., `find`, `grep`) when you need to locate definitions from these libraries.
 
 **If API modifications or extensions are needed:**
 1. Never suggest direct changes to `disco2/jsktoolbox/` or `disco2/pony312/`

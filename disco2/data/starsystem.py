@@ -31,6 +31,7 @@ class StarSystemData(BData):
         BODY_ID: str = "__body_id__"
         BODY_NAME: str = "__body_name__"
         DATA_DICT: str = "__data_dict__"
+        REMAINING_JUMPS_IN_ROUTE: str = "__remaining_jumps_in_route__"
         SCANNED_BODY_COUNT: str = "__scanned_body_count__"
         STAR_CLASS: str = "__star_class__"
         STAR_POSITION: str = "__star_position__"
@@ -65,6 +66,11 @@ class StarSystemData(BData):
         )
         self._set_data(
             key=self.__Keys.SCANNED_BODY_COUNT,
+            value=None,
+            set_default_type=Optional[int],
+        )
+        self._set_data(
+            key=self.__Keys.REMAINING_JUMPS_IN_ROUTE,
             value=None,
             set_default_type=Optional[int],
         )
@@ -137,6 +143,24 @@ class StarSystemData(BData):
             return None
         fuel_scoopable_classes: List[str] = ["O", "B", "A", "F", "G", "K", "M"]
         return star_class in fuel_scoopable_classes
+
+    @property
+    def remaining_jumps_in_route(self) -> Optional[int]:
+        """Get the number of remaining jumps in the active route.
+
+        ### Returns:
+        Optional[int] - Remaining jumps, or None when no route count is available.
+        """
+        return self._get_data(key=self.__Keys.REMAINING_JUMPS_IN_ROUTE)
+
+    @remaining_jumps_in_route.setter
+    def remaining_jumps_in_route(self, value: Optional[int]) -> None:
+        """Set the number of remaining jumps in the active route.
+
+        ### Arguments:
+        * value: Optional[int] - Remaining jumps, or None when no route count is available.
+        """
+        self._set_data(key=self.__Keys.REMAINING_JUMPS_IN_ROUTE, value=value)
 
     @property
     def scanned_body_count(self) -> Optional[int]:
@@ -272,6 +296,7 @@ class StarSystemData(BData):
         self._clear_data(key=self.__Keys.BODY_ID)
         self._clear_data(key=self.__Keys.BODY_NAME)
         self._clear_data(key=self.__Keys.DATA_DICT)
+        self._clear_data(key=self.__Keys.REMAINING_JUMPS_IN_ROUTE)
         self._clear_data(key=self.__Keys.SCANNED_BODY_COUNT)
         self._clear_data(key=self.__Keys.STAR_CLASS)
         self._clear_data(key=self.__Keys.STAR_POSITION)
@@ -319,6 +344,10 @@ class StarSystemData(BData):
         if star_class is not None:
             self.star_class = star_class
 
+        remaining_jumps = event.get(EDKeys.REMAINING_JUMPS_IN_ROUTE, None)
+        if remaining_jumps is not None:
+            self.remaining_jumps_in_route = remaining_jumps
+
         body_id = event.get(EDKeys.BODY_ID, None)
         if body_id is not None:
             self.body_id = body_id
@@ -354,6 +383,7 @@ class StarSystemData(BData):
         target.body_count = source.body_count
         target.body_id = source.body_id
         target.body_name = source.body_name
+        target.remaining_jumps_in_route = source.remaining_jumps_in_route
         target.scanned_body_count = source.scanned_body_count
         target.star_class = source.star_class
         target.star_position = source.star_position

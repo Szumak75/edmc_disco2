@@ -247,6 +247,8 @@ are opt-in and paginated; double-clicking a result opens it in the Star System t
 Its route optimizer reorders systems on the displayed page using database
 coordinates and the current vessel's maximum jump range, then reports the
 calculated route length beneath the result count.
+The EDMC plugin panel displays the remaining jumps in the active route and
+clears the count when the route is cleared.
 StarSystem body and system notes are presented in a read-only, multiline
 auto-sizing widget without a redundant `Note:` field label; note editing remains
 in the existing modal dialog. The display renders basic Markdown headings,

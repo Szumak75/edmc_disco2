@@ -19,7 +19,7 @@ from disco2.comm.messages import (
     SystemSearchMessage,
     VesselMessage,
 )
-from disco2.data import StarSystem, StarSystemData, VesselData
+from disco2.data import JumpToStarSystem, StarSystem, StarSystemData, VesselData
 from disco2.keys import ResponseDbQueryStatusKeys
 
 
@@ -220,6 +220,24 @@ class TestStarSystemDataAlias(unittest.TestCase):
         """Test that StarSystem remains an alias of StarSystemData."""
         self.assertIs(StarSystem, StarSystemData)
         self.assertIsInstance(StarSystemData(), StarSystem)
+
+    def test_remaining_jumps_are_loaded_copied_and_cleared(self) -> None:
+        """Track route jump counts from FSDTarget and clear them with route data."""
+        target = JumpToStarSystem()
+        target.update_from_event(
+            {
+                "event": "FSDTarget",
+                "StarSystem": "Synuefe HD-Y b47-1",
+                "RemainingJumpsInRoute": 2,
+            }
+        )
+
+        self.assertEqual(target.remaining_jumps_in_route, 2)
+        copied_target = target.cast_to(JumpToStarSystem)
+        self.assertEqual(copied_target.remaining_jumps_in_route, 2)
+
+        target.clear()
+        self.assertIsNone(target.remaining_jumps_in_route)
 
 
 class TestVesselMessage(unittest.TestCase):

@@ -15,12 +15,13 @@ import shutil
 import time
 import queue
 import os
+import tkinter as tk
 from typing import Dict, Any
 from pathlib import Path
 from unittest.mock import MagicMock, patch, PropertyMock
 
 from disco2.core import App, Disco2
-from disco2.data import Configuration
+from disco2.data import Configuration, JumpToStarSystem
 from disco2.comm.dispatcher import Dispatcher
 from disco2.jsktoolbox.edmctool.logs2 import LoggingServer
 from disco2.comm.messages import (
@@ -189,6 +190,46 @@ class TestDisco2(unittest.TestCase):
 
         # Cleanup
         disco.stop()
+
+    def test_plugin_panel_displays_and_clears_remaining_jumps(self) -> None:
+        """Display route jump counts, including zero, and clear them on route reset."""
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(f"Tk unavailable in test environment: {exc}")
+        root.withdraw()
+
+        disco = Disco2(app=self.app, config=self.config)
+        try:
+            frame = disco.edmc_plugin_app(root)
+            jumps_label = frame.grid_slaves(row=2, column=1)[0]
+
+            target = JumpToStarSystem()
+            target.update_from_event(
+                {
+                    "event": "FSDTarget",
+                    "StarSystem": "Synuefe HD-Y b47-1",
+                    "RemainingJumpsInRoute": 2,
+                }
+            )
+            disco._Disco2__update_location(target)
+            self.assertEqual(jumps_label.cget("text"), "2")
+
+            target.update_from_event(
+                {
+                    "event": "FSDTarget",
+                    "StarSystem": "HIP 17260",
+                    "RemainingJumpsInRoute": 0,
+                }
+            )
+            disco._Disco2__update_location(target)
+            self.assertEqual(jumps_label.cget("text"), "0")
+
+            disco._Disco2__update_location(JumpToStarSystem())
+            self.assertEqual(jumps_label.cget("text"), "")
+        finally:
+            disco.stop()
+            root.destroy()
 
     def test_journal_dispatcher_puts_item_on_queue(self) -> None:
         """Test if journal_dispatcher correctly adds an item to the queue."""

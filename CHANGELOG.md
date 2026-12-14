@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.62] - 2026-12-14
+
+### Added
+
+- Added the remaining planned jump count to the EDMC plugin panel.
+
 ## [0.9.61] - 2026-12-12
 
 ### Fixed
