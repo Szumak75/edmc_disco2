@@ -223,10 +223,27 @@ class StarSystemGui(
                     f"Processing CurrentStarSystem: {css.star_system}"
                 )
                 self.current_star_system = css
-                if self.__ss_frame:
-                    self.__ss_frame.update_display(css)
-                # Enrich with DB data
-                self._enrich_star_system_from_db(css)
+                target_reached: bool = (
+                    self.active_source == "search"
+                    and self.search_star_system_data.system_address is not None
+                    and css.system_address
+                    == self.search_star_system_data.system_address
+                )
+                if target_reached:
+                    self.logger.message_info = (
+                        f"Reached searched star system: {css.star_system}"
+                    )
+                    self.__clear_body_selection()
+                    self._set_data(key=_SSGuiKeys.ACTIVE_SOURCE, value="current")
+                if self.active_source == "current":
+                    if self.__ss_frame:
+                        self.__ss_frame.update_display(css)
+                    self._enrich_star_system_from_db(css)
+                else:
+                    self.logger.message_debug = (
+                        "Keeping searched star system displayed while travelling: "
+                        f"{self.search_star_system_data.star_system}"
+                    )
             else:
                 self.logger.message_debug = (
                     f"Ignoring non-CurrentStarSystem: {type(css)}"

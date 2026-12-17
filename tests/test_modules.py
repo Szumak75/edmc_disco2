@@ -39,6 +39,7 @@ from disco2.modules import (
     VesselProcessor,
 )
 from disco2.modules.frame_mixin import ModuleFrameMixin
+from disco2.modules.starsystem import _SSGuiKeys
 from disco2.data import (
     Configuration,
     CurrentStarSystem,
@@ -512,6 +513,76 @@ class TestVesselModule(TestModulesBase):
 
 class TestStarSystemInfoPanel(TestModulesBase):
     """Tests for StarSystem information panel presentation."""
+
+    def test_search_view_stays_frozen_until_target_system_is_reached(self) -> None:
+        """Keep the searched system displayed during intermediate jumps."""
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(f"Tk unavailable in test environment: {exc}")
+        root.withdraw()
+
+        try:
+            gui = StarSystemGui(self.app, Queue())
+            frame = gui.create_frame(parent=root)
+            with (
+                patch.object(gui, "_enrich_star_system_from_db") as enrich,
+                patch.object(frame, "update_display") as update_display,
+            ):
+                searched = SearchStarSystem()
+                searched.star_system = "Target"
+                searched.system_address = 200
+                gui.search_star_system_data = searched
+                gui._set_data(
+                    key=_SSGuiKeys.ACTIVE_SOURCE,
+                    value="search",
+                )
+
+                intermediate = CurrentStarSystem()
+                intermediate.star_system = "Intermediate"
+                intermediate.system_address = 100
+                gui.process_message(LocationMessage(star_system=intermediate))
+
+                self.assertEqual(gui.active_source, "search")
+                enrich.assert_not_called()
+                update_display.assert_not_called()
+        finally:
+            root.destroy()
+
+    def test_search_view_switches_to_current_at_target_system(self) -> None:
+        """Switch to live updates when the searched system is reached."""
+        try:
+            root = tk.Tk()
+        except tk.TclError as exc:
+            self.skipTest(f"Tk unavailable in test environment: {exc}")
+        root.withdraw()
+
+        try:
+            gui = StarSystemGui(self.app, Queue())
+            frame = gui.create_frame(parent=root)
+            with (
+                patch.object(gui, "_enrich_star_system_from_db") as enrich,
+                patch.object(frame, "update_display") as update_display,
+            ):
+                searched = SearchStarSystem()
+                searched.star_system = "Target"
+                searched.system_address = 200
+                gui.search_star_system_data = searched
+                gui._set_data(
+                    key=_SSGuiKeys.ACTIVE_SOURCE,
+                    value="search",
+                )
+
+                target = CurrentStarSystem()
+                target.star_system = "Target"
+                target.system_address = 200
+                gui.process_message(LocationMessage(star_system=target))
+
+                self.assertEqual(gui.active_source, "current")
+                enrich.assert_called_once_with(target)
+                update_display.assert_called_once_with(target)
+        finally:
+            root.destroy()
 
     def test_info_panel_row_uses_labeled_label_and_keeps_action(self) -> None:
         """Test info rows use LabeledLabel and preserve optional actions."""
