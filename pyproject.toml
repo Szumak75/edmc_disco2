@@ -1,11 +1,11 @@
 [tool.poetry]
 name = "edmc-disco2"
-version = "0.9.63"
+version = "0.9.64"
 description = "EDMC discoveries plugin"
 authors = ["Jacek 'Szumak' Kotlarski <szumak@virthost.pl>"]
 license = "MIT"
 readme = "README.md"
-packages = [{include = "edmc_disco2"}]
+package-mode = false
 
 [tool.poetry.dependencies]
 python = "^3.11"
@@ -28,7 +28,7 @@ testpaths = [
 ]
 norecursedirs = [
     "disco2/jsktoolbox",
-    "disco2/pony",
+    "disco2/pony312",
 ]
 pythonpath = [".", "../EDMarketConnector"]
 
@@ -45,16 +45,16 @@ exclude = '''
   | build
   | dist
   | disco2/jsktoolbox
-  | disco2/pony
+  | disco2/pony312
 )/
 '''
 
 [tool.isort]
-skip = ["disco2/jsktoolbox", "disco2/pony"]
+skip = ["disco2/jsktoolbox", "disco2/pony312"]
 
 [tool.mypy]
 exclude = [
     'disco2/jsktoolbox',
-    'disco2/pony',
+    'disco2/pony312',
 ]
 mypy_path = "../EDMarketConnector"
