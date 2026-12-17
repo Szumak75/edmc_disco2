@@ -829,6 +829,9 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                     elif event.get(EDKeys.STAR_SYSTEM, None):
                         name = event.get(EDKeys.STAR_SYSTEM, None)
 
+                    create_timestamp = DateTimeHelper.timestamp_formatter(
+                        event.get(EDKeys.TIMESTAMP, 0)
+                    )
                     if (
                         event.get(EDKeys.EVENT, "")
                         in EDMCEventFilter.jump_request_event_filter
@@ -838,7 +841,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                             name=name,
                             star_class=event.get(EDKeys.STAR_CLASS, ""),
                             timestamp=0,
-                            create_timestamp=0,
+                            create_timestamp=create_timestamp,
                         )
                         commit()  # Need to commit to establish ID/existence for updates
                     else:

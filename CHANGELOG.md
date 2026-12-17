@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.66] - 2026-12-17
+
+### Fixed
+
+- Preserved the first event timestamp when creating systems from jump events instead of storing `0` as `create_timestamp`.
+
 ## [0.9.65] - 2026-12-17
 
 ### Fixed

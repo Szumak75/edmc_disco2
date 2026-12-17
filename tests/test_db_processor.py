@@ -100,6 +100,40 @@ class TestDbProcessorQueries(unittest.TestCase):
             assert star_system is not None
             self.assertEqual(star_system.timestamp, 3000)
 
+    def test_archival_jump_creates_system_with_create_timestamp(self) -> None:
+        """Verify jump events preserve their first event timestamp."""
+        for system_address, event_name in (
+            (998, EDEventNames.FSD_JUMP),
+            (997, EDEventNames.CARRIER_JUMP_REQUEST),
+        ):
+            event = {
+                EDKeys.EVENT: event_name,
+                EDKeys.SYSTEM_ADDRESS: system_address,
+                EDKeys.STAR_SYSTEM: f"System {system_address}",
+                EDKeys.TIMESTAMP: 3000,
+            }
+            self.processor._handle_archival(DbArchivalMessage(data=event))
+
+        for system_address in (998, 997):
+            self.processor._handle_archival(
+                DbArchivalMessage(
+                    data={
+                        EDKeys.EVENT: EDEventNames.FSD_JUMP,
+                        EDKeys.SYSTEM_ADDRESS: system_address,
+                        EDKeys.TIMESTAMP: 4000,
+                    }
+                )
+            )
+
+        with db_session:
+            for system_address in (998, 997):
+                star_system = self.processor.entities.ESystem.get(
+                    system_address=system_address
+                )
+                self.assertIsNotNone(star_system)
+                assert star_system is not None
+                self.assertEqual(star_system.create_timestamp, 3000)
+
     def test_archival_fsd_target_creates_missing_system(self) -> None:
         """Verify targeting an unknown system initializes its timestamp."""
         event = {
