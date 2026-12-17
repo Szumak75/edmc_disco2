@@ -654,7 +654,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         # Panel UI setup goes here
         button = tk.Button(
             frame,
-            text="Disco2",
+            text="Disco 2",
             command=self.__edmc_plugin_app_action,
         )
         button.grid(row=3, column=0, columnspan=2, padx=1, pady=1, sticky=tk.EW)
