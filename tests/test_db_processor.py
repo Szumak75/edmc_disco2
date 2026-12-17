@@ -23,6 +23,7 @@ from disco2.comm.messages import (
 )
 from disco2.core import App
 from disco2.keys import EDEventNames, EDKeys, ResponseDbQueryStatusKeys
+from tests.test_support import prepare_test_log_file, stop_test_app
 
 
 class TestDbProcessorQueries(unittest.TestCase):
@@ -37,10 +38,7 @@ class TestDbProcessorQueries(unittest.TestCase):
         Path(self.plugin_dir, "data").mkdir(parents=True, exist_ok=True)
 
         self.app = App()
-        logs_dir = Path(os.path.join(self.plugin_dir, "logs"))
-        logs_dir.mkdir(parents=True, exist_ok=True)
-        filename = Path(os.path.join(logs_dir, f"{self.app.plugin_name}.log"))
-        filename.touch(exist_ok=True)
+        prepare_test_log_file(self.plugin_dir, self.app.plugin_name)
 
         self.app.plugin_dir = self.plugin_dir
         self.app.logger_engine_config.console.levels = "INFO"
@@ -82,7 +80,7 @@ class TestDbProcessorQueries(unittest.TestCase):
     def tearDown(self) -> None:
         """Clean up test fixtures."""
         if hasattr(self, "app"):
-            self.app.stop()
+            stop_test_app(self.app)
         if hasattr(self, "temp_dir") and Path(self.temp_dir).exists():
             shutil.rmtree(self.temp_dir)
 

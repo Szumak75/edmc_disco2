@@ -6,6 +6,14 @@
 
 ---
 
+## Temporary Logging
+
+Tests that create an `App` instance use a shared helper to create the temporary
+`logs` directory and log file before starting the logging server. Test teardown
+flushes and joins the logging server before removing the `/tmp` test directory.
+
+---
+
 ## ✅ Test Status
 
 ### Current Test Suite

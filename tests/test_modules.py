@@ -48,6 +48,7 @@ from disco2.data import (
     VesselData,
 )
 from disco2.widgets import LabeledLabel, NotesDisplay
+from tests.test_support import prepare_test_log_file, stop_test_app
 
 
 class TestModuleFrameMixin(unittest.TestCase):
@@ -94,12 +95,9 @@ class TestModulesBase(unittest.TestCase):
 
         # Create App instance
         self.app = App()
-        logs_dir = Path(os.path.join(self.plugin_dir, "logs"))
-        if not logs_dir.exists():
-            logs_dir.mkdir(parents=True, exist_ok=True)
-        self.logs_dir = logs_dir
-        filename = Path(os.path.join(self.logs_dir, f"{self.app.plugin_name}.log"))
-        filename.touch(exist_ok=True)
+        self.logs_dir = prepare_test_log_file(
+            self.plugin_dir, self.app.plugin_name
+        ).parent
         self.app.plugin_dir = self.plugin_dir
         self.app.logger_engine_config.console.levels = "INFO"
         self.app.logger_engine_config.debug = False
@@ -114,7 +112,7 @@ class TestModulesBase(unittest.TestCase):
         """Clean up test fixtures."""
         # Stop app
         if hasattr(self, "app"):
-            self.app.stop()
+            stop_test_app(self.app)
 
         # Remove temporary directory
         if hasattr(self, "temp_dir") and Path(self.temp_dir).exists():
@@ -136,12 +134,9 @@ class TestStatusProcessor(TestModulesBase):
 
         # Create App instance
         self.app = App()
-        logs_dir = Path(os.path.join(self.plugin_dir, "logs"))
-        if not logs_dir.exists():
-            logs_dir.mkdir(parents=True, exist_ok=True)
-        self.logs_dir = logs_dir
-        filename = Path(os.path.join(self.logs_dir, f"{self.app.plugin_name}.log"))
-        filename.touch(exist_ok=True)
+        self.logs_dir = prepare_test_log_file(
+            self.plugin_dir, self.app.plugin_name
+        ).parent
         self.app.plugin_dir = self.plugin_dir
         self.app.logger_engine_config.console.levels = "INFO"
         self.app.logger_engine_config.debug = False
@@ -156,7 +151,7 @@ class TestStatusProcessor(TestModulesBase):
         """Clean up test fixtures."""
         # Stop app
         if hasattr(self, "app"):
-            self.app.stop()
+            stop_test_app(self.app)
 
         # Remove temporary directory
         if hasattr(self, "temp_dir") and Path(self.temp_dir).exists():
@@ -255,12 +250,9 @@ class TestScreenshotProcessor(TestModulesBase):
 
         # Create App instance
         self.app = App()
-        logs_dir = Path(os.path.join(self.plugin_dir, "logs"))
-        if not logs_dir.exists():
-            logs_dir.mkdir(parents=True, exist_ok=True)
-        self.logs_dir = logs_dir
-        filename = Path(os.path.join(self.logs_dir, f"{self.app.plugin_name}.log"))
-        filename.touch(exist_ok=True)
+        self.logs_dir = prepare_test_log_file(
+            self.plugin_dir, self.app.plugin_name
+        ).parent
         self.app.plugin_dir = self.plugin_dir
         self.app.logger_engine_config.console.levels = "INFO"
         self.app.logger_engine_config.debug = False
@@ -275,7 +267,7 @@ class TestScreenshotProcessor(TestModulesBase):
         """Clean up test fixtures."""
         # Stop app
         if hasattr(self, "app"):
-            self.app.stop()
+            stop_test_app(self.app)
 
         # Remove temporary directory
         if hasattr(self, "temp_dir") and Path(self.temp_dir).exists():
@@ -337,12 +329,9 @@ class TestPicConverter(TestModulesBase):
 
         # Create App instance
         self.app = App()
-        logs_dir = Path(os.path.join(self.plugin_dir, "logs"))
-        if not logs_dir.exists():
-            logs_dir.mkdir(parents=True, exist_ok=True)
-        self.logs_dir = logs_dir
-        filename = Path(os.path.join(self.logs_dir, f"{self.app.plugin_name}.log"))
-        filename.touch(exist_ok=True)
+        self.logs_dir = prepare_test_log_file(
+            self.plugin_dir, self.app.plugin_name
+        ).parent
         self.app.plugin_dir = self.plugin_dir
         self.app.logger_engine_config.console.levels = "INFO"
         self.app.logger_engine_config.debug = False
@@ -357,7 +346,7 @@ class TestPicConverter(TestModulesBase):
         """Clean up test fixtures."""
         # Stop app
         if hasattr(self, "app"):
-            self.app.stop()
+            stop_test_app(self.app)
 
         # Remove temporary directory
         if hasattr(self, "temp_dir") and Path(self.temp_dir).exists():

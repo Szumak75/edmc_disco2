@@ -28,6 +28,7 @@ from disco2.comm.messages import (
     RawJournalMessage,
     SystemSearchMessage,
 )
+from tests.test_support import prepare_test_log_file, stop_test_app
 
 
 class TestApp(unittest.TestCase):
@@ -45,12 +46,9 @@ class TestApp(unittest.TestCase):
 
         # Create App instance
         self.app = App()
-        logs_dir = Path(os.path.join(self.plugin_dir, "logs"))
-        if not logs_dir.exists():
-            logs_dir.mkdir(parents=True, exist_ok=True)
-        self.logs_dir = logs_dir
-        filename = Path(os.path.join(self.logs_dir, f"{self.app.plugin_name}.log"))
-        filename.touch(exist_ok=True)
+        self.logs_dir = prepare_test_log_file(
+            self.plugin_dir, self.app.plugin_name
+        ).parent
         self.app.plugin_dir = self.plugin_dir
         self.app.logger_engine_config.console.levels = "INFO"
         self.app.logger_engine_config.debug = False
@@ -65,7 +63,7 @@ class TestApp(unittest.TestCase):
         """Clean up test fixtures."""
         # Stop app
         if hasattr(self, "app"):
-            self.app.stop()
+            stop_test_app(self.app)
 
         # Remove temporary directory
         if hasattr(self, "temp_dir") and Path(self.temp_dir).exists():
@@ -130,7 +128,7 @@ class TestApp(unittest.TestCase):
         app.start()
 
         # Stop should cleanup logging server
-        app.stop()
+        stop_test_app(app)
 
         # After stop, logging server should be None
         with self.assertRaises(Exception):
@@ -152,12 +150,9 @@ class TestDisco2(unittest.TestCase):
 
         # Create App instance
         self.app = App()
-        logs_dir = Path(os.path.join(self.plugin_dir, "logs"))
-        if not logs_dir.exists():
-            logs_dir.mkdir(parents=True, exist_ok=True)
-        self.logs_dir = logs_dir
-        filename = Path(os.path.join(self.logs_dir, f"{self.app.plugin_name}.log"))
-        filename.touch(exist_ok=True)
+        self.logs_dir = prepare_test_log_file(
+            self.plugin_dir, self.app.plugin_name
+        ).parent
         self.app.plugin_dir = self.plugin_dir
         self.app.logger_engine_config.console.levels = "INFO"
         self.app.logger_engine_config.debug = False
@@ -172,7 +167,7 @@ class TestDisco2(unittest.TestCase):
         """Clean up test fixtures."""
         # Stop app
         if hasattr(self, "app"):
-            self.app.stop()
+            stop_test_app(self.app)
 
         # Remove temporary directory
         if hasattr(self, "temp_dir") and Path(self.temp_dir).exists():
@@ -317,12 +312,9 @@ class TestDispatcher(unittest.TestCase):
 
         # Create App instance
         self.app = App()
-        logs_dir = Path(os.path.join(self.plugin_dir, "logs"))
-        if not logs_dir.exists():
-            logs_dir.mkdir(parents=True, exist_ok=True)
-        self.logs_dir = logs_dir
-        filename = Path(os.path.join(self.logs_dir, f"{self.app.plugin_name}.log"))
-        filename.touch(exist_ok=True)
+        self.logs_dir = prepare_test_log_file(
+            self.plugin_dir, self.app.plugin_name
+        ).parent
         self.app.plugin_dir = self.plugin_dir
         self.app.logger_engine_config.console.levels = "INFO"
         self.app.logger_engine_config.debug = False
@@ -337,7 +329,7 @@ class TestDispatcher(unittest.TestCase):
         """Clean up test fixtures."""
         # Stop app
         if hasattr(self, "app"):
-            self.app.stop()
+            stop_test_app(self.app)
 
         # Remove temporary directory
         if hasattr(self, "temp_dir") and Path(self.temp_dir).exists():
@@ -465,12 +457,9 @@ class TestIntegration(unittest.TestCase):
 
         # Create App instance
         self.app = App()
-        logs_dir = Path(os.path.join(self.plugin_dir, "logs"))
-        if not logs_dir.exists():
-            logs_dir.mkdir(parents=True, exist_ok=True)
-        self.logs_dir = logs_dir
-        filename = Path(os.path.join(self.logs_dir, f"{self.app.plugin_name}.log"))
-        filename.touch(exist_ok=True)
+        self.logs_dir = prepare_test_log_file(
+            self.plugin_dir, self.app.plugin_name
+        ).parent
         self.app.plugin_dir = self.plugin_dir
         self.app.logger_engine_config.console.levels = "INFO"
         self.app.logger_engine_config.debug = False
@@ -485,7 +474,7 @@ class TestIntegration(unittest.TestCase):
         """Clean up test fixtures."""
         # Stop app
         if hasattr(self, "app"):
-            self.app.stop()
+            stop_test_app(self.app)
 
         # Remove temporary directory
         if hasattr(self, "temp_dir") and Path(self.temp_dir).exists():
@@ -519,7 +508,7 @@ class TestIntegration(unittest.TestCase):
         disco.stop()
 
         # Stop app
-        app.stop()
+        stop_test_app(app)
 
         # After stop, logging server should be cleaned up
         with self.assertRaises(Exception):
