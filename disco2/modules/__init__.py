@@ -18,6 +18,10 @@ from typing import TYPE_CHECKING, Any, List, Dict, Tuple
 
 if TYPE_CHECKING:
     from .capi import CapiDiagnosticProcessor as CapiDiagnosticProcessor
+    from .commander import CommanderFrame as CommanderFrame
+    from .commander import CommanderGui as CommanderGui
+    from .fleet_carrier import FleetCarrierFrame as FleetCarrierFrame
+    from .fleet_carrier import FleetCarrierGui as FleetCarrierGui
     from .screenshot import PicConverter as PicConverter
     from .screenshot import ScreenshotProcessor as ScreenshotProcessor
     from .screenshot import _PCKeys as _PCKeys
@@ -33,6 +37,10 @@ if TYPE_CHECKING:
 
 __all__: List[str] = [
     "CapiDiagnosticProcessor",
+    "CommanderFrame",
+    "CommanderGui",
+    "FleetCarrierFrame",
+    "FleetCarrierGui",
     "PicConverter",
     "ScreenshotProcessor",
     "_PCKeys",
@@ -49,6 +57,10 @@ __all__: List[str] = [
 
 _EXPORT_MAP: Dict[str, Tuple[str, str]] = {
     "CapiDiagnosticProcessor": ("capi", "CapiDiagnosticProcessor"),
+    "CommanderFrame": ("commander", "CommanderFrame"),
+    "CommanderGui": ("commander", "CommanderGui"),
+    "FleetCarrierFrame": ("fleet_carrier", "FleetCarrierFrame"),
+    "FleetCarrierGui": ("fleet_carrier", "FleetCarrierGui"),
     "PicConverter": ("screenshot", "PicConverter"),
     "ScreenshotProcessor": ("screenshot", "ScreenshotProcessor"),
     "_PCKeys": ("screenshot", "_PCKeys"),

@@ -25,6 +25,8 @@ Message types:
 - StatusMessage: Transient status bar message with configurable timeout.
 - LocationMessage: Carries current/jump-to star system state for GUI routing.
 - VesselMessage: Carries full or partial vessel state for the vessel GUI.
+- CommanderDataMessage: Carries a commander CAPI snapshot for the commander GUI.
+- FleetCarrierDataMessage: Carries a fleet-carrier CAPI snapshot for its GUI.
 - NotesUpdateMessage: Requests save/update of a notes record for body or system.
 - ProbesMessage: Requests persistence of a probe scan result to TProbes.
 """
@@ -1507,6 +1509,110 @@ class CapiDataMessage(DiscoMessage):
     def __str__(self) -> str:
         """String representation for debugging."""
         return f"CapiDataMessage(event={self.event}, is_beta={self.is_beta})"
+
+
+class CommanderDataMessage(DiscoMessage):
+    """Message carrying a commander CAPI snapshot for GUI presentation."""
+
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for CommanderDataMessage internal storage."""
+
+        DATA: str = "__cmd_data__"
+        IS_BETA: str = "__cmd_is_beta__"
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(self, data: Dict[str, Any], is_beta: bool = False) -> None:
+        """Initialize CommanderDataMessage.
+
+        ### Arguments:
+        * data: Dict[str, Any] - Commander CAPI snapshot.
+        * is_beta: bool - True if the snapshot comes from the beta universe.
+        """
+        super().__init__()
+        self._set_data(key=self.__Keys.DATA, value=data, set_default_type=Dict)
+        self._set_data(key=self.__Keys.IS_BETA, value=is_beta, set_default_type=bool)
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def data(self) -> Dict[str, Any]:
+        """Get the commander CAPI snapshot.
+
+        ### Returns:
+        Dict[str, Any] - Commander snapshot data.
+        """
+        value: Optional[Dict[str, Any]] = self._get_data(key=self.__Keys.DATA)
+        if value is None:
+            return {}
+        return value
+
+    @property
+    def is_beta(self) -> bool:
+        """Get the beta-universe flag.
+
+        ### Returns:
+        bool - True when the snapshot comes from the beta universe.
+        """
+        value: Optional[bool] = self._get_data(key=self.__Keys.IS_BETA)
+        if value is None:
+            return False
+        return value
+
+    # #[PRIVATE METHODS]###################################################################
+    def __str__(self) -> str:
+        """String representation for debugging."""
+        return f"CommanderDataMessage(is_beta={self.is_beta})"
+
+
+class FleetCarrierDataMessage(DiscoMessage):
+    """Message carrying a fleet-carrier CAPI snapshot for GUI presentation."""
+
+    class __Keys(object, metaclass=ReadOnlyClass):
+        """Keys for FleetCarrierDataMessage internal storage."""
+
+        DATA: str = "__fcd_data__"
+        IS_BETA: str = "__fcd_is_beta__"
+
+    # #[CONSTRUCTOR]#######################################################################
+    def __init__(self, data: Dict[str, Any], is_beta: bool = False) -> None:
+        """Initialize FleetCarrierDataMessage.
+
+        ### Arguments:
+        * data: Dict[str, Any] - Fleet-carrier CAPI snapshot.
+        * is_beta: bool - True if the snapshot comes from the beta universe.
+        """
+        super().__init__()
+        self._set_data(key=self.__Keys.DATA, value=data, set_default_type=Dict)
+        self._set_data(key=self.__Keys.IS_BETA, value=is_beta, set_default_type=bool)
+
+    # #[PUBLIC PROPERTIES]#################################################################
+    @property
+    def data(self) -> Dict[str, Any]:
+        """Get the fleet-carrier CAPI snapshot.
+
+        ### Returns:
+        Dict[str, Any] - Fleet-carrier snapshot data.
+        """
+        value: Optional[Dict[str, Any]] = self._get_data(key=self.__Keys.DATA)
+        if value is None:
+            return {}
+        return value
+
+    @property
+    def is_beta(self) -> bool:
+        """Get the beta-universe flag.
+
+        ### Returns:
+        bool - True when the snapshot comes from the beta universe.
+        """
+        value: Optional[bool] = self._get_data(key=self.__Keys.IS_BETA)
+        if value is None:
+            return False
+        return value
+
+    # #[PRIVATE METHODS]###################################################################
+    def __str__(self) -> str:
+        """String representation for debugging."""
+        return f"FleetCarrierDataMessage(is_beta={self.is_beta})"
 
 
 # #[EOF]#############################################################################

@@ -21,13 +21,16 @@ from unittest.mock import MagicMock, patch, PropertyMock, call
 from disco2.core import App
 from disco2.comm.queuetool_adapter import DiscoMessageQueue
 from disco2.comm.messages import (
+    CapiDataMessage,
+    CommanderDataMessage,
     DbResponseMessage,
+    FleetCarrierDataMessage,
     LocationMessage,
     RawJournalMessage,
     StatusMessage,
     VesselMessage,
 )
-from disco2.keys import ResponseDbQueryStatusKeys
+from disco2.keys import EDCapiEventNames, ResponseDbQueryStatusKeys
 from disco2.modules import StarSystemGui, StatusClientMixin, SystemSearchGui
 from disco2.modules import (
     PicConverter,
@@ -37,6 +40,8 @@ from disco2.modules import (
     VesselGui,
     VesselProcessor,
 )
+from disco2.modules import CapiDiagnosticProcessor
+from disco2.modules import capi as capi_module
 from disco2.modules.frame_mixin import ModuleFrameMixin
 from disco2.modules.starsystem import _SSGuiKeys
 from disco2.data import (
@@ -118,6 +123,41 @@ class TestModulesBase(unittest.TestCase):
         # Remove temporary directory
         if hasattr(self, "temp_dir") and Path(self.temp_dir).exists():
             shutil.rmtree(self.temp_dir)
+
+
+class TestCapiDiagnosticProcessor(TestModulesBase):
+    """Tests for CAPI persistence and typed GUI fan-out."""
+
+    def test_process_entry_emits_typed_display_message_after_persistence(self) -> None:
+        """Persisted CAPI snapshots are routed to their dedicated GUI queue."""
+        processor = CapiDiagnosticProcessor(self.app)
+        payload = {"commander": {"name": "Szumak"}}
+
+        with patch.object(capi_module, "_LOG_DIR", self.temp_dir):
+            processor._process_entry(
+                CapiDataMessage(
+                    event=EDCapiEventNames.CMDR_DATA,
+                    data=payload,
+                )
+            )
+
+        output = processor.commander_queue.get(timeout=1.0)
+        self.assertIsInstance(output, CommanderDataMessage)
+        self.assertEqual(output.data, payload)
+        self.assertTrue(Path(self.temp_dir, "edmc_disco2_cmdr_data.jsonl").exists())
+
+        carrier_payload = {"name": {"callsign": "V1K-33K"}}
+        with patch.object(capi_module, "_LOG_DIR", self.temp_dir):
+            processor._process_entry(
+                CapiDataMessage(
+                    event=EDCapiEventNames.FC_DATA,
+                    data=carrier_payload,
+                )
+            )
+
+        carrier_output = processor.fleet_carrier_queue.get(timeout=1.0)
+        self.assertIsInstance(carrier_output, FleetCarrierDataMessage)
+        self.assertEqual(carrier_output.data, carrier_payload)
 
 
 class TestStatusProcessor(TestModulesBase):

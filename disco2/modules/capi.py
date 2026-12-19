@@ -23,7 +23,11 @@ import time
 
 from typing import TYPE_CHECKING, Optional
 
-from disco2.comm.messages import CapiDataMessage
+from disco2.comm.messages import (
+    CapiDataMessage,
+    CommanderDataMessage,
+    FleetCarrierDataMessage,
+)
 from disco2.comm.queuetool_adapter import (
     CapiDataMessageWorker,
     DiscoMessageQueue,
@@ -59,6 +63,8 @@ class CapiDiagnosticProcessor(ThBaseObject, LoggingComponentMixin):
         INPUT_QUEUE: str = "__cdp_input_queue__"
         BRIDGE: str = "__cdp_queue_bridge__"
         TRANSPORT_QUEUE: str = "__cdp_transport_queue__"
+        COMMANDER_QUEUE: str = "__cdp_commander_queue__"
+        FLEET_CARRIER_QUEUE: str = "__cdp_fleet_carrier_queue__"
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, app: "App") -> None:
@@ -85,6 +91,16 @@ class CapiDiagnosticProcessor(ThBaseObject, LoggingComponentMixin):
             value=MessageQueue(),
             set_default_type=MessageQueue,
         )
+        self._set_data(
+            key=self.__Keys.COMMANDER_QUEUE,
+            value=DiscoMessageQueue(),
+            set_default_type=DiscoMessageQueue,
+        )
+        self._set_data(
+            key=self.__Keys.FLEET_CARRIER_QUEUE,
+            value=DiscoMessageQueue(),
+            set_default_type=DiscoMessageQueue,
+        )
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
@@ -101,6 +117,42 @@ class CapiDiagnosticProcessor(ThBaseObject, LoggingComponentMixin):
         if value is None:
             raise Raise.error(
                 "Input queue not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return value
+
+    @property
+    def commander_queue(self) -> MessageQueue:
+        """Get the commander GUI output queue.
+
+        ### Returns:
+        MessageQueue - Queue carrying CommanderDataMessage objects.
+        """
+        value: Optional[MessageQueue] = self._get_data(key=self.__Keys.COMMANDER_QUEUE)
+        if value is None:
+            raise Raise.error(
+                "Commander output queue not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return value
+
+    @property
+    def fleet_carrier_queue(self) -> MessageQueue:
+        """Get the fleet-carrier GUI output queue.
+
+        ### Returns:
+        MessageQueue - Queue carrying FleetCarrierDataMessage objects.
+        """
+        value: Optional[MessageQueue] = self._get_data(
+            key=self.__Keys.FLEET_CARRIER_QUEUE
+        )
+        if value is None:
+            raise Raise.error(
+                "Fleet-carrier output queue not initialized",
                 RuntimeError,
                 self._c_name,
                 currentframe(),
@@ -173,6 +225,16 @@ class CapiDiagnosticProcessor(ThBaseObject, LoggingComponentMixin):
         except OSError as exc:
             self.logger.message_error = (
                 f"Failed to write CAPI data to {log_path}: {exc}"
+            )
+            return
+
+        if message.event == EDCapiEventNames.CMDR_DATA:
+            self.commander_queue.put(
+                CommanderDataMessage(data=message.data, is_beta=message.is_beta)
+            )
+        elif message.event == EDCapiEventNames.FC_DATA:
+            self.fleet_carrier_queue.put(
+                FleetCarrierDataMessage(data=message.data, is_beta=message.is_beta)
             )
 
     def _run(self) -> None:

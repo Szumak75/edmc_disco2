@@ -21,6 +21,11 @@ between workers. The current boundary is transitional: journal and CAPI
 messages still contain the original payload as `Dict[str, Any]`, but that
 payload is wrapped and routed through a typed message object.
 
+Raw CAPI data has two explicit paths. `CapiDataMessage` is consumed by
+`CapiDiagnosticProcessor` for JSONL persistence. After the write succeeds, the
+processor emits `CommanderDataMessage` or `FleetCarrierDataMessage` to the
+dedicated GUI queue. The GUI modules never consume the raw CAPI message.
+
 ## Message model
 
 `DiscoMessage` is a `BData`-based base class. It assigns every message a
@@ -58,6 +63,21 @@ InputDispatcher.input_queue
         |       +--> MainDialog output/info queues
         |       +--> VesselProcessor queue
         |       +--> StatusProcessor queue
+```
+
+CAPI snapshots follow a direct processor-to-GUI path:
+
+```text
+EDMC capi callback
+        |
+        v
+CapiDataMessage -> CapiDiagnosticProcessor -> JSONL file
+                                      |
+                                      +--> CommanderDataMessage
+                                      |       -> CommanderGui queue
+                                      |
+                                      +--> FleetCarrierDataMessage
+                                              -> FleetCarrierGui queue
         |
         +--> NotesUpdateMessage/ProbesMessage -> DbProcessor.input_queue
 ```
@@ -103,6 +123,8 @@ originating session.
 | `StarSystemGui` | Dedicated GUI queue | Star-system worker |
 | `SystemSearchGui` | Dedicated location/output queue | System-search worker |
 | `CapiDiagnosticProcessor` | Dedicated CAPI queue | CAPI worker |
+| `CommanderGui` | Dedicated commander snapshot queue | Commander GUI worker |
+| `FleetCarrierGui` | Dedicated fleet-carrier snapshot queue | Fleet-carrier GUI worker |
 
 Tk widgets must be updated from the Tk event loop. Worker code should pass
 messages or schedule callbacks rather than directly manipulating widgets.

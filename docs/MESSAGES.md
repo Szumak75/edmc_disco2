@@ -36,7 +36,9 @@ DiscoMessage
 ├── VesselMessage
 ├── NotesUpdateMessage
 ├── ProbesMessage
-└── CapiDataMessage
+├── CapiDataMessage
+├── CommanderDataMessage
+└── FleetCarrierDataMessage
 ```
 
 ## Input and processing messages
@@ -104,6 +106,26 @@ VesselMessage(vessel_data: VesselData)
 
 Carries a normalized `VesselData` update from `VesselProcessor` to
 `VesselGui`.
+
+### `CommanderDataMessage`
+
+```python
+CommanderDataMessage(data: Dict[str, Any], is_beta: bool = False)
+```
+
+Carries a commander CAPI snapshot from `CapiDiagnosticProcessor` to
+`CommanderGui`. The raw snapshot is persisted first; this message is emitted
+only after successful JSONL persistence.
+
+### `FleetCarrierDataMessage`
+
+```python
+FleetCarrierDataMessage(data: Dict[str, Any], is_beta: bool = False)
+```
+
+Carries a fleet-carrier CAPI snapshot from `CapiDiagnosticProcessor` to
+`FleetCarrierGui`. The raw snapshot is persisted first; this message is emitted
+only after successful JSONL persistence.
 
 ### `NotesUpdateMessage`
 

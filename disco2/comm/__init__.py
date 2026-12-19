@@ -12,7 +12,8 @@ Exports all public classes from the comm subsystem:
 - Messages: DiscoMessage, RawJournalMessage, DbArchivalMessage,
   ScreenshotProcessingMessage, GuiUpdateMessage, DbQueryMessage,
   DbResponseMessage, ScanMessage, InfoMessage, StatusMessage, LocationMessage,
-  VesselMessage, NotesUpdateMessage, ProbesMessage
+  VesselMessage, CommanderDataMessage, FleetCarrierDataMessage,
+  NotesUpdateMessage, ProbesMessage
 - Mixins: MessageConsumerMixin, MessageProducerMixin, QueryableMixin
 - Tk Mixins: TkConsumerMixin, TkQueryableMixin
 """
@@ -28,7 +29,9 @@ if TYPE_CHECKING:
         DbArchivalMessage,
         DbQueryMessage,
         DbResponseMessage,
+        CommanderDataMessage,
         DiscoMessage,
+        FleetCarrierDataMessage,
         GuiUpdateMessage,
         InfoMessage,
         LocationMessage,
@@ -64,6 +67,8 @@ __all__: List[str] = [
     "ProbesMessage",
     "StatusMessage",
     "VesselMessage",
+    "CommanderDataMessage",
+    "FleetCarrierDataMessage",
     "MessageConsumerMixin",
     "MessageProducerMixin",
     "QueryableMixin",
@@ -92,6 +97,8 @@ _EXPORT_MAP: Dict[str, Tuple[str, str]] = {
     "ProbesMessage": ("messages", "ProbesMessage"),
     "StatusMessage": ("messages", "StatusMessage"),
     "VesselMessage": ("messages", "VesselMessage"),
+    "CommanderDataMessage": ("messages", "CommanderDataMessage"),
+    "FleetCarrierDataMessage": ("messages", "FleetCarrierDataMessage"),
     "MessageConsumerMixin": ("mixins", "MessageConsumerMixin"),
     "MessageProducerMixin": ("mixins", "MessageProducerMixin"),
     "QueryableMixin": ("mixins", "QueryableMixin"),

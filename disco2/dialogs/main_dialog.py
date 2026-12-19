@@ -36,6 +36,7 @@ if TYPE_CHECKING:
         StarSystemGui,
         VesselGui,
         VesselProcessor,
+        CapiDiagnosticProcessor,
     )
     from disco2.core import App
 
@@ -72,6 +73,10 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         TAB_FORM: str = "__tab_form__"
         VESSEL_GUI: str = "__vessel_gui__"
         VESSEL_TAB: str = "__vessel_tab__"
+        COMMANDER_GUI: str = "__commander_gui__"
+        COMMANDER_TAB: str = "__commander_tab__"
+        FLEET_CARRIER_GUI: str = "__fleet_carrier_gui__"
+        FLEET_CARRIER_TAB: str = "__fleet_carrier_tab__"
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(
@@ -82,6 +87,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         starsystem_queue: MessageQueue,
         system_search_queue: MessageQueue,
         vessel_processor: Optional["VesselProcessor"],
+        capi_processor: Optional["CapiDiagnosticProcessor"],
         configuration: "Configuration",
     ) -> None:
         """Initialize the main dialog.
@@ -145,6 +151,25 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
                 key=self.__Keys.VESSEL_GUI,
                 value=vessel_gui,
                 set_default_type=VesselGui,
+            )
+
+        if app and capi_processor is not None:
+            from disco2.modules import CommanderGui, FleetCarrierGui
+
+            commander_gui = CommanderGui(app, capi_processor.commander_queue)
+            commander_gui.start_worker()
+            self._set_data(
+                key=self.__Keys.COMMANDER_GUI,
+                value=commander_gui,
+                set_default_type=CommanderGui,
+            )
+
+            fleet_carrier_gui = FleetCarrierGui(app, capi_processor.fleet_carrier_queue)
+            fleet_carrier_gui.start_worker()
+            self._set_data(
+                key=self.__Keys.FLEET_CARRIER_GUI,
+                value=fleet_carrier_gui,
+                set_default_type=FleetCarrierGui,
             )
 
         if app and system_search_queue is not None:
@@ -416,6 +441,18 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         if vessel_gui:
             vessel_gui.stop()  # type: ignore[union-attr]
 
+        commander_gui: Optional[object] = self._get_data(
+            key=self.__Keys.COMMANDER_GUI, default_value=None
+        )
+        if commander_gui:
+            commander_gui.stop()  # type: ignore[union-attr]
+
+        fleet_carrier_gui: Optional[object] = self._get_data(
+            key=self.__Keys.FLEET_CARRIER_GUI, default_value=None
+        )
+        if fleet_carrier_gui:
+            fleet_carrier_gui.stop()  # type: ignore[union-attr]
+
         try:
             self.__info_msg_stop_event.set()
         except RuntimeError:
@@ -643,6 +680,44 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
             self._set_data(
                 key=self.__Keys.VESSEL_TAB,
                 value=FormContainer(self.__tabbed_form.add_tab("Vessel")),
+                set_default_type=FormContainer,
+            )
+
+        commander_gui = self._get_data(
+            key=self.__Keys.COMMANDER_GUI, default_value=None
+        )
+        if commander_gui:
+            commander_frame = commander_gui.create_frame(parent=self.__tabbed_form)
+            commander_container = FormContainer(
+                self.__tabbed_form.add_tab(
+                    commander_gui.tab_title, frame=commander_frame
+                )
+            )
+            commander_gui.set_tab_binding(self.__tabbed_form, commander_container.idx)
+            self._set_data(
+                key=self.__Keys.COMMANDER_TAB,
+                value=commander_container,
+                set_default_type=FormContainer,
+            )
+
+        fleet_carrier_gui = self._get_data(
+            key=self.__Keys.FLEET_CARRIER_GUI, default_value=None
+        )
+        if fleet_carrier_gui:
+            fleet_carrier_frame = fleet_carrier_gui.create_frame(
+                parent=self.__tabbed_form
+            )
+            fleet_carrier_container = FormContainer(
+                self.__tabbed_form.add_tab(
+                    fleet_carrier_gui.tab_title, frame=fleet_carrier_frame
+                )
+            )
+            fleet_carrier_gui.set_tab_binding(
+                self.__tabbed_form, fleet_carrier_container.idx
+            )
+            self._set_data(
+                key=self.__Keys.FLEET_CARRIER_TAB,
+                value=fleet_carrier_container,
                 set_default_type=FormContainer,
             )
 

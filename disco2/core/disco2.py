@@ -323,6 +323,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
                 starsystem_queue=starsystem_queue,
                 system_search_queue=self._system_search_queue,
                 vessel_processor=vessel_processor,
+                capi_processor=self._capi_processor,
                 configuration=configuration,
             )
 

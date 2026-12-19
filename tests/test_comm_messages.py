@@ -14,6 +14,8 @@ from disco2.comm.messages import (
     DiscoMessage,
     DbQueryMessage,
     DbResponseMessage,
+    CommanderDataMessage,
+    FleetCarrierDataMessage,
     ScreenshotProcessingMessage,
     SystemSearchMessage,
     VesselMessage,
@@ -52,6 +54,28 @@ class TestDiscoMessage(unittest.TestCase):
     def test_is_queue_tool_message(self):
         """Expose domain messages as QueueTool application messages."""
         self.assertIsInstance(DiscoMessage(), Message)
+
+
+class TestCapiDisplayMessages(unittest.TestCase):
+    """Test typed CAPI display message contracts."""
+
+    def test_commander_message_preserves_snapshot_and_beta_flag(self):
+        """Commander snapshots are carried by a dedicated message type."""
+        payload = {"commander": {"name": "Szumak", "credits": 10}}
+        message = CommanderDataMessage(data=payload, is_beta=True)
+
+        self.assertIsInstance(message, DiscoMessage)
+        self.assertEqual(message.data, payload)
+        self.assertTrue(message.is_beta)
+
+    def test_fleet_carrier_message_preserves_snapshot_and_beta_flag(self):
+        """Fleet-carrier snapshots are carried by a dedicated message type."""
+        payload = {"name": {"callsign": "V1K-33K"}, "state": "normalOperation"}
+        message = FleetCarrierDataMessage(data=payload)
+
+        self.assertIsInstance(message, DiscoMessage)
+        self.assertEqual(message.data, payload)
+        self.assertFalse(message.is_beta)
 
 
 class TestDbQueryMessage(unittest.TestCase):
