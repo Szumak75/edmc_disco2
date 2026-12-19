@@ -1,8 +1,8 @@
 # EDMC-Disco2 Plugin TODO
 
 **Author:**  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
-**Version:** 0.3.20
-**Last Updated:** 2026-12-12
+**Version:** 0.9.68
+**Last Updated:** 2026-12-19
 
 ## ⚠️ CRITICAL NOTICE - External Libraries
 
@@ -127,6 +127,61 @@ following improvements are needed before `search_star_system` is considered comp
 
 ---
 
+#### Inter-thread Communication and Message Contracts
+
+The current implementation uses typed `Messages` for the main routing paths, but
+several message classes still carry generic payloads. The following items are
+required to complete the migration toward explicit, worker-specific contracts:
+
+- [ ] **Replace `RawJournalMessage.raw_data`**
+  Introduce typed journal event messages or a validated event envelope so workers
+  do not inspect an untyped `Dict[str, Any]` payload.
+
+- [ ] **Replace generic database archival payloads**
+  Split `DbArchivalMessage.data` into dedicated messages or domain objects for
+  each archival data family, with validation at message construction time.
+
+- [ ] **Replace generic scan and CAPI payloads**
+  Define typed contracts for `ScanMessage.scan_data` and
+  `CapiDataMessage.data`, including explicit handling of incomplete or rejected
+  external data.
+
+- [ ] **Replace `DbQueryMessage.query_object: Any`**
+  Define dedicated query message classes per supported query operation and
+  typed response data for each operation. Preserve request-reply behavior while
+  removing worker-side `Any` dispatch.
+
+- [ ] **Define response and error contracts**
+  Replace loosely structured response data where possible with typed response
+  messages. Document which failures are represented in the response, which are
+  logged, and which are propagated to the caller.
+
+- [ ] **Document and test ordering guarantees**
+  Preserve FIFO ordering within one queue and explicitly define whether any
+  cross-queue ordering is required. Add focused tests for fan-out behavior and
+  ordering assumptions.
+
+- [ ] **Complete shutdown semantics**
+  Ensure every producer and consumer has a documented shutdown sequence, drains
+  or deliberately discards pending messages according to policy, and cannot
+  leave request callers blocked during worker termination.
+
+- [ ] **Define backpressure and failure policy**
+  Decide whether queues remain unbounded. If bounded queues, retries,
+  acknowledgements, priorities, or dead-letter handling are introduced, specify
+  ownership, observability, and behavior during shutdown.
+
+- [ ] **Add message contract tests**
+  Verify constructor validation, accepted field types, routing filters,
+  request-reply correlation, and malformed-message handling for every public
+  message class.
+
 ## Known Issues
 
-*No critical issues currently tracked.*
+- The migration from generic payloads to dedicated domain messages is incomplete;
+  the remaining boundaries are listed above.
+- Queue behavior is currently best-effort: queues are unbounded, there is no
+  retry or acknowledgement mechanism, and cross-queue global ordering is not
+  guaranteed.
+- Some worker shutdown paths do not provide the same drain guarantees as
+  `DbProcessor`; this needs to be made explicit and covered by tests.
