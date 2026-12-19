@@ -632,5 +632,5 @@ with db_session:
 
 - [Pony ORM Documentation](https://docs.ponyorm.org/)
 - [Elite Dangerous Journal Documentation](https://elite-journal.readthedocs.io/)
-- `disco2/database.py` - Database management
+- `disco2/comm/db_processor.py` - Database management and queued operations
 - `disco2/jsktoolbox/edmctool/ed_keys.py` - Journal event key constants

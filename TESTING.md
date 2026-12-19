@@ -222,12 +222,12 @@ def test_screenshot_processor_message_handling(self):
 1. **BData Type Constraint Error**
    - **Issue:** Attempted to overwrite type from `Optional[LoggingServer]` to `LoggingServer`
    - **Fix:** Removed `set_default_type` parameter in `commit()` method
-   - **File:** `disco2/engines.py:106`
+   - **File:** `disco2/core/app.py`
 
 2. **plugin_dir Returns Empty String**
    - **Issue:** Property returned `""` instead of `None` when not set
    - **Fix:** Changed return type to `Optional[str]` and removed empty string conversion
-   - **File:** `disco2/engines.py:237`
+   - **File:** `disco2/core/app.py`
 
 3. **App Global Variable None in Tests**
    - **Issue:** Tests set `load.app = None` but `plugin_start3()` expected initialized app

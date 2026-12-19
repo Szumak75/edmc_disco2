@@ -1,6 +1,6 @@
 # EDMC-Disco2 Plugin
 
-**Version:** 0.9.64
+**Version:** 0.9.67
 **Author:** Jacek 'Szumak' Kotlarski  
 **License:** MIT
 
@@ -57,10 +57,16 @@ Elite Dangerous Market Connector (EDMC) plugin for tracking discoveries and expl
 
 Complete documentation for developing and extending the plugin:
 
-- **[Engines Module](docs/ENGINES.md)** - Core application architecture
+- **[Communication Architecture](docs/COMM.md)** - Current queue and message model
+  - Typed message boundary
+  - Input routing and output broadcast
+  - Database request-reply flow
+  - Ordering and lifecycle semantics
+
+- **[Engines Module](docs/ENGINES.md)** - Core application and dispatcher lifecycle
   - App class - Lifecycle management
   - Disco2 class - Journal controller
-  - EdJournalDispatcher class - Background processing
+  - Dispatcher classes - Input and output processing
   - Logging infrastructure
   - Complete usage examples
 
@@ -70,18 +76,17 @@ Complete documentation for developing and extending the plugin:
   - Queue-based communication patterns
   - Thread management and lifecycle
 
-- **[Database Module](docs/DATABASE.md)** - Persistent storage infrastructure
-  - DatabaseManager - Connection and initialization
+- **[Database Module](docs/DATABASE.md)** - Persistent storage and DB message flow
+  - Database initialization and connection ownership
   - DbProcessor - Background database operations
   - Pony ORM integration
   - Schema definition and queries
   - Threading and queue architecture
 
-- **[Messages Module](docs/MESSAGES.md)** - Messaging infrastructure
-  - StatusMessage - UI status updates
-  - CurrentStarSystemMessage - Current system tracking
-  - JumpToStarSystemMessage - Jump target tracking
-  - Type-safe communication patterns
+- **[Messages Module](docs/MESSAGES.md)** - Current message class reference
+  - Input, processing, GUI and query messages
+  - Typed routing contracts
+  - Remaining raw-payload migration boundaries
 
 - **[Dependencies Documentation](docs/DEPENDENCIES.md)** - Comprehensive guide to all dependencies
   - EDMC API modules and their usage

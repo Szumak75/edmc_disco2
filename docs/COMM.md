@@ -1,214 +1,142 @@
-# System Komunikacji i Wymiany Danych
+# Communication Architecture
 
-**Wersja dokumentu:** 1.1 (Draft)
-**Data:** 2026-02-09
-**Status:** Propozycja Architektury
+**Source:** `disco2/comm/`
+**Status:** Current implementation
+**Last reviewed:** 2026-12-19
 
----
+## Purpose
 
-## 1. Koncepcja Architektoniczna
+EDMC-Disco2 uses typed message objects and thread-safe `queue.Queue`
+instances to separate EDMC callbacks, background processors, database access
+and GUI consumers. The communication layer is implemented in:
 
-System opiera się na modelu **Message-Driven Architecture** z centralnym Dispatcherem pełniącym rolę orkiestratora.
+- `disco2/comm/messages.py` - message classes;
+- `disco2/comm/dispatcher.py` - input routing and output broadcasting;
+- `disco2/comm/mixins.py` - producer, consumer and request-reply helpers;
+- `disco2/comm/widgets.py` - Tkinter polling helpers;
+- `disco2/comm/db_processor.py` - serialized database worker.
 
-### Główne Założenia
-1.  **Wszystko jest obiektem:** Eliminujemy przesyłanie surowych słowników (`Dict`). Każda informacja to typowany obiekt DTO (Data Transfer Object).
-2.  **Dispatcher jako "Smart Broker":** Dispatcher nie tylko przekazuje wiadomości, ale analizuje ich treść, decyduje o trasowaniu i ewentualnie transformuje dane (np. `JournalMessage` -> `GuiUpdateMessage`).
-3.  **Sekwencyjność Bazy Danych:** Dostęp do SQLite jest ściśle kolejkowany.
-4.  **Asynchroniczność GUI:** Interfejs nie może być blokowany przez operacje w tle.
+The target direction is to pass only dedicated `DiscoMessage` subclasses
+between workers. The current boundary is transitional: journal and CAPI
+messages still contain the original payload as `Dict[str, Any]`, but that
+payload is wrapped and routed through a typed message object.
 
----
+## Message model
 
-## 2. Wzorce Komunikacji
+`DiscoMessage` is a `BData`-based base class. It assigns every message a
+unique string `id` and a creation `timestamp`. Concrete messages expose
+typed properties and are selected by the receiving worker with
+`isinstance()`.
 
-W systemie wyróżniamy dwa główne wzorce komunikacji:
+Messages are not dataclasses and the communication layer does not treat them
+as immutable values. The documented contract is that a producer constructs a
+message once and a consumer reads its public properties.
 
-### A. Wzorzec "Fire-and-Forget" (Zdarzenia)
-Używany dla danych przychodzących z gry (Journal) oraz notyfikacji.
-*   **Nadawca:** `load.py` (Client)
-*   **Pośrednik:** Dispatcher
-*   **Odbiorcy:** Procesory (DB, Screenshot), GUI.
-*   **Przepływ:** Jeden komunikat wejściowy może wygenerować wiele komunikatów wyjściowych do różnych kolejek (**Fan-out**).
+The current message catalogue is documented in [MESSAGES.md](MESSAGES.md).
 
-### B. Wzorzec "Request-Reply" (Zapytania)
-Używany gdy GUI potrzebuje danych z bazy (np. "pokaż historię skoków").
-*   **Nadawca:** GUI (np. `HistoryTab`)
-*   **Wykonawca:** `DbProcessor`
-*   **Mechanizm:**
-    1. GUI tworzy tymczasową kolejkę zwrotną.
-    2. GUI wysyła `DbQueryMessage` zawierający **Obiekt Zapytania** (np. `QStarSystem`) oraz `reply_queue`.
-    3. Dispatcher przekazuje zapytanie do `DbProcessor`.
-    4. `DbProcessor` wykonuje zapytanie w `db_session`.
-    5. **Kluczowe:** `DbProcessor` serializuje wynik (np. metodą `.to_dict()` z Pony ORM) do bezpiecznej struktury danych (DTO/Dict), aby uniknąć problemów z *lazy loading* po zamknięciu sesji.
-    6. `DbProcessor` odsyła `DbResponseMessage` z danymi bezpośrednio do `reply_queue`.
+## Main data path
 
----
-
-## 3. Hierarchia Klas Wiadomości
-
-Wszystkie komunikaty dziedziczą po klasie bazowej.
-
-### Klasa Bazowa
-```python
-@dataclass
-class DiscoMessage:
-    id: str = field(default_factory=lambda: str(uuid.uuid4()))
-    timestamp: float = field(default_factory=time.time)
+```text
+EDMC journal_entry()
+        |
+        v
+Disco2.journal_dispatcher()
+        |
+        v
+InputDispatcher.input_queue
+        |
+        +--> DbArchivalMessage ------> DbProcessor.input_queue
+        +--> ScreenshotProcessingMessage -> ScreenshotProcessor.input_queue
+        +--> RawJournalMessage ------> VesselProcessor.input_queue
+        +--> Scan/Location/Info/Status/Refresh
+        |       |
+        |       v
+        |   OutputDispatcher.input_queue
+        |       |
+        |       +--> StarSystemGui queue
+        |       +--> SystemSearchGui queue
+        |       +--> MainDialog output/info queues
+        |       +--> VesselProcessor queue
+        |       +--> StatusProcessor queue
+        |
+        +--> NotesUpdateMessage/ProbesMessage -> DbProcessor.input_queue
 ```
 
-### Typy Komunikatów
+`InputDispatcher` owns the first routing decision. For a journal event it
+may create multiple message objects, which is intentional fan-out. Each
+destination has its own queue.
 
-#### 1. Komunikaty Wejściowe (Input)
-Generowane przez `load.py`.
+`OutputDispatcher` is a broadcast dispatcher, not a keyed router. Every
+registered consumer queue receives every output message. Consumers filter
+messages by class in their `process_message()` method.
 
-*   **`RawJournalMessage(DiscoMessage)`**
-    *   `cmdr: str`
-    *   `is_beta: bool`
-    *   `raw_data: Dict[str, Any]` (oryginalny JSON)
-    *   *Metoda:* `get_event_type() -> str`
+## Request-reply path
 
-#### 2. Komunikaty Wewnętrzne/Przetwarzania (Processing)
-Generowane przez Dispatchera po analizie wejścia.
+Database queries use a one-shot reply queue:
 
-*   **`DbArchivalMessage(DiscoMessage)`** - Do `DbProcessor`
-    *   `data: Dict` (dane przygotowane do zapisu)
-    *   `table_name: str` (opcjonalnie, jeśli dispatcher decyduje o tabeli)
+1. A caller creates a `Queue`.
+2. It constructs `DbQueryMessage(query_object, reply_queue)`.
+3. The message is sent to `InputDispatcher.input_queue`.
+4. `InputDispatcher` forwards it to `DbProcessor.input_queue`.
+5. `DbProcessor` executes the query inside `db_session`.
+6. The processor places a `DbResponseMessage` on the supplied reply queue.
 
-*   **`ScreenshotProcessingMessage(DiscoMessage)`** - Do `ScreenshotProcessor`
-    *   `filename: str`
-    *   `system: str`
-    *   `body: str`
+`SystemSearchMessage` uses the same direct reply-queue pattern with strongly
+typed search and pagination fields. `TkQueryableMixin` provides polling with
+`widget.after()`; `QueryableMixin.query_database()` is blocking and must not
+be called from the Tk main thread.
 
-*   **`GuiUpdateMessage(DiscoMessage)`** - Do wątku GUI
-    *   `widget_id: str` (target)
-    *   `key: str`
-    *   `value: Any`
+Query results are materialized before the response is sent. Pony ORM entities
+must not cross the worker boundary because relation access may require the
+originating session.
 
-#### 3. Komunikaty Zapytań (Query)
-Generowane przez GUI, kierowane do Bazy.
+## Thread ownership
 
-*   **`DbQueryMessage(DiscoMessage)`**
-    *   `query_object: Any` (np. instancja `QStarSystem` z kryteriami wyszukiwania)
-    *   `reply_queue: Queue`
-    *   *Uwaga:* Obiekt `query_object` definiuje czego szukamy.
+| Component | Input queue | Processing context |
+| --- | --- | --- |
+| `InputDispatcher` | Main dispatcher queue | `InputDispatcherThread` |
+| `OutputDispatcher` | Output dispatcher queue | `OutputDispatcherThread` |
+| `DbProcessor` | Registered DB queue | `DbProcessorThread` |
+| `ScreenshotProcessor` | Registered screenshot queue | `ScreenshotProcessorThread` |
+| `VesselProcessor` | Registered broadcast queue | `VesselProcessor-Thread` |
+| `StatusProcessor` | Registered broadcast queue | Status worker |
+| `StarSystemGui` | Dedicated GUI queue | Star-system worker |
+| `SystemSearchGui` | Dedicated location/output queue | System-search worker |
+| `CapiDiagnosticProcessor` | Dedicated CAPI queue | CAPI worker |
 
-*   **`DbResponseMessage(DiscoMessage)`**
-    *   `status: str` (OK/ERROR)
-    *   `data: Union[Dict, List[Dict], None]` (Zmaterializowane dane, nie obiekty `db.Entity`!)
-    *   `error_msg: Optional[str]`
+Tk widgets must be updated from the Tk event loop. Worker code should pass
+messages or schedule callbacks rather than directly manipulating widgets.
 
----
+## Ordering and delivery semantics
 
-## 4. Architektura Wątków i Dispatchera
+- `Queue` preserves FIFO order only within one queue.
+- Fan-out does not provide a global ordering across destination queues.
+- There is no acknowledgement, retry, priority or persistence mechanism.
+- Queues are currently unbounded `Queue()` instances.
+- Output broadcast can deliver messages to consumers that do not use them.
+- Consumers are responsible for filtering, debouncing and handling stale
+  messages.
 
-### 4.1. Model Dwuwątkowy Dispatchera
+Consequently, a GUI message and a database write created from the same journal
+event may be processed at different times. Code must not infer completion of
+one queue from observation of another queue.
 
-Zgodnie z wymaganiami, Dispatcher zostanie podzielony na dwa niezależne tory przetwarzania (wątki), aby oddzielić obsługę żądań od dystrybucji zdarzeń zwrotnych.
+## Lifecycle
 
-#### A. Input Dispatcher (Request/Command Router)
-*   **Rola:** Obsługa ruchu "w głąb" systemu (od Klientów/Journala do Procesorów).
-*   **Wejście:** Główna kolejka `input_queue`.
-*   **Logika:**
-    1.  Pobiera wiadomość (`DiscoMessage`).
-    2.  Analizuje typ wiadomości i zawartość.
-    3.  **Normalizacja:** Zamienia `RawJournalMessage` na typowane DTO (np. `ScanMessage`). Dzięki temu GUI i DB operują na tym samym formacie danych.
-    4.  **Routing Hybrydowy:**
-        *   Dla zdarzeń krytycznych (Jump): Kieruje do DB w trybie "Przetwórz i Zwróć Kontekst".
-        *   Dla zdarzeń masowych (Scan): Kieruje RÓWNOLEGLE do DB (zapis) i do GUI (wyświetlanie).
+`Disco2` creates and registers all queues, starts processors, then starts the
+dispatcher and its output listener. Shutdown signals the dispatcher first,
+stops the output listener and then stops the auxiliary processors and the
+database worker.
 
-#### B. Output Dispatcher (Event/Notification Router)
-*   **Rola:** Obsługa ruchu "zwrotnego" (od Procesorów do Klientów/GUI) oraz broadcasting.
-*   **Wejście:** Kolejka `output_queue`.
-*   **Logika:**
-    1.  Odbiera powiadomienia o zmianie stanu (np. "System Zmieniony", "Pobrano Historię").
-    2.  Rozsyła obiekty DTO do zarejestrowanych kolejek konsumentów GUI.
+The database worker drains pending input while stopping. The dispatchers and
+most auxiliary workers use stop events and polling timeouts, so callers must
+not assume that every message still present in a dispatcher or broadcast queue
+will be processed during shutdown.
 
----
+## Design direction
 
-## 5. Scenariusze Przepływu Danych (Data Flow Strategies)
-
-System będzie stosował różne strategie w zależności od wagi zdarzenia.
-
-### 5.1. Scenariusz "Context Switch" (FSDJump, Location)
-Zdarzenie zmiany systemu. Wymaga pobrania danych historycznych z bazy, aby GUI pokazało pełny obraz (np. notatki, wcześniejsze odkrycia).
-
-1.  `load.py` -> `RawJournalMessage` -> **Input Dispatcher**.
-2.  Dispatcher wykrywa zmianę systemu.
-3.  Dispatcher -> `SystemContextRequest` -> **DbProcessor**.
-4.  **DbProcessor:**
-    *   Archiwizuje skok.
-    *   Pobiera pełne dane systemu (relacje, historia).
-    *   Tworzy `SystemContextMessage` (bogate DTO).
-5.  DbProcessor -> `SystemContextMessage` -> **Output Dispatcher**.
-6.  Output Dispatcher -> Broadcast do wszystkich aktywnych zakładek GUI.
-7.  **GUI:** Czyści widok i ładuje nowe dane.
-
-### 5.2. Scenariusz "Live Feed" (Scan, FSDTarget)
-Zdarzenia przyrostowe. Użytkownik chce widzieć efekt natychmiast. Czekanie na bazę danych jest zbędne i szkodliwe (opóźnienia).
-
-1.  `load.py` -> `RawJournalMessage` -> **Input Dispatcher**.
-2.  Dispatcher transformuje: `Raw` -> `ScanMessage` (DTO).
-3.  **Parallel Push:**
-    *   Dispatcher -> `ScanMessage` -> **DbProcessor** (Zapis w tle).
-    *   Dispatcher -> `ScanMessage` -> **Output Dispatcher** -> **GUI Queue**.
-4.  **GUI:** Otrzymuje gotowy obiekt `ScanMessage` i dopisuje go do listy.
-    *   *Zaleta:* GUI nie parsuje JSONa. Używa tego samego DTO co baza.
-    *   *Zaleta:* Brak opóźnień wynikających z kolejkowania zapisu SQLite.
-
-#### 5.2.1. Złożona Analiza i Uzupełnianie Danych (Data Enrichment)
-W pewnych sytuacjach (np. analiza wielu rekordów skanowania), dane z pojedynczego zdarzenia mogą być niewystarczające.
-*   Jeśli GUI po odebraniu `ScanMessage` stwierdzi brak niezbędnych danych (np. historycznych):
-    *   GUI wysyła asynchroniczne zapytanie `DbQueryMessage` (Scenariusz 5.3) w celu pobrania uzupełniających informacji.
-    *   Zapobiega to blokowaniu wyświetlania podstawowych danych, a pełne dane pojawiają się "z opóźnieniem" po przetworzeniu przez bazę.
-
-### 5.3. Scenariusz "User Query" (Kliknięcie w GUI)
-Użytkownik jawnie żąda danych.
-
-1.  GUI -> `DbQueryMessage` (z `reply_queue`) -> **Input Dispatcher**.
-2.  Dispatcher -> **DbProcessor**.
-3.  DbProcessor wykonuje zapytanie (Priority High).
-4.  DbProcessor -> `DbResponseMessage` -> **GUI Reply Queue**.
-
----
-
-## 6. Implementacja Pony ORM i Bezpieczeństwo Wątków
-
-### 5.1. Problem Lazy Loading
-Pony ORM wymaga aktywnej sesji (`db_session`) do dostępu do atrybutów relacyjnych. Przekazanie obiektu `db.Entity` do innego wątku spowoduje błąd, gdy sesja w wątku źródłowym zostanie zamknięta.
-
-### 5.2. Rozwiązanie: Serializacja w Procesorze
-1.  **Zapytanie:** `DbProcessor` otrzymuje `DbQueryMessage` z obiektem kryteriów (DTO, np. `QStarSystem`), a nie encją bazodanową.
-2.  **Przetwarzanie:** Wewnątrz `db_session`:
-    *   Pobierane są encje (np. `TSystem`).
-    *   **CRITICAL:** Encje są konwertowane na słowniki lub bezpieczne obiekty DTO (np. `result = entity.to_dict()`). To wymusza pobranie danych z bazy.
-3.  **Odpowiedź:** Do `reply_queue` trafia słownik/DTO, który jest bezpieczny dla wątków.
-
----
-
-## 6. Implementacja Połączeń (Mixins)
-
-### `MessageProducerMixin`
-Dla klas wysyłających (np. GUI Widgets, Load.py).
-*   `_dispatcher_queue: Queue`
-*   `send_to_dispatcher(msg: DiscoMessage)`
-
-### `MessageConsumerMixin`
-Dla procesorów (Workers).
-*   `_input_queue: Queue`
-*   `process_message(msg: DiscoMessage)` (metoda abstrakcyjna)
-
-### `QueryableMixin` (Dla GUI)
-Ułatwia wzorzec Request-Reply.
-*   `query_database(query: DbQueryMessage, timeout: float) -> DbResponseMessage`
-    *   Tworzy tymczasową kolejkę.
-    *   Wysyła zapytanie.
-    *   Czeka na odpowiedź (blokuje wątek GUI czy używa `root.after`? -> **Preferowane asynchroniczne callbacki w Tkinter**, aby nie zamrozić okna).
-
----
-
-## 6. Plan Działania
-
-1.  **Struktura Danych:** [x] Stworzenie `disco2/comm/messages.py` z definicjami klas.
-2.  **Infrastruktura:** [x] Implementacja Mixinów komunikacyjnych.
-3.  **Refaktoryzacja Dispatchera:** [x] Przebudowa pętli `run()` na obsługę typów wiadomości.
-4.  **Refaktoryzacja DbProcessor:** [x] Obsługa `DbArchivalMessage` oraz `DbQueryMessage`.
-5.  **Refaktoryzacja GUI:** [x] Wdrożenie asynchronicznych zapytań do bazy.
+The intended next stage is to replace payload-bearing fields such as
+`raw_data`, `data` and unrestricted `query_object` with domain-specific
+message payload classes. The migration should preserve the existing routing
+boundary while moving validation and event interpretation out of workers that
+currently inspect dictionaries.

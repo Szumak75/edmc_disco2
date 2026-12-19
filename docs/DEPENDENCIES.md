@@ -26,7 +26,7 @@ The `edmc_disco2` plugin is designed for Elite Dangerous Market Connector (EDMC)
 
 **Key Architecture Components:**
 - **Plugin Entry Point:** `load.py` - Main interface with EDMC
-- **Core Engine:** `disco2/engines.py` - Application logic and journal processing
+- **Core Engine:** `disco2/core/` - Application lifecycle and journal processing
 - **Logging System:** `disco2/jsktoolbox/edmctool/logs2.py` - Advanced logging infrastructure
 - **Data Management:** `disco2/jsktoolbox/basetool/data.py` - Type-safe data storage (BData)
 
@@ -387,7 +387,7 @@ For complete documentation of plugin hooks, see [PLUGIN_API.md](PLUGIN_API.md).
 **Exports:**
 
 ```python
-from disco2 import App, Disco2, EdJournalDispatcher
+from disco2 import App, Disco2, Dispatcher
 
 # Plugin metadata
 from disco2 import (
@@ -401,9 +401,9 @@ from disco2 import (
 
 ---
 
-#### 2. `disco2/engines.py`
+#### 2. `disco2/core/`
 
-**Purpose:** Core application and journal processing logic
+**Purpose:** Core application lifecycle and message dispatch integration
 
 **Documentation:** See [ENGINES.md](ENGINES.md) for complete reference
 
@@ -482,35 +482,21 @@ disco.journal_dispatcher(cmdr="CMDR Name", journal=journal_entry)
 
 ---
 
-##### `EdJournalDispatcher` Class
+##### `Dispatcher` Class
 
-Background journal event processor with queue-based event handling.
+Facade over the `InputDispatcher` and `OutputDispatcher` worker loops.
+`Disco2` creates and registers the processor queues; callers normally submit
+events through `Disco2.journal_dispatcher()`.
 
 ```python
-from disco2 import EdJournalDispatcher
+from disco2 import Dispatcher
 
-# Create dispatcher (automatically created by Disco2)
-dispatcher = EdJournalDispatcher(server=app.logging_server)
-
-# Queue journal events (done by Disco2.journal_dispatcher)
-dispatcher.queue.put(("CMDR Name", journal_entry))
-
-# Override processing logic in subclass
-class CustomDispatcher(EdJournalDispatcher):
-    def _process_entry(self, cmdr: str, journal: Dict[str, Any]) -> None:
-        """Custom event processing."""
-        event_type = journal.get('event')
-        self.logger.message_info = f"Processing {event_type} for {cmdr}"
-        # Add custom logic here
+dispatcher = Dispatcher(app)
+dispatcher.journal_dispatcher("CMDR Name", {"event": "FSDJump"})
 ```
 
-**Features:**
-- Thread-based background processing (ThBaseObject)
-- Queue-based event handling
-- Automatic logger attachment
-- Extensible via _process_entry() override
-
-**Note:** EdJournalDispatcher is managed by Disco2. Direct instantiation not typically needed.
+Use concrete `DiscoMessage` subclasses at queue boundaries. Do not enqueue
+tuples or arbitrary raw payloads directly.
 
 ---
 
@@ -889,9 +875,10 @@ edmc_disco2 (Plugin)
 │
 ├── disco2 (Core Plugin)
 │   ├── __init__.py (exports)
-│   ├── engines.py (App, Disco2, EdJournalDispatcher)
-│   ├── data.py (data structures)
-│   └── logs.py (background workers)
+│   ├── core/ (App, Disco2, logging)
+│   ├── comm/ (Dispatcher, messages, DB processor)
+│   ├── data/ (data structures)
+│   └── modules/ (background processors)
 │
 └── disco2.jsktoolbox (Utility Library)
     ├── basetool

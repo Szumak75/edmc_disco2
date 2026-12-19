@@ -210,10 +210,10 @@ The table structure is compatible, but migration may require:
 
 ### Database Integration
 
-The models are ready for integration with `disco2/database.py`:
+The models are integrated through `disco2/comm/db_processor.py`:
 
-1. Update `DatabaseManager` to use `define_entities()`
-2. Implement `DbProcessor._process_entry()` using new models
+1. Keep entity registration aligned with `DbProcessor._init_db()`
+2. Implement or extend typed `DiscoMessage` handlers in `DbProcessor`
 3. Add transaction handling with `@db_session`
 4. Implement journal event routing
 

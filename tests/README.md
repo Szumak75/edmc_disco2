@@ -1,7 +1,7 @@
 # EDMC-Disco2 Tests
 
-**Author:**  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>  
-**Created:** 2025-10-19  
+**Author:**  Jacek 'Szumak' Kotlarski --<szumak@virthost.pl>
+**Created:** 2025-10-19
 **Purpose:** Test suite documentation
 
 ---
@@ -14,9 +14,9 @@ This directory contains unit tests for the EDMC-Disco2 plugin. Tests are written
 
 ## Test Files
 
-### test_engines.py
+### test_core_integration.py
 
-Tests for core engine components in `disco2/engines.py`.
+Tests for core application and dispatcher components.
 
 **Test Classes:**
 
@@ -31,10 +31,10 @@ Tests for core engine components in `disco2/engines.py`.
   - Journal dispatcher functionality
   - Multiple entry handling
 
-- **`TestEdJournalDispatcher`** - Tests for EdJournalDispatcher class
+- **`TestDispatcher`** - Tests for Dispatcher and InputDispatcher
   - Initialization
   - Queue operations
-  - Entry processing
+  - Message routing
   - Run loop
 
 - **`TestIntegration`** - Integration tests
@@ -95,7 +95,7 @@ Current coverage focuses on:
 
 - ✅ App class initialization and lifecycle
 - ✅ Disco2 class initialization
-- ✅ EdJournalDispatcher queue operations
+- ✅ Dispatcher and message queue operations
 - ✅ Integration between components
 - ⚠️  External libraries (jsktoolbox, pony) not covered - READ ONLY
 
@@ -114,7 +114,8 @@ import tempfile
 import shutil
 from pathlib import Path
 
-from disco2.engines import App
+from disco2.core import App
+from disco2.comm.dispatcher import Dispatcher
 
 class TestExample(unittest.TestCase):
     """Tests for Example class."""
@@ -178,18 +179,18 @@ from unittest.mock import patch, PropertyMock
 
 def test_dispatcher_run_loop(self) -> None:
     """Test dispatcher run loop."""
-    dispatcher = EdJournalDispatcher(server=self.app.logging_server)
+    dispatcher = Dispatcher(app=self.app)
     
     # Add test entry
-    dispatcher.queue.put(("TestCmdr", {"event": "Test"}))
+    dispatcher.journal_dispatcher("TestCmdr", {"event": "Test"})
     
     # Mock stopped property to control loop
     with patch.object(type(dispatcher), "stopped", new_callable=PropertyMock) as mock_stopped:
         # First False (run once), then True (stop)
         mock_stopped.side_effect = [False, True]
         
-        # Run
-        dispatcher.run()
+        # Run the input worker loop
+        dispatcher.input_dispatcher._run()
 ```
 
 ---
@@ -207,7 +208,7 @@ Tests should be run:
 ## Test Coverage Goals
 
 - **Target:** 80% coverage for non-external code
-- **Current:** ~92% for `disco2/engines.py`
+- **Current:** Coverage is reported by the configured pytest coverage command
 - **Excluded:** `disco2/jsktoolbox/` and `disco2/pony312/` (external libraries)
 
 ---

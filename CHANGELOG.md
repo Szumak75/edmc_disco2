@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.67] - 2026-12-19
+
+### Changed
+
+- Replaced obsolete communication documentation with a current description of typed messages, queue topology, request-reply handling and worker lifecycle.
+- Documented the remaining raw-payload migration boundaries and removed references to retired dispatcher and processor APIs.
+
 ## [0.9.66] - 2026-12-17
 
 ### Fixed
