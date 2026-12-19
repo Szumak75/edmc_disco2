@@ -9,7 +9,7 @@ Purpose: Database-backed search for star systems with incomplete scan data.
 import math
 import threading
 import tkinter as tk
-from queue import Empty, Queue
+from queue import Empty, Queue, SimpleQueue
 from tkinter import ttk
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -24,6 +24,7 @@ from disco2.data import CurrentStarSystem
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
+from disco2.jsktoolbox.queuetool import MessageQueue
 from disco2.keys import ResponseDbQueryStatusKeys
 from disco2.modules.frame_mixin import ModuleFrameMixin
 from disco2.comm.mixins import MessageConsumerMixin
@@ -47,7 +48,7 @@ class SystemSearchGui(LoggingComponentMixin, MessageConsumerMixin):
     def __init__(
         self,
         app: App,
-        input_queue: Queue,
+        input_queue: Queue | MessageQueue,
         on_system_selected: Callable[[str, int], None],
         max_jump_range_provider: Optional[Callable[[], Optional[float]]] = None,
     ) -> None:
@@ -55,7 +56,8 @@ class SystemSearchGui(LoggingComponentMixin, MessageConsumerMixin):
 
         ### Arguments:
         * app: App - Application instance providing Dispatcher access.
-        * input_queue: Queue - Dedicated queue receiving location messages.
+        * input_queue: Queue | MessageQueue - Dedicated queue receiving location
+          messages.
         * on_system_selected: Callable[[str, int], None] - Opens a result in
           the Star System panel.
         * max_jump_range_provider: Optional[Callable[[], Optional[float]]] -
@@ -162,7 +164,7 @@ class SystemSearchGui(LoggingComponentMixin, MessageConsumerMixin):
             )
             return
 
-        reply_queue: Queue = Queue()
+        reply_queue: MessageQueue = MessageQueue()
         try:
             message = SystemSearchMessage(
                 center_position=center_position,
@@ -624,7 +626,9 @@ class SystemSearchFrame(ModuleFrameMixin, ttk.Frame):
                 )
                 for item in routable_items
             ]
-            log_queue: Queue = Queue()
+            # Euclid consumes a standard-library queue; this is logging data,
+            # not a Disco2 message channel.
+            log_queue: SimpleQueue = SimpleQueue()
             euclid = Euclid(queue=log_queue, r_data=RscanData())
             start = StarsSystem(
                 name="Current position",

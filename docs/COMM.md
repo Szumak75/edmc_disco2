@@ -6,9 +6,9 @@
 
 ## Purpose
 
-EDMC-Disco2 uses typed message objects and thread-safe `queue.Queue`
-instances to separate EDMC callbacks, background processors, database access
-and GUI consumers. The communication layer is implemented in:
+EDMC-Disco2 uses typed message objects and thread-safe QueueTool
+`MessageQueue` instances to separate EDMC callbacks, background processors,
+database access and GUI consumers. The communication layer is implemented in:
 
 - `disco2/comm/messages.py` - message classes;
 - `disco2/comm/dispatcher.py` - input routing and output broadcasting;
@@ -74,7 +74,7 @@ messages by class in their `process_message()` method.
 
 Database queries use a one-shot reply queue:
 
-1. A caller creates a `Queue`.
+1. A caller creates a `MessageQueue`.
 2. It constructs `DbQueryMessage(query_object, reply_queue)`.
 3. The message is sent to `InputDispatcher.input_queue`.
 4. `InputDispatcher` forwards it to `DbProcessor.input_queue`.
@@ -109,10 +109,12 @@ messages or schedule callbacks rather than directly manipulating widgets.
 
 ## Ordering and delivery semantics
 
-- `Queue` preserves FIFO order only within one queue.
+- `MessageQueue` preserves FIFO order only within one queue.
 - Fan-out does not provide a global ordering across destination queues.
 - There is no acknowledgement, retry, priority or persistence mechanism.
-- Queues are currently unbounded `Queue()` instances.
+- Application-created communication queues are unbounded `MessageQueue`
+  instances. `DiscoMessageQueue` adds legacy inspection helpers required by
+  existing Disco2 callers.
 - Output broadcast can deliver messages to consumers that do not use them.
 - Consumers are responsible for filtering, debouncing and handling stale
   messages.
@@ -140,3 +142,29 @@ The intended next stage is to replace payload-bearing fields such as
 message payload classes. The migration should preserve the existing routing
 boundary while moving validation and event interpretation out of workers that
 currently inspect dictionaries.
+
+## QueueTool migration status
+
+The internal communication model now uses QueueTool `MessageQueue`,
+`Envelope` and `MessageWorker` throughout the application-created lifecycle.
+`DiscoMessage` derives from QueueTool `Message`, and migrated workers place
+typed domain messages directly in envelopes. The temporary transport wrapper
+has been removed.
+
+`disco2/comm/queuetool_adapter.py` contains only Disco2-specific composition:
+`DiscoMessageQueue` supplies legacy inspection helpers such as `qsize()` and
+`get_nowait()`, while the worker and bridge classes adapt existing lifecycle
+callbacks to QueueTool workers.
+
+Worker startup paths explicitly validate that their transport queues are
+initialized before constructing workers. QueueTool polling uses its
+`get(timeout=...)` API rather than standard-library-only `get_nowait()` or
+`block` arguments.
+
+Standard-library `Queue` instances remain accepted only at explicit
+compatibility boundaries for external callers and legacy message contracts.
+Dispatcher registration methods preserve this union contract for both
+standard-library and QueueTool queues.
+The route-optimization logging queue in `SystemSearchGui` intentionally uses
+standard-library `SimpleQueue` because the external `Euclid` API requires that
+interface; it is not a Disco2 message channel.

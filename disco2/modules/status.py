@@ -21,6 +21,12 @@ import time
 
 from typing import TYPE_CHECKING, Callable, Optional
 from disco2.comm.messages import StatusMessage
+from disco2.comm.queuetool_adapter import (
+    DiscoMessageQueue,
+    DiscoMessageQueueBridge,
+    StatusMessageWorker,
+)
+from disco2.jsktoolbox.queuetool import MessageQueue
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.basetool import ThBaseObject
@@ -42,8 +48,10 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
     class __Keys(object, metaclass=ReadOnlyClass):
         """Keys for StatusProcessor internal storage."""
 
+        BRIDGE: str = "__status_queue_bridge__"
         DIALOG_HANDLER: str = "__dialog_handler__"
         STATUS_INPUT_QUEUE: str = "__status_input_queue__"
+        TRANSPORT_QUEUE: str = "__status_transport_queue__"
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, app: "App") -> None:
@@ -57,7 +65,17 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
         self.attach_logger(server=app.logging_server, name=self._c_name)
 
         self._stop_event = threading.Event()
-        self._thread = None
+        self._thread: Optional[StatusMessageWorker] = None
+        self._set_data(
+            key=self.__Keys.BRIDGE,
+            value=None,
+            set_default_type=None,
+        )
+        self._set_data(
+            key=self.__Keys.TRANSPORT_QUEUE,
+            value=DiscoMessageQueue(),
+            set_default_type=DiscoMessageQueue,
+        )
         self._debug = False
         if app.debug:
             self._debug = True
@@ -66,8 +84,8 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
         # filters only StatusMessage objects.
         self._set_data(
             key=self.__Keys.STATUS_INPUT_QUEUE,
-            value=Queue(),
-            set_default_type=Queue,
+            value=MessageQueue(),
+            set_default_type=MessageQueue,
         )
         self._set_data(
             key=self.__Keys.DIALOG_HANDLER,
@@ -103,10 +121,27 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
             return
 
         self.logger.message_info = "Starting Status Processor"
-        self._thread = threading.Thread(
-            target=self._run, name="StatusProcessorThread", daemon=False
+        transport_queue: Optional[MessageQueue] = self._get_data(
+            key=self.__Keys.TRANSPORT_QUEUE
+        )
+        if transport_queue is None:
+            raise Raise.error(
+                "Transport queue is not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        self._thread = StatusMessageWorker(
+            queue=transport_queue,
+            processor=self,
         )
         self._thread.start()
+        bridge = DiscoMessageQueueBridge(
+            source_queue=self.input_queue,
+            target_queue=transport_queue,
+        )
+        self._set_data(key=self.__Keys.BRIDGE, value=bridge)
+        bridge.start()
 
     def stop(self) -> None:
         """Stop the status processor thread.
@@ -118,6 +153,13 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
             self.logger.message_info = "Stopping Status Processor"
             if self._stop_event:
                 self._stop_event.set()
+            bridge: Optional[DiscoMessageQueueBridge] = self._get_data(
+                key=self.__Keys.BRIDGE
+            )
+            if bridge is not None:
+                bridge.request_stop()
+                bridge.join()
+            self._thread.request_stop()
             self._thread.join()
             time.sleep(0.2)  # Allow thread to stop
 
@@ -155,7 +197,7 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
-    def input_queue(self) -> Queue:
+    def input_queue(self) -> Queue | MessageQueue:
         """Get processor input queue.
 
         This queue should be registered in Dispatcher as one of GUI broadcast consumers.
@@ -194,7 +236,7 @@ class StatusClientMixin(BData):
         STATUS_OUTPUT_QUEUE: str = "__status_output_queue__"
 
     # #[PUBLIC METHODS]####################################################################
-    def attach_status_queue(self, queue: Queue) -> None:
+    def attach_status_queue(self, queue: Queue | MessageQueue) -> None:
         """Attach a status message queue to the component.
 
         This queue is used for sending messages from the client to the StatusProcessor (loose coupling).
@@ -205,7 +247,7 @@ class StatusClientMixin(BData):
         self._set_data(
             key=self.__Keys.STATUS_OUTPUT_QUEUE,
             value=queue,
-            set_default_type=Queue,
+            set_default_type=Queue if isinstance(queue, Queue) else MessageQueue,
         )
 
     def send_status_message(self, message: str, timeout: float = 10.0) -> None:

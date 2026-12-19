@@ -26,10 +26,16 @@ from typing import TYPE_CHECKING, Dict, List, Optional
 
 from disco2.comm import DiscoMessage, MessageConsumerMixin
 from disco2.comm.messages import RawJournalMessage, VesselMessage
+from disco2.comm.queuetool_adapter import (
+    DiscoMessageQueue,
+    DiscoMessageQueueBridge,
+    DiscoMessageWorker,
+)
 from disco2.data import LockerItemData, ModulesData, VesselData
 from disco2.jsktoolbox.attribtool import NoDynamicAttributes, ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData, ThBaseObject
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
+from disco2.jsktoolbox.queuetool import MessageQueue
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.tktool import TkBase
 from disco2.jsktoolbox.tktool.widgets import VerticalScrolledTkFrame
@@ -65,6 +71,8 @@ class _ProcKeys(object, metaclass=ReadOnlyClass):
     """Internal BData storage keys for VesselProcessor."""
 
     DIALOG_QUEUE: str = "__dialog_queue__"
+    BRIDGE: str = "__vessel_queue_bridge__"
+    TRANSPORT_QUEUE: str = "__vessel_transport_queue__"
 
 
 class VesselProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMixin):
@@ -81,12 +89,22 @@ class VesselProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMixin)
         self.attach_logger(server=app.logging_server, name=self._c_name)
         self._debug: bool = bool(app.debug)
         self._stop_event = threading.Event()
-        self._thread: Optional[threading.Thread] = None
+        self._thread: Optional[DiscoMessageWorker] = None
         self._init_consumer(queue)
         self._set_data(
+            key=_ProcKeys.BRIDGE,
+            value=None,
+            set_default_type=None,
+        )
+        self._set_data(
+            key=_ProcKeys.TRANSPORT_QUEUE,
+            value=DiscoMessageQueue(),
+            set_default_type=DiscoMessageQueue,
+        )
+        self._set_data(
             key=_ProcKeys.DIALOG_QUEUE,
-            value=Queue(),
-            set_default_type=Queue,
+            value=DiscoMessageQueue(),
+            set_default_type=DiscoMessageQueue,
         )
 
     # #[PUBLIC PROPERTIES]#################################################################
@@ -136,18 +154,41 @@ class VesselProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMixin)
 
         if self._stop_event:
             self._stop_event.clear()
-        self._thread = threading.Thread(
-            target=self._run,
-            name="VesselProcessor-Thread",
-            daemon=False,
+        transport_queue: Optional[MessageQueue] = self._get_data(
+            key=_ProcKeys.TRANSPORT_QUEUE
+        )
+        if transport_queue is None:
+            raise Raise.error(
+                "Transport queue is not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        self._thread = DiscoMessageWorker(
+            queue=transport_queue,
+            processor=self,
+            message_type=RawJournalMessage,
         )
         self._thread.start()
+        bridge = DiscoMessageQueueBridge(
+            source_queue=self.input_queue,
+            target_queue=transport_queue,
+        )
+        self._set_data(key=_ProcKeys.BRIDGE, value=bridge)
+        bridge.start()
 
     def stop(self) -> None:
         """Stop the processor thread."""
         if self._stop_event:
             self._stop_event.set()
         if self._thread and self._thread.is_alive():
+            bridge: Optional[DiscoMessageQueueBridge] = self._get_data(
+                key=_ProcKeys.BRIDGE
+            )
+            if bridge is not None:
+                bridge.request_stop()
+                bridge.join()
+            self._thread.request_stop()
             self._thread.join(timeout=1.0)
 
     # #[PRIVATE METHODS]###################################################################

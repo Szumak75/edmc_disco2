@@ -13,7 +13,6 @@ import unittest
 import tempfile
 import shutil
 import time
-import queue
 import os
 import tkinter as tk
 from typing import Dict, Any
@@ -28,6 +27,7 @@ from disco2.comm.messages import (
     RawJournalMessage,
     SystemSearchMessage,
 )
+from disco2.comm.queuetool_adapter import DiscoMessageQueue
 from tests.test_support import prepare_test_log_file, stop_test_app
 
 
@@ -407,7 +407,7 @@ class TestDispatcher(unittest.TestCase):
     def test_system_search_message_is_routed_to_database(self) -> None:
         """Route typed system searches through the existing DB queue."""
         dispatcher = Dispatcher(app=self.app)
-        db_queue = queue.Queue()
+        db_queue = DiscoMessageQueue()
         dispatcher.register_db_queue(db_queue)
         message = SystemSearchMessage(
             center_position=(0.0, 0.0, 0.0),
@@ -415,7 +415,7 @@ class TestDispatcher(unittest.TestCase):
             search_all=False,
             page=1,
             page_size=100,
-            reply_queue=queue.Queue(),
+            reply_queue=DiscoMessageQueue(),
         )
 
         dispatcher.input_dispatcher.process_message(message)
@@ -425,7 +425,7 @@ class TestDispatcher(unittest.TestCase):
     def test_nav_beacon_scan_is_not_archived(self) -> None:
         """Ignore NavBeaconScan instead of analyzing its unreliable NumBodies."""
         dispatcher = Dispatcher(app=self.app)
-        db_queue = queue.Queue()
+        db_queue = DiscoMessageQueue()
         dispatcher.register_db_queue(db_queue)
         message = RawJournalMessage(
             cmdr="TestCmdr",

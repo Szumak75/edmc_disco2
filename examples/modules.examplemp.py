@@ -140,12 +140,13 @@ import threading
 import tkinter as tk
 
 from inspect import currentframe
-from queue import Queue, Empty
+from queue import Empty
 from tkinter import ttk
 from typing import TYPE_CHECKING, Optional
 
 from disco2.comm import DiscoMessage, MessageConsumerMixin
 from disco2.comm.mixins import QueryableMixin
+from disco2.comm.queuetool_adapter import DiscoMessageQueue
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData, ThBaseObject
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
@@ -199,12 +200,13 @@ class ExampleProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMixin
     """
 
     # #[CONSTRUCTOR]#######################################################################
-    def __init__(self, app: "App", queue: Optional[Queue] = None) -> None:
+    def __init__(self, app: "App", queue: Optional[DiscoMessageQueue] = None) -> None:
         """Initialize the ExampleProcessor.
 
         ### Arguments:
         * app: App - Application instance providing logger and debug flag.
-        * queue: Optional[Queue] - Input queue. If None, a new Queue is created
+        * queue: Optional[DiscoMessageQueue] - Input queue. If None, a new
+          DiscoMessageQueue is created
           by MessageConsumerMixin._init_consumer().
         """
         self.attach_logger(server=app.logging_server, name=self._c_name)
@@ -213,14 +215,14 @@ class ExampleProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMixin
         self._thread: Optional[threading.Thread] = None
         self._debug: bool = bool(app.debug)
 
-        # MessageConsumerMixin: sets self.input_queue = queue (or new Queue)
+        # MessageConsumerMixin: sets self.input_queue = queue (or new queue)
         self._init_consumer(queue)
 
         # Separate output queue consumed by ExampleGui
         self._set_data(
             key=_ProcKeys.DIALOG_QUEUE,
-            value=Queue(),
-            set_default_type=Queue,
+            value=DiscoMessageQueue(),
+            set_default_type=DiscoMessageQueue,
         )
 
     # #[PUBLIC METHODS]####################################################################
@@ -293,18 +295,18 @@ class ExampleProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMixin
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
-    def dialog_queue(self) -> Queue:
+    def dialog_queue(self) -> DiscoMessageQueue:
         """Output queue consumed by ExampleGui.
 
         Passed to ExampleGui.__init__ via Disco2MainDialog.
 
         ### Returns:
-        Queue - The dialog queue instance.
+        DiscoMessageQueue - The dialog queue instance.
 
         ### Raises:
         * RuntimeError: If the dialog queue is not properly initialized.
         """
-        q: Optional[Queue] = self._get_data(
+        q: Optional[DiscoMessageQueue] = self._get_data(
             key=_ProcKeys.DIALOG_QUEUE, default_value=None
         )
         if q is None:
@@ -338,12 +340,13 @@ class ExampleGui(LoggingComponentMixin, MessageConsumerMixin, QueryableMixin):
     """
 
     # #[CONSTRUCTOR]#######################################################################
-    def __init__(self, app: "App", dialog_queue: Queue) -> None:
+    def __init__(self, app: "App", dialog_queue: DiscoMessageQueue) -> None:
         """Initialize the ExampleGui.
 
         ### Arguments:
         * app: App - Application instance providing logger and dispatcher.
-        * dialog_queue: Queue - Output queue of ExampleProcessor. Messages
+        * dialog_queue: DiscoMessageQueue - Output queue of ExampleProcessor.
+          Messages
           arriving here are already transformed/filtered by the processor.
         """
         self.attach_logger(server=app.logging_server, name=self._c_name)

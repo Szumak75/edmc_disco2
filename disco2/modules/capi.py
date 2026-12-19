@@ -25,9 +25,15 @@ from queue import Queue
 from typing import TYPE_CHECKING, Optional
 
 from disco2.comm.messages import CapiDataMessage
+from disco2.comm.queuetool_adapter import (
+    CapiDataMessageWorker,
+    DiscoMessageQueue,
+    DiscoMessageQueueBridge,
+)
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import ThBaseObject
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
+from disco2.jsktoolbox.queuetool import MessageQueue
 from disco2.jsktoolbox.raisetool import Raise
 from disco2.keys import EDCapiEventNames
 
@@ -52,6 +58,8 @@ class CapiDiagnosticProcessor(ThBaseObject, LoggingComponentMixin):
         """Keys for CapiDiagnosticProcessor internal storage."""
 
         INPUT_QUEUE: str = "__cdp_input_queue__"
+        BRIDGE: str = "__cdp_queue_bridge__"
+        TRANSPORT_QUEUE: str = "__cdp_transport_queue__"
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, app: "App") -> None:
@@ -62,17 +70,26 @@ class CapiDiagnosticProcessor(ThBaseObject, LoggingComponentMixin):
         """
         self.attach_logger(server=app.logging_server, name=self._c_name)
         self._stop_event = threading.Event()
-        self._thread: Optional[threading.Thread] = None
-
+        self._thread: Optional[CapiDataMessageWorker] = None
+        self._set_data(
+            key=self.__Keys.BRIDGE,
+            value=None,
+            set_default_type=None,
+        )
+        self._set_data(
+            key=self.__Keys.TRANSPORT_QUEUE,
+            value=DiscoMessageQueue(),
+            set_default_type=DiscoMessageQueue,
+        )
         self._set_data(
             key=self.__Keys.INPUT_QUEUE,
-            value=Queue(),
-            set_default_type=Queue,
+            value=MessageQueue(),
+            set_default_type=MessageQueue,
         )
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
-    def input_queue(self) -> Queue:
+    def input_queue(self) -> Queue | MessageQueue:
         """Get processor input queue.
 
         ### Returns:
@@ -97,12 +114,27 @@ class CapiDiagnosticProcessor(ThBaseObject, LoggingComponentMixin):
         if self._thread and self._thread.is_alive():
             return
         self.logger.message_info = "Starting CAPI Diagnostic Processor"
-        self._thread = threading.Thread(
-            target=self._run,
-            name="CapiDiagnosticProcessorThread",
-            daemon=False,
+        transport_queue: Optional[MessageQueue] = self._get_data(
+            key=self.__Keys.TRANSPORT_QUEUE
+        )
+        if transport_queue is None:
+            raise Raise.error(
+                "Transport queue is not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        self._thread = CapiDataMessageWorker(
+            queue=transport_queue,
+            processor=self,
         )
         self._thread.start()
+        bridge = DiscoMessageQueueBridge(
+            source_queue=self.input_queue,
+            target_queue=transport_queue,
+        )
+        self._set_data(key=self.__Keys.BRIDGE, value=bridge)
+        bridge.start()
 
     def stop(self) -> None:
         """Stop the CAPI diagnostic processor thread."""
@@ -110,6 +142,13 @@ class CapiDiagnosticProcessor(ThBaseObject, LoggingComponentMixin):
             self.logger.message_info = "Stopping CAPI Diagnostic Processor"
             if self._stop_event:
                 self._stop_event.set()
+            bridge: Optional[DiscoMessageQueueBridge] = self._get_data(
+                key=self.__Keys.BRIDGE
+            )
+            if bridge is not None:
+                bridge.request_stop()
+                bridge.join()
+            self._thread.request_stop()
             self._thread.join()
             time.sleep(0.2)
 

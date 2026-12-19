@@ -26,6 +26,8 @@ from disco2.jsktoolbox.raisetool import Raise
 from disco2.jsktoolbox.tktool import TkBase, StatusBarTkFrame
 from disco2.widgets import RotatingMultiLabel, TabbedForm
 from disco2.comm.messages import StatusMessage, InfoMessage
+from disco2.comm.queuetool_adapter import DiscoMessageQueue
+from disco2.jsktoolbox.queuetool import MessageQueue
 from disco2.dialogs.form_container import FormContainer
 
 if TYPE_CHECKING:
@@ -78,7 +80,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         app: "App",
         screenshot_processor: "ScreenshotProcessor",
         starsystem_queue: Queue,
-        system_search_queue: Queue,
+        system_search_queue: Queue | MessageQueue,
         vessel_processor: Optional["VesselProcessor"],
         configuration: "Configuration",
     ) -> None:
@@ -688,8 +690,8 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         """Initialize and start the info message listener thread."""
         self._set_data(
             key=self.__Keys.INFO_MSG_QUEUE,
-            value=Queue(),
-            set_default_type=Queue,
+            value=DiscoMessageQueue(),
+            set_default_type=DiscoMessageQueue,
         )
         self.__app.dispatcher.register_gui_queue(self.__info_msg_queue)
 
@@ -713,8 +715,8 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         """Initialize and start the status listener thread."""
         self._set_data(
             key=self.__Keys.STATUS_MSG_QUEUE,
-            value=Queue(),
-            set_default_type=Queue,
+            value=DiscoMessageQueue(),
+            set_default_type=DiscoMessageQueue,
         )
         stop_event = threading.Event()
         self._set_data(

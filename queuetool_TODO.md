@@ -5,12 +5,13 @@ EDMC-Disco2 communication architecture.
 
 **Review date:** 2026-12-19
 
-**Status:** QueueTool core hardening is complete and the reusable
+**Status:** QueueTool core hardening and the internal Disco2 migration are
+complete for the current worker, dispatcher and GUI handoff paths. The
+reusable
 `CancellationToken`/`Deadline` primitives are now implemented. QueueTool is
-not yet a drop-in replacement for the Disco2 communication layer. A staged
-migration with adapters is possible without reducing functionality. Direct
-replacement should wait until the blocking items below are resolved or
-explicitly handled by the consuming project.
+now the internal communication model. Only explicit compatibility boundaries
+for externally supplied standard-library queues and legacy reply channels
+remain.
 
 ## Current implementation status
 
@@ -49,8 +50,8 @@ The following universal library work has been completed:
 The following items remain consuming-project responsibilities and are not
 implemented in JskToolBox:
 
-- [ ] Disco2 compatibility adapter and migration checklist.
-- [ ] Tkinter handoff, domain message mapping and application lifecycle.
+- [x] Initial Disco2 compatibility adapter and migration checklist baseline.
+- [x] Tkinter handoff, domain message mapping and application lifecycle.
 - [ ] Verification that Pony ORM entities do not cross queue boundaries.
 
 ## Assessment
@@ -94,15 +95,18 @@ existing behavior:
 
 ## Priority 0 — Required before migration
 
-### [ ] Define the Disco2 compatibility adapter
+### [x] Define the initial Disco2 compatibility adapter
 
-Create the adapter in Disco2, not in JskToolBox. It should translate:
+The first local adapter was added in `disco2/comm/queuetool_adapter.py`, not in
+JskToolBox. It currently translates:
 
-- current `DiscoMessage` objects to QueueTool messages or envelopes;
-- existing worker queues to named QueueTool endpoints;
-- current output fan-out registration to QueueTool subscriptions;
-- current explicit response queues to QueueTool reply channels;
-- current worker stop methods to QueueTool lifecycle operations.
+- `DiscoMessage` objects to QueueTool envelopes;
+- the `StatusProcessor` legacy queue to a QueueTool message queue;
+- the status worker lifecycle to QueueTool worker operations.
+
+The adapter is intentionally incomplete. Output fan-out, request-reply,
+Tkinter handoff and the remaining worker queues still require separate
+migration work.
 
 The adapter must be temporary and removable. It must not add Disco2 concepts to
 the generic QueueTool API.
@@ -256,6 +260,24 @@ custom queues and direct endpoint use without repeating expensive validation.
 The following functionality must be demonstrated before replacing the current
 communication implementation:
 
+- [x] Status worker delivery through a local compatibility bridge.
+- [x] CAPI diagnostic worker delivery through a local compatibility bridge.
+- [x] Vessel worker delivery through a typed local compatibility bridge.
+- [x] Screenshot worker delivery through a typed local compatibility bridge.
+- [x] Database worker delivery through a typed local compatibility bridge.
+- [x] Input and output dispatcher worker delivery through typed local
+  compatibility bridges.
+- [x] QueueTool reply queues adopted by new Disco2 request paths.
+- [x] Disco2 domain messages now implement the QueueTool `Message` contract.
+- [x] Migrated dispatcher and processor paths to direct domain-message
+  envelopes where their handlers support it.
+- [x] Migrated status and CAPI workers to direct domain-message envelopes.
+- [x] Removed the temporary raw-message transport wrapper from the adapter.
+- [x] Replaced default worker input queues with QueueTool `MessageQueue`.
+- [x] Migrated core GUI and processor handoff queues to QueueTool-backed
+  `DiscoMessageQueue`.
+- [x] Removed standard-library queues from production-created communication
+  paths.
 - [ ] Journal callback to dispatcher input queue.
 - [ ] Fan-out to database, screenshot, vessel, status and GUI consumers.
 - [ ] Dedicated endpoint delivery for GUI queues.
@@ -273,16 +295,17 @@ communication implementation:
 
 ## Final migration recommendation
 
-Do not replace the current Disco2 communication layer directly yet. The
-QueueTool API is functionally close enough to serve as the target architecture,
-but the migration should first introduce a Disco2-side adapter and resolve the
-request-reply, lifecycle, runtime type enforcement and broadcast failure
-contracts.
+The internal Disco2 communication layer now uses QueueTool directly for domain
+messages, worker lifecycle, dispatcher routing, GUI handoff and newly created
+request-reply queues. Keep the remaining compatibility boundaries until all
+external callers have migrated, then remove those acceptance paths in a
+separate breaking release.
 
-After those contracts are fixed, migrate one path at a time and compare
-observable behavior against the current implementation. The first candidate
-should be a simple one-way typed worker path, followed by broadcast delivery,
-then database request-reply, and finally GUI polling integration.
+The staged migration was validated in this order: simple one-way workers,
+database worker, dispatcher routing, direct typed envelopes, request-reply
+queues and GUI handoff queues. The remaining work is limited to deprecating
+legacy caller APIs and replacing message-owned reply channels with the final
+typed request API.
 
 ## Universal JskToolBox Extensions
 

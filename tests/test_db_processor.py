@@ -11,7 +11,6 @@ import os
 import shutil
 import unittest
 from pathlib import Path
-from queue import Queue
 from typing import Dict, List
 
 from disco2.comm.db_processor import DbProcessor, db_session
@@ -23,6 +22,7 @@ from disco2.comm.messages import (
 )
 from disco2.core import App
 from disco2.keys import EDEventNames, EDKeys, ResponseDbQueryStatusKeys
+from disco2.jsktoolbox.queuetool import MessageQueue
 from tests.test_support import prepare_test_log_file, stop_test_app
 
 
@@ -242,7 +242,7 @@ class TestDbProcessorQueries(unittest.TestCase):
 
     def test_system_bookmark_toggle_and_pinned_search_results(self) -> None:
         """Verify bookmarks toggle by address and remain pinned without a prefix."""
-        reply_queue: Queue = Queue()
+        reply_queue: MessageQueue = MessageQueue()
         self.processor._handle_query(
             DbQueryMessage(
                 query_object={
@@ -252,7 +252,7 @@ class TestDbProcessorQueries(unittest.TestCase):
                 reply_queue=reply_queue,
             )
         )
-        response = reply_queue.get_nowait()
+        response = reply_queue.get(timeout=0)
 
         self.assertEqual(response.status, ResponseDbQueryStatusKeys.OK)
         self.assertEqual(response.data, {"is_bookmarked": True})
@@ -273,7 +273,7 @@ class TestDbProcessorQueries(unittest.TestCase):
             [{"name": "Sol", "system_address": 1, "coords": [0.0, 0.0, 0.0]}],
         )
 
-        reply_queue = Queue()
+        reply_queue = MessageQueue()
         self.processor._handle_query(
             DbQueryMessage(
                 query_object={
@@ -283,7 +283,7 @@ class TestDbProcessorQueries(unittest.TestCase):
                 reply_queue=reply_queue,
             )
         )
-        response = reply_queue.get_nowait()
+        response = reply_queue.get(timeout=0)
         self.assertEqual(response.status, ResponseDbQueryStatusKeys.OK)
         self.assertEqual(response.data, {"is_bookmarked": False})
 
@@ -361,7 +361,7 @@ class TestDbProcessorQueries(unittest.TestCase):
                     search_all=False,
                     page=1,
                     page_size=10,
-                    reply_queue=Queue(),
+                    reply_queue=MessageQueue(),
                 )
             )
             all_result = self.processor._query_system_search(
@@ -371,7 +371,7 @@ class TestDbProcessorQueries(unittest.TestCase):
                     search_all=True,
                     page=1,
                     page_size=10,
-                    reply_queue=Queue(),
+                    reply_queue=MessageQueue(),
                 )
             )
 
@@ -398,7 +398,7 @@ class TestDbProcessorQueries(unittest.TestCase):
 
     def test_system_search_returns_paginated_reply(self) -> None:
         """Return one-shot database responses with the requested page metadata."""
-        reply_queue = Queue()
+        reply_queue = MessageQueue()
         message = SystemSearchMessage(
             center_position=None,
             radius_ly=100.0,
@@ -410,7 +410,7 @@ class TestDbProcessorQueries(unittest.TestCase):
 
         self.processor._handle_system_search(message)
 
-        response = reply_queue.get_nowait()
+        response = reply_queue.get(timeout=0)
         self.assertIsInstance(response, DbResponseMessage)
         self.assertEqual(response.status, ResponseDbQueryStatusKeys.OK)
         self.assertEqual(response.data["total_count"], 3)

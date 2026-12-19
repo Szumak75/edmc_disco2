@@ -71,6 +71,8 @@ from disco2.comm.messages import (
     SystemSearchMessage,
 )
 from disco2.comm.mixins import MessageConsumerMixin
+from disco2.comm.queuetool_adapter import DiscoMessageQueueBridge, DiscoMessageWorker
+from disco2.jsktoolbox.queuetool import MessageQueue
 from disco2.models import define_entities_star_system
 from disco2.tools import DateTimeHelper
 from disco2.keys import ResponseDbQueryStatusKeys
@@ -517,6 +519,8 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         ENTITIES: str = "__entities__"
         THREAD: str = "__thread__"
         SCAN_ORGANIC: str = "__scan_organic__"
+        BRIDGE: str = "__db_queue_bridge__"
+        TRANSPORT_QUEUE: str = "__db_transport_queue__"
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, app: "App", db_path: str) -> None:
@@ -529,6 +533,16 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
         self._stop_event = threading.Event()
         self._init_consumer()
         self.attach_logger(server=app.logging_server, name=self._c_name)
+        self._set_data(
+            key=self.__Keys.BRIDGE,
+            value=None,
+            set_default_type=None,
+        )
+        self._set_data(
+            key=self.__Keys.TRANSPORT_QUEUE,
+            value=MessageQueue(),
+            set_default_type=MessageQueue,
+        )
 
         self._set_data(key=self.__Keys.DB_PATH, value=db_path, set_default_type=str)
         self._set_data(
@@ -756,13 +770,38 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
     def start(self) -> None:
         """Start the database processor thread."""
         self.logger.message_info = "Starting DbProcessor"
-        thread = threading.Thread(
-            target=self._run, name="DbProcessorThread", daemon=False
+        transport_queue: Optional[MessageQueue] = self._get_data(
+            key=self.__Keys.TRANSPORT_QUEUE
+        )
+        if transport_queue is None:
+            raise Raise.error(
+                "Transport queue is not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        thread = DiscoMessageWorker(
+            queue=transport_queue,
+            processor=self,
+            message_type=(
+                DbQueryMessage,
+                SystemSearchMessage,
+                DbArchivalMessage,
+                NotesUpdateMessage,
+                ProbesMessage,
+                ScanMessage,
+            ),
         )
         self._set_data(
             key=self.__Keys.THREAD, value=thread, set_default_type=threading.Thread
         )
         thread.start()
+        bridge = DiscoMessageQueueBridge(
+            source_queue=self.input_queue,
+            target_queue=transport_queue,
+        )
+        self._set_data(key=self.__Keys.BRIDGE, value=bridge)
+        bridge.start()
 
     def stop(self) -> None:
         """Stop the database processor thread."""
@@ -772,6 +811,14 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
 
         thread: Optional[threading.Thread] = self._get_data(key=self.__Keys.THREAD)
         if thread and thread.is_alive():
+            bridge: Optional[DiscoMessageQueueBridge] = self._get_data(
+                key=self.__Keys.BRIDGE
+            )
+            if bridge is not None:
+                bridge.request_stop()
+                bridge.join()
+            if isinstance(thread, DiscoMessageWorker):
+                thread.request_stop()
             thread.join()
 
         try:
@@ -1369,6 +1416,8 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
                 EBody.system, EBody.features
             )
         else:
+            if center_position is None:
+                raise ValueError("A current position is required for radius search")
             x_min = center_position[0] - msg.radius_ly
             x_max = center_position[0] + msg.radius_ly
             y_min = center_position[1] - msg.radius_ly
@@ -2870,7 +2919,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
 
     def _run(self) -> None:
         """Worker thread loop."""
-        while not self.stopped or not self.input_queue.empty():
+        while True:
             try:
                 msg = self.input_queue.get(timeout=0.2)
                 self.process_message(msg)

@@ -5,6 +5,144 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.89] - 2026-12-19
+
+### Fixed
+
+- Corrected dispatcher registration contracts to accept both standard-library
+  and QueueTool input queues.
+
+## [0.9.88] - 2026-12-19
+
+### Fixed
+
+- Added explicit `None` checks for QueueTool transport queues and corrected
+  QueueTool queue API typing in worker and GUI communication paths.
+
+## [0.9.87] - 2026-12-19
+
+### Changed
+
+- Replaced remaining project-owned `Queue()` fixtures and examples with
+  QueueTool-backed message queues.
+- Documented the final QueueTool queue boundaries and the external
+  `SimpleQueue` logging exception.
+
+## [0.9.86] - 2026-12-19
+
+### Fixed
+
+- Fixed `MessageConsumerMixin` initialization with explicitly supplied
+  QueueTool queues.
+
+## [0.9.85] - 2026-12-19
+
+### Fixed
+
+- Fixed `PicConverter` initialization with the migrated QueueTool dialog
+  queue.
+
+## [0.9.84] - 2026-12-19
+
+### Changed
+
+- Documented completion of the internal QueueTool communication migration and
+  the remaining explicit compatibility boundaries.
+
+## [0.9.83] - 2026-12-19
+
+### Changed
+
+- Removed standard-library queue creation from production communication paths;
+  explicit legacy queue inputs remain supported at compatibility boundaries.
+
+## [0.9.82] - 2026-12-19
+
+### Changed
+
+- Migrated core GUI and processor handoff queues to QueueTool-backed queues
+  with a local compatibility inspection API.
+
+## [0.9.81] - 2026-12-19
+
+### Changed
+
+- Changed default processor and dispatcher input queues to QueueTool
+  `MessageQueue` while retaining explicit standard-library queue compatibility.
+
+## [0.9.80] - 2026-12-19
+
+### Removed
+
+- Removed the temporary raw-message transport wrapper after all migrated
+  workers adopted direct typed QueueTool envelopes.
+
+## [0.9.79] - 2026-12-19
+
+### Added
+
+- Migrated status and CAPI workers to direct typed QueueTool messages.
+
+## [0.9.78] - 2026-12-19
+
+### Added
+
+- Migrated dispatcher, database, vessel and screenshot paths to direct
+  QueueTool envelopes carrying typed Disco2 messages.
+
+## [0.9.77] - 2026-12-19
+
+### Added
+
+- Made `DiscoMessage` compatible with the QueueTool `Message` contract.
+
+## [0.9.76] - 2026-12-19
+
+### Added
+
+- Adopted QueueTool reply queues in new Disco2 request paths while retaining
+  standard-library queue compatibility.
+
+## [0.9.75] - 2026-12-19
+
+### Added
+
+- Migrated input and output dispatcher workers to the local QueueTool
+  transport while preserving legacy registration interfaces.
+
+## [0.9.74] - 2026-12-19
+
+### Added
+
+- Migrated `DbProcessor` queue consumption to the typed local QueueTool
+  worker adapter while retaining legacy reply queues.
+
+## [0.9.73] - 2026-12-19
+
+### Added
+
+- Migrated `ScreenshotProcessor` to the typed local QueueTool worker adapter.
+
+## [0.9.72] - 2026-12-19
+
+### Added
+
+- Migrated `VesselProcessor` to the reusable local QueueTool worker adapter.
+
+## [0.9.71] - 2026-12-19
+
+### Added
+
+- Migrated `CapiDiagnosticProcessor` to the local QueueTool compatibility
+  adapter while preserving its legacy queue interface.
+
+## [0.9.70] - 2026-12-19
+
+### Added
+
+- Added the first local QueueTool compatibility adapter and migrated the
+  internal `StatusProcessor` worker while preserving its legacy queue interface.
+
 ## [0.9.69] - 2026-12-19
 
 ### Changed

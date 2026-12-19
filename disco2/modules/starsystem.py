@@ -40,6 +40,8 @@ from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
+from disco2.jsktoolbox.queuetool import MessageQueue
+from disco2.comm.queuetool_adapter import DiscoMessageQueue
 from disco2.jsktoolbox.tktool import ClipBoard, TkBase
 from disco2.jsktoolbox.tktool.widgets import CreateToolTip, VerticalScrolledTkFrame
 from disco2.modules.frame_mixin import ModuleFrameMixin
@@ -126,7 +128,9 @@ class StarSystemGui(
             key=_SSGuiKeys.AUTOCOMPLETE_RUNNING, value=False, set_default_type=bool
         )
         self._set_data(
-            key=_SSGuiKeys.AUTOCOMPLETE_QUEUE, value=Queue(), set_default_type=Queue
+            key=_SSGuiKeys.AUTOCOMPLETE_QUEUE,
+            value=DiscoMessageQueue(),
+            set_default_type=DiscoMessageQueue,
         )
         self._set_data(
             key=_SSGuiKeys.AUTOCOMPLETE_THREAD,
@@ -473,7 +477,7 @@ class StarSystemGui(
             return
 
         # Create reply queue
-        reply_queue: Queue = Queue()
+        reply_queue: MessageQueue = MessageQueue()
 
         # Build query
         query = DbQueryMessage(
@@ -587,7 +591,7 @@ class StarSystemGui(
 
         while True:
             try:
-                msg: DiscoMessage = self.input_queue.get_nowait()
+                msg: DiscoMessage = self.input_queue.get(timeout=0)
                 if isinstance(msg, ScanMessage) and msg.system_address == target_addr:
                     latest = msg
                     drained += 1
@@ -669,7 +673,7 @@ class StarSystemGui(
             self.logger.message_error = "Cannot search: app reference is None"
             return
 
-        reply_queue: Queue = Queue()
+        reply_queue: MessageQueue = MessageQueue()
         query = DbQueryMessage(
             query_object={
                 "type": "system_enrichment_full",
@@ -750,7 +754,7 @@ class StarSystemGui(
         if app is None:
             self.logger.message_error = "Cannot toggle bookmark: app reference is None"
         else:
-            reply_queue: Queue = Queue()
+            reply_queue: MessageQueue = MessageQueue()
             query = DbQueryMessage(
                 query_object={
                     "type": "system_bookmark_toggle",
@@ -825,7 +829,7 @@ class StarSystemGui(
                     continue
 
                 # Send query to DbProcessor
-                reply_queue: Queue = Queue()
+                reply_queue: MessageQueue = MessageQueue()
                 query = DbQueryMessage(
                     query_object={
                         "type": "system_name_search",

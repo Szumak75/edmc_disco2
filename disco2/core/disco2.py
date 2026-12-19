@@ -18,6 +18,7 @@ import threading
 import time
 from queue import Queue
 from disco2.comm.messages import CapiDataMessage, LocationMessage
+from disco2.comm.queuetool_adapter import DiscoMessageQueue
 from disco2.core.app import App
 from disco2.data import Configuration, StarSystemData
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
@@ -165,26 +166,26 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         )
 
         # Create dedicated queue for Dispatcher → StarSystemGui communication
-        starsystem_queue = Queue()
+        starsystem_queue = DiscoMessageQueue()
         self._set_data(
             key=self.__Keys.SSysQ,
             value=starsystem_queue,
-            set_default_type=Queue,
+            set_default_type=DiscoMessageQueue,
         )
 
-        system_search_queue = Queue()
+        system_search_queue = DiscoMessageQueue()
         self._set_data(
             key=self.__Keys.SYSTEM_SEARCH_Q,
             value=system_search_queue,
-            set_default_type=Queue,
+            set_default_type=DiscoMessageQueue,
         )
 
         # Initialize output queue for Dispatcher to send messages to the main dialog (loose coupling)
-        output_queue = Queue()
+        output_queue = DiscoMessageQueue()
         self._set_data(
             key=self.__Keys.DISP_OUTPUT_QUEUE,
             value=output_queue,
-            set_default_type=Queue,
+            set_default_type=DiscoMessageQueue,
         )
 
         # Register Queues with Dispatcher
@@ -811,6 +812,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         """
         from disco2.comm.messages import DbQueryMessage, DbResponseMessage
         from queue import Queue, Empty
+        from disco2.jsktoolbox.queuetool import MessageQueue
 
         # Skip if no system_address
         if star_system.system_address is None:
@@ -818,7 +820,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
             return
 
         # Create reply queue
-        reply_queue: Queue = Queue()
+        reply_queue: MessageQueue = MessageQueue()
 
         # Build query
         query = DbQueryMessage(

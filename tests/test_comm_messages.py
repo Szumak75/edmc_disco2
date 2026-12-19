@@ -8,7 +8,6 @@ Purpose: Unit tests for disco2.comm.messages module.
 """
 
 import unittest
-from queue import Queue
 from datetime import datetime
 
 from disco2.comm.messages import (
@@ -21,6 +20,8 @@ from disco2.comm.messages import (
 )
 from disco2.data import JumpToStarSystem, StarSystem, StarSystemData, VesselData
 from disco2.keys import ResponseDbQueryStatusKeys
+from disco2.jsktoolbox.queuetool import MessageQueue
+from disco2.jsktoolbox.queuetool import Message
 
 
 class TestDiscoMessage(unittest.TestCase):
@@ -48,6 +49,10 @@ class TestDiscoMessage(unittest.TestCase):
         self.assertIsInstance(custom, DiscoMessage)
         self.assertEqual(custom.data, "test")
 
+    def test_is_queue_tool_message(self):
+        """Expose domain messages as QueueTool application messages."""
+        self.assertIsInstance(DiscoMessage(), Message)
+
 
 class TestDbQueryMessage(unittest.TestCase):
     """Test cases for DbQueryMessage."""
@@ -55,7 +60,7 @@ class TestDbQueryMessage(unittest.TestCase):
     def test_initialization_with_query_object(self):
         """Test initialization with query object."""
         query_obj = {"action": "get_system", "name": "Sol"}
-        reply_queue = Queue()
+        reply_queue = MessageQueue()
 
         msg = DbQueryMessage(query_object=query_obj, reply_queue=reply_queue)
 
@@ -64,9 +69,15 @@ class TestDbQueryMessage(unittest.TestCase):
 
     def test_is_disco_message(self):
         """Test that DbQueryMessage is a DiscoMessage."""
-        reply_queue = Queue()
+        reply_queue = MessageQueue()
         msg = DbQueryMessage(query_object={}, reply_queue=reply_queue)
         self.assertIsInstance(msg, DiscoMessage)
+
+    def test_accepts_queue_tool_reply_queue(self):
+        """Accept a QueueTool reply queue for migrated request paths."""
+        reply_queue = MessageQueue()
+        msg = DbQueryMessage(query_object={}, reply_queue=reply_queue)
+        self.assertIs(msg.reply_queue, reply_queue)
 
 
 class TestSystemSearchMessage(unittest.TestCase):
@@ -74,7 +85,7 @@ class TestSystemSearchMessage(unittest.TestCase):
 
     def test_initialization_and_validation(self):
         """Store search scope and one-shot reply queue."""
-        reply_queue = Queue()
+        reply_queue = MessageQueue()
         msg = SystemSearchMessage(
             center_position=(1.0, 2.0, 3.0),
             radius_ly=100.0,
@@ -101,8 +112,21 @@ class TestSystemSearchMessage(unittest.TestCase):
                 search_all=False,
                 page=1,
                 page_size=100,
-                reply_queue=Queue(),
+                reply_queue=MessageQueue(),
             )
+
+    def test_accepts_queue_tool_reply_queue(self):
+        """Accept a QueueTool reply queue for typed system searches."""
+        reply_queue = MessageQueue()
+        msg = SystemSearchMessage(
+            center_position=None,
+            radius_ly=100.0,
+            search_all=True,
+            page=1,
+            page_size=100,
+            reply_queue=reply_queue,
+        )
+        self.assertIs(msg.reply_queue, reply_queue)
 
 
 class TestDbResponseMessage(unittest.TestCase):

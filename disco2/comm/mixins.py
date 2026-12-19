@@ -28,6 +28,8 @@ import queue
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.raisetool import Raise
+from disco2.jsktoolbox.queuetool import MessageQueue
+from disco2.comm.queuetool_adapter import DiscoMessageQueue
 from disco2.comm.messages import DiscoMessage, DbQueryMessage, DbResponseMessage
 
 
@@ -46,7 +48,7 @@ class MessageProducerMixin(BData):
     # #[PUBLIC PROPERTIES]#################################################################
 
     @property
-    def dispatcher_queue(self) -> Queue:
+    def dispatcher_queue(self) -> Queue | MessageQueue:
         """Get dispatcher queue."""
         queue_var = self._get_data(key=self.__Keys.DISPATCHER_QUEUE)
         if queue_var is None:
@@ -78,7 +80,7 @@ class MessageProducerMixin(BData):
 
     # #[PRIVATE METHODS]###################################################################
 
-    def _init_producer(self, dispatcher_queue: Queue) -> None:
+    def _init_producer(self, dispatcher_queue: Queue | MessageQueue) -> None:
         """Initialize producer with dispatcher's input queue.
 
         ### Arguments:
@@ -106,7 +108,7 @@ class MessageConsumerMixin(BData):
     # #[PUBLIC PROPERTIES]#################################################################
 
     @property
-    def input_queue(self) -> Queue:
+    def input_queue(self) -> Queue | MessageQueue:
         """Get consumer's input queue."""
         queue_var = self._get_data(key=self.__Keys.INPUT_QUEUE)
         if queue_var is None:
@@ -131,16 +133,24 @@ class MessageConsumerMixin(BData):
 
     # #[PRIVATE METHODS]###################################################################
 
-    def _init_consumer(self, input_queue: Optional[Queue] = None) -> None:
+    def _init_consumer(
+        self, input_queue: Optional[Queue | MessageQueue] = None
+    ) -> None:
         """Initialize consumer with an input queue.
 
         If no queue is provided, a new one is created.
         """
+        queue_type = Queue
         if input_queue is None:
-            input_queue = Queue()
+            input_queue = DiscoMessageQueue()
+            queue_type = DiscoMessageQueue
+        elif isinstance(input_queue, MessageQueue):
+            queue_type = MessageQueue
 
         self._set_data(
-            key=self.__Keys.INPUT_QUEUE, value=input_queue, set_default_type=Queue
+            key=self.__Keys.INPUT_QUEUE,
+            value=input_queue,
+            set_default_type=queue_type,
         )
 
 
@@ -170,7 +180,7 @@ class QueryableMixin(MessageProducerMixin):
         * None - If timeout occurred.
         """
         # Create a temporary private queue for the reply
-        reply_queue = Queue()
+        reply_queue = MessageQueue()
 
         # Wrap query in DbQueryMessage
         msg = DbQueryMessage(query_object=query_object, reply_queue=reply_queue)
@@ -180,7 +190,7 @@ class QueryableMixin(MessageProducerMixin):
 
         # Wait for response
         try:
-            response = reply_queue.get(block=True, timeout=timeout)
+            response = reply_queue.get(timeout=timeout)
             if isinstance(response, DbResponseMessage):
                 return response
             else:

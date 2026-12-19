@@ -24,6 +24,7 @@ from disco2.comm.mixins import (
     MessageConsumerMixin,
     MessageProducerMixin,
 )
+from disco2.jsktoolbox.queuetool import MessageQueue
 
 
 class TkQueryableMixin(QueryableMixin):
@@ -63,7 +64,7 @@ class TkQueryableMixin(QueryableMixin):
                 )
 
         # Create private reply queue
-        reply_queue = Queue()
+        reply_queue = MessageQueue()
 
         # Send query
         msg = DbQueryMessage(query_object=query_object, reply_queue=reply_queue)
@@ -82,7 +83,7 @@ class TkQueryableMixin(QueryableMixin):
 
     def _poll_response(
         self,
-        queue_var: Queue,
+        queue_var: MessageQueue,
         callback: Callable,
         start_time: float,
         timeout: float,
@@ -91,7 +92,7 @@ class TkQueryableMixin(QueryableMixin):
         """Internal polling loop."""
         try:
             # Check for response (non-blocking)
-            response = queue_var.get_nowait()
+            response = queue_var.get(timeout=0)
             # Got it!
             if isinstance(response, DbResponseMessage):
                 callback(response)
@@ -155,7 +156,7 @@ class TkConsumerMixin(MessageConsumerMixin):
             # Processing all might block UI if too many.
             # Let's process up to 10 per tick.
             for _ in range(10):
-                msg = self.input_queue.get_nowait()
+                msg = self.input_queue.get(timeout=0)
                 self.process_message(msg)
         except queue.Empty:
             pass

@@ -57,6 +57,8 @@ from disco2.comm.messages import (
     SystemSearchMessage,
 )
 from disco2.comm.mixins import MessageConsumerMixin, MessageProducerMixin
+from disco2.comm.queuetool_adapter import DiscoMessageQueueBridge, DiscoMessageWorker
+from disco2.jsktoolbox.queuetool import MessageQueue
 
 from disco2.data import CurrentStarSystem, JumpToStarSystem, StarSystemData
 
@@ -71,6 +73,8 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         DB_QUEUE: str = "__db_queue__"
         SCREENSHOT_QUEUE: str = "__screenshot_queue__"
         PARENT: str = "__parent__"
+        BRIDGE: str = "__input_queue_bridge__"
+        TRANSPORT_QUEUE: str = "__input_transport_queue__"
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, app: App, parent: "Dispatcher") -> None:
@@ -89,12 +93,24 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
 
         # Target queues (set via setters)
         self._set_data(
-            key=self.__Keys.DB_QUEUE, value=None, set_default_type=Optional[Queue]
+            key=self.__Keys.DB_QUEUE,
+            value=None,
+            set_default_type=Optional[Queue | MessageQueue],
         )
         self._set_data(
             key=self.__Keys.SCREENSHOT_QUEUE,
             value=None,
-            set_default_type=Optional[Queue],
+            set_default_type=Optional[Queue | MessageQueue],
+        )
+        self._set_data(
+            key=self.__Keys.BRIDGE,
+            value=None,
+            set_default_type=None,
+        )
+        self._set_data(
+            key=self.__Keys.TRANSPORT_QUEUE,
+            value=MessageQueue(),
+            set_default_type=MessageQueue,
         )
 
     # #[PUBLIC METHODS]####################################################################
@@ -117,19 +133,19 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         else:
             self.logger.message_warning = f"Unknown message type received: {type(msg)}"
 
-    def register_db_queue(self, q: Queue) -> None:
+    def register_db_queue(self, q: Queue | MessageQueue) -> None:
         """Register database processor queue.
 
         ### Arguments:
-        * q: Queue - The queue to register.
+        * q: Queue | MessageQueue - The queue to register.
         """
         self._set_data(key=self.__Keys.DB_QUEUE, value=q)
 
-    def register_screenshot_queue(self, q: Queue) -> None:
+    def register_screenshot_queue(self, q: Queue | MessageQueue) -> None:
         """Register screenshot processor queue.
 
         ### Arguments:
-        * q: Queue - The queue to register.
+        * q: Queue | MessageQueue - The queue to register.
         """
         self._set_data(key=self.__Keys.SCREENSHOT_QUEUE, value=q)
 
@@ -140,7 +156,9 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         ### Arguments:
         * msg: DbQueryMessage - The query message.
         """
-        db_queue: Optional[Queue] = self._get_data(key=self.__Keys.DB_QUEUE)
+        db_queue: Optional[Queue | MessageQueue] = self._get_data(
+            key=self.__Keys.DB_QUEUE
+        )
         if db_queue:
             db_queue.put(msg)
         else:
@@ -153,7 +171,9 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         ### Arguments:
         * msg: SystemSearchMessage - The system search request.
         """
-        db_queue: Optional[Queue] = self._get_data(key=self.__Keys.DB_QUEUE)
+        db_queue: Optional[Queue | MessageQueue] = self._get_data(
+            key=self.__Keys.DB_QUEUE
+        )
         if db_queue:
             db_queue.put(msg)
             return
@@ -177,7 +197,9 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         ### Arguments:
         * msg: NotesUpdateMessage - The notes update message.
         """
-        db_queue: Optional[Queue] = self._get_data(key=self.__Keys.DB_QUEUE)
+        db_queue: Optional[Queue | MessageQueue] = self._get_data(
+            key=self.__Keys.DB_QUEUE
+        )
         if db_queue:
             db_queue.put(msg)
         else:
@@ -194,7 +216,9 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         ### Arguments:
         * msg: ProbesMessage - The probes message to persist.
         """
-        db_queue: Optional[Queue] = self._get_data(key=self.__Keys.DB_QUEUE)
+        db_queue: Optional[Queue | MessageQueue] = self._get_data(
+            key=self.__Keys.DB_QUEUE
+        )
         if db_queue:
             db_queue.put(msg)
         else:
@@ -227,7 +251,9 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
 
         if is_db_event:
             db_msg = DbArchivalMessage(data=raw_data)
-            db_queue: Optional[Queue] = self._get_data(key=self.__Keys.DB_QUEUE)
+            db_queue: Optional[Queue | MessageQueue] = self._get_data(
+                key=self.__Keys.DB_QUEUE
+            )
             if db_queue:
                 db_queue.put(db_msg)
 
@@ -247,7 +273,9 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
                 timestamp=ts_str,
             )
 
-            ss_queue: Optional[Queue] = self._get_data(key=self.__Keys.SCREENSHOT_QUEUE)
+            ss_queue: Optional[Queue | MessageQueue] = self._get_data(
+                key=self.__Keys.SCREENSHOT_QUEUE
+            )
             if ss_queue:
                 ss_queue.put(ss_msg)
 
@@ -378,6 +406,8 @@ class OutputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin
 
         # Queues (Targets)
         GUI_QUEUES: str = "__gui_queues__"  # List/Dict of queues
+        BRIDGE: str = "__output_queue_bridge__"
+        TRANSPORT_QUEUE: str = "__output_transport_queue__"
 
     # #[CONSTRUCTOR]#######################################################################
     def __init__(self, app: App) -> None:
@@ -392,7 +422,19 @@ class OutputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin
 
         # Registry of GUI queues
         self._set_data(
-            key=self.__Keys.GUI_QUEUES, value=[], set_default_type=List[Queue]
+            key=self.__Keys.GUI_QUEUES,
+            value=[],
+            set_default_type=List[Queue | MessageQueue],
+        )
+        self._set_data(
+            key=self.__Keys.BRIDGE,
+            value=None,
+            set_default_type=None,
+        )
+        self._set_data(
+            key=self.__Keys.TRANSPORT_QUEUE,
+            value=MessageQueue(),
+            set_default_type=MessageQueue,
         )
 
     # #[PUBLIC METHODS]####################################################################
@@ -405,7 +447,9 @@ class OutputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin
         # Simple broadcast for now.
         # Future: Route to specific widget based on msg content (e.g. GuiUpdateMessage.widget_id)
 
-        queues: Optional[List[Queue]] = self._get_data(key=self.__Keys.GUI_QUEUES)
+        queues: Optional[List[Queue | MessageQueue]] = self._get_data(
+            key=self.__Keys.GUI_QUEUES
+        )
         if queues is None:
             self.logger.message_error = (
                 "GUI Queues not initialized, cannot broadcast message"
@@ -417,13 +461,15 @@ class OutputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin
             except Exception as e:
                 self.logger.message_error = f"Failed to put message to GUI queue: {e}"
 
-    def register_gui_queue(self, q: Queue) -> None:
+    def register_gui_queue(self, q: Queue | MessageQueue) -> None:
         """Register a GUI component queue.
 
         ### Arguments:
-        * q: Queue - The queue to register.
+        * q: Queue | MessageQueue - The queue to register.
         """
-        queues: Optional[List[Queue]] = self._get_data(key=self.__Keys.GUI_QUEUES)
+        queues: Optional[List[Queue | MessageQueue]] = self._get_data(
+            key=self.__Keys.GUI_QUEUES
+        )
         if queues is None:
             self.logger.message_error = (
                 "GUI Queues not initialized, cannot register queue"
@@ -494,7 +540,7 @@ class Dispatcher(ThBaseObject, LoggingComponentMixin):
         )  # TODO: is_beta handling
         self.input_dispatcher.input_queue.put(msg)
 
-    def register_db_queue(self, q: Queue) -> None:
+    def register_db_queue(self, q: Queue | MessageQueue) -> None:
         """Register DB Processor queue with Input Dispatcher.
 
         ### Arguments:
@@ -502,7 +548,7 @@ class Dispatcher(ThBaseObject, LoggingComponentMixin):
         """
         self.input_dispatcher.register_db_queue(q)
 
-    def register_gui_queue(self, q: Queue) -> None:
+    def register_gui_queue(self, q: Queue | MessageQueue) -> None:
         """Register a GUI component queue with Output Dispatcher.
 
         ### Arguments:
@@ -510,7 +556,7 @@ class Dispatcher(ThBaseObject, LoggingComponentMixin):
         """
         self.output_dispatcher.register_gui_queue(q)
 
-    def register_screenshot_queue(self, q: Queue) -> None:
+    def register_screenshot_queue(self, q: Queue | MessageQueue) -> None:
         """Register Screenshot Processor queue with Input Dispatcher.
 
         ### Arguments:
@@ -531,22 +577,66 @@ class Dispatcher(ThBaseObject, LoggingComponentMixin):
         self.logger.message_info = "Starting Dispatcher (V2)"
 
         # Input Thread
-        t_in = threading.Thread(
-            target=self.input_dispatcher._run,
-            name="InputDispatcherThread",
-            daemon=False,
+        input_transport: Optional[MessageQueue] = self.input_dispatcher._get_data(
+            key="__input_transport_queue__"
+        )
+        if input_transport is None:
+            raise Raise.error(
+                "Input transport queue is not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        t_in = DiscoMessageWorker(
+            queue=input_transport,
+            processor=self.input_dispatcher,
+            message_type=(
+                RawJournalMessage,
+                DbQueryMessage,
+                SystemSearchMessage,
+                NotesUpdateMessage,
+                ProbesMessage,
+            ),
         )
         self.input_dispatcher._set_data(key=self.__Keys.INPUT_THREAD, value=t_in)
         t_in.start()
+        input_bridge = DiscoMessageQueueBridge(
+            source_queue=self.input_dispatcher.input_queue,
+            target_queue=input_transport,
+        )
+        self.input_dispatcher._set_data(
+            key="__input_queue_bridge__",
+            value=input_bridge,
+        )
+        input_bridge.start()
 
         # Output Thread
-        t_out = threading.Thread(
-            target=self.output_dispatcher._run,
-            name="OutputDispatcherThread",
-            daemon=False,
+        output_transport: Optional[MessageQueue] = self.output_dispatcher._get_data(
+            key="__output_transport_queue__"
+        )
+        if output_transport is None:
+            raise Raise.error(
+                "Output transport queue is not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        t_out = DiscoMessageWorker(
+            queue=output_transport,
+            processor=self.output_dispatcher,
+            message_type=DiscoMessage,
         )
         self.output_dispatcher._set_data(key=self.__Keys.OUTPUT_THREAD, value=t_out)
         t_out.start()
+        output_bridge = DiscoMessageQueueBridge(
+            source_queue=self.output_dispatcher.input_queue,
+            target_queue=output_transport,
+        )
+        self.output_dispatcher._set_data(
+            key="__output_queue_bridge__",
+            value=output_bridge,
+        )
+        output_bridge.start()
 
     def stop(self) -> None:
         """Stop all sub-dispatchers."""
@@ -563,12 +653,28 @@ class Dispatcher(ThBaseObject, LoggingComponentMixin):
             key=self.__Keys.INPUT_THREAD
         )
         if t_in and t_in.is_alive():
+            input_bridge: Optional[DiscoMessageQueueBridge] = (
+                self.input_dispatcher._get_data(key="__input_queue_bridge__")
+            )
+            if input_bridge is not None:
+                input_bridge.request_stop()
+                input_bridge.join()
+            if isinstance(t_in, DiscoMessageWorker):
+                t_in.request_stop()
             t_in.join()
 
         t_out: Optional[threading.Thread] = self.output_dispatcher._get_data(
             key=self.__Keys.OUTPUT_THREAD
         )
         if t_out and t_out.is_alive():
+            output_bridge: Optional[DiscoMessageQueueBridge] = (
+                self.output_dispatcher._get_data(key="__output_queue_bridge__")
+            )
+            if output_bridge is not None:
+                output_bridge.request_stop()
+                output_bridge.join()
+            if isinstance(t_out, DiscoMessageWorker):
+                t_out.request_stop()
             t_out.join()
 
         time.sleep(0.1)

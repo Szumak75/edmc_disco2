@@ -38,24 +38,24 @@ Communication flow:
 #        ExampleQ: str = "__example_queue__"     # add this key
 #
 #    In Disco2.__init__():
-#        example_queue = Queue()
+#        example_queue = DiscoMessageQueue()
 #        self._set_data(key=_Keys.ExampleQ, value=example_queue,
-#                       set_default_type=Queue)
+#                       set_default_type=DiscoMessageQueue)
 #        dispatcher.register_gui_queue(example_queue)
 #        # Pass to Disco2MainDialog:
 #        # example_queue=example_queue
 #
 #    New property:
 #        @property
-#        def _example_queue(self) -> Queue:
-#            q: Optional[Queue] = self._get_data(_Keys.ExampleQ)
+#        def _example_queue(self) -> DiscoMessageQueue:
+#            q: Optional[DiscoMessageQueue] = self._get_data(_Keys.ExampleQ)
 #            if q is None:
 #                raise Raise.error("Example queue not initialized",
 #                                  RuntimeError, self._c_name, currentframe())
 #            return q
 #
 #    In _main_dialog property — extend Disco2MainDialog call:
-#        example_queue: Queue = self._example_queue
+#        example_queue: DiscoMessageQueue = self._example_queue
 #        dialog = Disco2MainDialog(
 #            ...
 #            example_queue=example_queue,
@@ -72,7 +72,7 @@ Communication flow:
 #        EXAMPLE_GUI: str = "__example_gui__"    # add this key
 #
 #    In Disco2MainDialog.__init__() signature:
-#        example_queue: Queue,
+#        example_queue: DiscoMessageQueue,
 #
 #    In body of __init__():
 #        if app and example_queue is not None:
@@ -116,12 +116,13 @@ import threading
 import tkinter as tk
 
 from inspect import currentframe
-from queue import Queue, Empty
+from queue import Empty
 from tkinter import ttk
 from typing import TYPE_CHECKING, Optional
 
 from disco2.comm import DiscoMessage, MessageConsumerMixin
 from disco2.comm.mixins import QueryableMixin
+from disco2.comm.queuetool_adapter import DiscoMessageQueue
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
@@ -165,12 +166,13 @@ class ExampleGui(LoggingComponentMixin, MessageConsumerMixin, QueryableMixin):
     """
 
     # #[CONSTRUCTOR]#######################################################################
-    def __init__(self, app: "App", queue: Queue) -> None:
+    def __init__(self, app: "App", queue: DiscoMessageQueue) -> None:
         """Initialize the ExampleGui.
 
         ### Arguments:
         * app: App - Application instance providing logger and dispatcher.
-        * queue: Queue - Broadcast queue pre-created in core.py and registered
+        * queue: DiscoMessageQueue - Broadcast queue pre-created in core.py
+          and registered
           with Dispatcher. Messages arrive here from the Dispatcher broadcast
           list without a Processor intermediary.
         """
@@ -220,9 +222,7 @@ class ExampleGui(LoggingComponentMixin, MessageConsumerMixin, QueryableMixin):
         # TODO: add isinstance checks for module-specific message types, e.g.:
         # if isinstance(msg, ExampleEventMessage):
         #     self.__handle_example_event(msg)
-        self.logger.message_debug = (
-            f"Unhandled message type in ExampleGui: {type(msg)}"
-        )
+        self.logger.message_debug = f"Unhandled message type in ExampleGui: {type(msg)}"
 
     def start_worker(self) -> None:
         """Start the background worker thread.

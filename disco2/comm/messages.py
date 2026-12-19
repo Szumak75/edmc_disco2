@@ -43,6 +43,7 @@ import uuid
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.raisetool import Raise
+from disco2.jsktoolbox.queuetool import Message, MessageQueue
 from disco2.keys import EDKeys
 
 from disco2.data import (
@@ -53,7 +54,7 @@ from disco2.data import (
 )
 
 
-class DiscoMessage(BData):
+class DiscoMessage(BData, Message):
     """Base class for all Disco2 system messages."""
 
     class __Keys(object, metaclass=ReadOnlyClass):
@@ -559,18 +560,20 @@ class DbQueryMessage(DiscoMessage):
         REPLY_QUEUE: str = "__dqm_reply_queue__"
 
     # #[CONSTRUCTOR]#######################################################################
-    def __init__(self, query_object: Any, reply_queue: Queue) -> None:
+    def __init__(self, query_object: Any, reply_queue: Queue | MessageQueue) -> None:
         """Initialize DbQueryMessage.
 
         ### Arguments:
         * query_object: Any - The query parameters/object.
-        * reply_queue: Queue - Queue for the response.
+        * reply_queue: Queue | MessageQueue - Queue for the response.
         """
         super().__init__()
         # query_object can be any DTO class
         self._set_data(key=self.__Keys.QUERY_OBJECT, value=query_object)
         self._set_data(
-            key=self.__Keys.REPLY_QUEUE, value=reply_queue, set_default_type=Queue
+            key=self.__Keys.REPLY_QUEUE,
+            value=reply_queue,
+            set_default_type=None,
         )
 
     # #[PUBLIC PROPERTIES]#################################################################
@@ -584,13 +587,15 @@ class DbQueryMessage(DiscoMessage):
         return self._get_data(key=self.__Keys.QUERY_OBJECT)
 
     @property
-    def reply_queue(self) -> Queue:
+    def reply_queue(self) -> Queue | MessageQueue:
         """Get reply queue.
 
         ### Returns:
-        Queue - The reply queue.
+        Queue | MessageQueue - The reply queue.
         """
-        out: Optional[Queue] = self._get_data(key=self.__Keys.REPLY_QUEUE)
+        out: Optional[Queue | MessageQueue] = self._get_data(
+            key=self.__Keys.REPLY_QUEUE
+        )
         if out is None:
             raise Raise.error(
                 "Reply queue is None",
@@ -627,7 +632,7 @@ class SystemSearchMessage(DiscoMessage):
         search_all: bool,
         page: int,
         page_size: int,
-        reply_queue: Queue,
+        reply_queue: Queue | MessageQueue,
     ) -> None:
         """Initialize a typed system search request.
 
@@ -637,7 +642,7 @@ class SystemSearchMessage(DiscoMessage):
         * search_all: bool - Search the entire database when True.
         * page: int - One-based result page.
         * page_size: int - Maximum results per page.
-        * reply_queue: Queue - One-shot queue for the database response.
+        * reply_queue: Queue | MessageQueue - One-shot queue for the database response.
 
         ### Raises:
         * ValueError: If search criteria or pagination values are invalid.
@@ -669,8 +674,8 @@ class SystemSearchMessage(DiscoMessage):
             or not 1 <= page_size <= 500
         ):
             raise ValueError("page_size must be between 1 and 500")
-        if not isinstance(reply_queue, Queue):
-            raise ValueError("reply_queue must be a Queue")
+        if not isinstance(reply_queue, (Queue, MessageQueue)):
+            raise ValueError("reply_queue must be a Queue or MessageQueue")
 
         self._set_data(
             key=self.__Keys.CENTER_POSITION,
@@ -686,7 +691,9 @@ class SystemSearchMessage(DiscoMessage):
         self._set_data(key=self.__Keys.PAGE, value=page, set_default_type=int)
         self._set_data(key=self.__Keys.PAGE_SIZE, value=page_size, set_default_type=int)
         self._set_data(
-            key=self.__Keys.REPLY_QUEUE, value=reply_queue, set_default_type=Queue
+            key=self.__Keys.REPLY_QUEUE,
+            value=reply_queue,
+            set_default_type=None,
         )
 
     # #[PUBLIC PROPERTIES]#################################################################

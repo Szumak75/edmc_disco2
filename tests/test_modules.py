@@ -16,11 +16,11 @@ import os
 import tkinter as tk
 from tkinter import ttk
 from pathlib import Path
-from queue import Queue
 from typing import Any, Dict, List, Optional
 from unittest.mock import MagicMock, patch, PropertyMock, call
 
 from disco2.core import App
+from disco2.comm.queuetool_adapter import DiscoMessageQueue
 from disco2.comm.messages import (
     DbResponseMessage,
     LocationMessage,
@@ -49,6 +49,7 @@ from disco2.data import (
     VesselData,
 )
 from disco2.widgets import LabeledLabel, NotesDisplay
+from disco2.jsktoolbox.queuetool import MessageQueue
 from tests.test_support import prepare_test_log_file, stop_test_app
 
 
@@ -174,7 +175,7 @@ class TestStatusProcessor(TestModulesBase):
         processor = StatusProcessor(self.app)
 
         # Check queues
-        self.assertIsInstance(processor.input_queue, Queue)
+        self.assertIsInstance(processor.input_queue, MessageQueue)
 
         # Check logger
         self.assertIsNotNone(processor.logger)
@@ -189,7 +190,7 @@ class TestStatusProcessor(TestModulesBase):
                 pass
 
         client = TestClient()
-        queue_obj = Queue()
+        queue_obj = DiscoMessageQueue()
 
         # Attach queue
         client.attach_status_queue(queue_obj)
@@ -276,7 +277,7 @@ class TestScreenshotProcessor(TestModulesBase):
 
     def test_processor_initialization(self):
         """Test ScreenshotProcessor initialization."""
-        event_queue = Queue()
+        event_queue = DiscoMessageQueue()
         processor = ScreenshotProcessor(self.app, event_queue)
 
         self.assertIsNotNone(processor.dialog_queue)
@@ -284,7 +285,7 @@ class TestScreenshotProcessor(TestModulesBase):
 
     def test_filename_extraction(self):
         """Test private __filename method."""
-        event_queue = Queue()
+        event_queue = DiscoMessageQueue()
         processor = ScreenshotProcessor(self.app, event_queue)
 
         # Access private method
@@ -300,7 +301,7 @@ class TestScreenshotProcessor(TestModulesBase):
 
     def test_time_conversion(self):
         """Test private __str_time method."""
-        event_queue = Queue()
+        event_queue = DiscoMessageQueue()
         processor = ScreenshotProcessor(self.app, event_queue)
 
         # Access private method
@@ -355,7 +356,7 @@ class TestPicConverter(TestModulesBase):
 
     def test_initialization(self):
         """Test PicConverter initialization."""
-        dialog_queue = Queue()
+        dialog_queue = DiscoMessageQueue()
         converter = PicConverter(self.app, dialog_queue)
 
         # Check initial config defaults
@@ -365,7 +366,7 @@ class TestPicConverter(TestModulesBase):
 
     def test_config_setter(self):
         """Test configuration setters."""
-        dialog_queue = Queue()
+        dialog_queue = DiscoMessageQueue()
         converter = PicConverter(self.app, dialog_queue)
 
         converter.src_dir = "/tmp/src"
@@ -382,7 +383,7 @@ class TestPicConverter(TestModulesBase):
     @patch("disco2.modules.screenshot.Image")
     def test_process_screenshot_conversion(self, mock_image, mock_path, mock_isdir):
         """Test screenshot conversion logic."""
-        dialog_queue = Queue()
+        dialog_queue = DiscoMessageQueue()
         converter = PicConverter(self.app, dialog_queue)
 
         # Setup config
@@ -443,7 +444,7 @@ class TestVesselModule(TestModulesBase):
 
     def test_vessel_gui_merges_updates_and_generates_title(self) -> None:
         """Test VesselGui merge logic and dynamic tab title."""
-        gui = VesselGui(self.app, Queue())
+        gui = VesselGui(self.app, DiscoMessageQueue())
 
         loadout = VesselData()
         loadout.ship_name = "Nomad"
@@ -498,7 +499,7 @@ class TestVesselModule(TestModulesBase):
         parent.pack()
 
         try:
-            gui = VesselGui(self.app, Queue())
+            gui = VesselGui(self.app, DiscoMessageQueue())
             frame = gui.create_frame(parent=parent)
             self.assertIsNotNone(frame)
             overview_widgets = frame._VesselFrame__overview_vars
@@ -523,7 +524,7 @@ class TestStarSystemInfoPanel(TestModulesBase):
         root.withdraw()
 
         try:
-            gui = StarSystemGui(self.app, Queue())
+            gui = StarSystemGui(self.app, DiscoMessageQueue())
             frame = gui.create_frame(parent=root)
             with (
                 patch.object(gui, "_enrich_star_system_from_db") as enrich,
@@ -558,7 +559,7 @@ class TestStarSystemInfoPanel(TestModulesBase):
         root.withdraw()
 
         try:
-            gui = StarSystemGui(self.app, Queue())
+            gui = StarSystemGui(self.app, DiscoMessageQueue())
             frame = gui.create_frame(parent=root)
             with (
                 patch.object(gui, "_enrich_star_system_from_db") as enrich,
@@ -593,7 +594,7 @@ class TestStarSystemInfoPanel(TestModulesBase):
         root.withdraw()
 
         try:
-            gui = StarSystemGui(self.app, Queue())
+            gui = StarSystemGui(self.app, DiscoMessageQueue())
             frame = gui.create_frame(parent=root)
             callback = MagicMock()
 
@@ -628,7 +629,7 @@ class TestStarSystemInfoPanel(TestModulesBase):
         root.withdraw()
 
         try:
-            gui = StarSystemGui(self.app, Queue())
+            gui = StarSystemGui(self.app, DiscoMessageQueue())
             frame = gui.create_frame(parent=root)
             gui.search_star_system = MagicMock()
 
@@ -680,7 +681,7 @@ class TestStarSystemInfoPanel(TestModulesBase):
         root.withdraw()
 
         try:
-            gui = StarSystemGui(self.app, Queue())
+            gui = StarSystemGui(self.app, DiscoMessageQueue())
             frame = gui.create_frame(parent=root)
             gui.toggle_system_bookmark = MagicMock()
             star_system = SearchStarSystem()
@@ -733,7 +734,7 @@ class TestStarSystemInfoPanel(TestModulesBase):
         root.withdraw()
 
         try:
-            gui = StarSystemGui(self.app, Queue())
+            gui = StarSystemGui(self.app, DiscoMessageQueue())
             frame = gui.create_frame(parent=root)
             body_data = {
                 "body_id": 12,
@@ -780,7 +781,7 @@ class TestStarSystemInfoPanel(TestModulesBase):
         root.withdraw()
 
         try:
-            gui = StarSystemGui(self.app, Queue())
+            gui = StarSystemGui(self.app, DiscoMessageQueue())
             frame = gui.create_frame(parent=root)
 
             gui._StarSystemGui__info_panel_note("First line\nSecond line")
@@ -805,7 +806,7 @@ class TestStarSystemInfoPanel(TestModulesBase):
 
         try:
             root.geometry("640x240")
-            gui = StarSystemGui(self.app, Queue())
+            gui = StarSystemGui(self.app, DiscoMessageQueue())
             frame = gui.create_frame(parent=root)
             frame.pack(fill=tk.BOTH, expand=True)
             root.update()
@@ -872,7 +873,7 @@ class TestSystemSearchGui(TestModulesBase):
         """Ignore jump targets when capturing the current search position."""
         gui = SystemSearchGui(
             app=self.app,
-            input_queue=Queue(),
+            input_queue=DiscoMessageQueue(),
             on_system_selected=MagicMock(),
         )
         current = CurrentStarSystem()
@@ -892,7 +893,7 @@ class TestSystemSearchGui(TestModulesBase):
         except tk.TclError as exc:
             self.skipTest(f"Tk unavailable in test environment: {exc}")
         root.withdraw()
-        gui = SystemSearchGui(self.app, Queue(), MagicMock())
+        gui = SystemSearchGui(self.app, DiscoMessageQueue(), MagicMock())
         try:
             frame = gui.create_frame(root)
             frame.pack(fill=tk.BOTH, expand=True)
@@ -917,7 +918,7 @@ class TestSystemSearchGui(TestModulesBase):
 
         gui = SystemSearchGui(
             self.app,
-            Queue(),
+            DiscoMessageQueue(),
             MagicMock(),
             max_jump_range_provider=lambda: 32.5,
         )

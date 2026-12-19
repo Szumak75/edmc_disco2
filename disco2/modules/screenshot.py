@@ -33,11 +33,17 @@ from typing import TYPE_CHECKING, Any, Dict, Optional
 from tkinter import ttk
 
 from disco2.comm import MessageConsumerMixin, DiscoMessage, ScreenshotProcessingMessage
+from disco2.comm.queuetool_adapter import (
+    DiscoMessageQueue,
+    DiscoMessageQueueBridge,
+    DiscoMessageWorker,
+)
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool.data import BData
 from disco2.jsktoolbox.basetool.threads import ThBaseObject
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
+from disco2.jsktoolbox.queuetool import MessageQueue
 from disco2.jsktoolbox.tktool import TkBase, VerticalScrolledTkFrame, CreateToolTip
 from disco2.modules.frame_mixin import ModuleFrameMixin
 from disco2.modules import StatusClientMixin
@@ -62,6 +68,8 @@ class _IntKeys(object, metaclass=ReadOnlyClass):
 
     EVENT_QUEUE: str = "__event_queue__"
     DIALOG_QUEUE: str = "__dialog_queue__"
+    BRIDGE: str = "__screenshot_queue_bridge__"
+    TRANSPORT_QUEUE: str = "__screenshot_transport_queue__"
 
     # PicConverter keys
     SRC_DIR: str = "__src_dir__"
@@ -97,20 +105,30 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMi
         self.attach_logger(server=app.logging_server, name=self._c_name)
 
         self._stop_event = threading.Event()
-        self._thread = None
+        self._thread: Optional[DiscoMessageWorker] = None
         self._debug = False
         if app.debug:
             self._debug = True
 
         # init message consumer mixin (creates self._input_queue)
         self._init_consumer(queue)
+        self._set_data(
+            key=_IntKeys.BRIDGE,
+            value=None,
+            set_default_type=None,
+        )
+        self._set_data(
+            key=_IntKeys.TRANSPORT_QUEUE,
+            value=DiscoMessageQueue(),
+            set_default_type=DiscoMessageQueue,
+        )
 
         # Note: The actual processing logic will be implemented in the worker thread
         # method, which will be started separately after initialization.
         self._set_data(
             key=_IntKeys.DIALOG_QUEUE,
-            value=Queue(),
-            set_default_type=Queue,
+            value=DiscoMessageQueue(),
+            set_default_type=DiscoMessageQueue,
         )
 
     # #[PUBLIC METHODS]####################################################################
@@ -137,10 +155,28 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMi
             return
 
         self.logger.message_info = "Starting Screenshot Processor"
-        self._thread = threading.Thread(
-            target=self._run, name="ScreenshotProcessorThread", daemon=False
+        transport_queue: Optional[MessageQueue] = self._get_data(
+            key=_IntKeys.TRANSPORT_QUEUE
+        )
+        if transport_queue is None:
+            raise Raise.error(
+                "Transport queue is not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        self._thread = DiscoMessageWorker(
+            queue=transport_queue,
+            processor=self,
+            message_type=ScreenshotProcessingMessage,
         )
         self._thread.start()
+        bridge = DiscoMessageQueueBridge(
+            source_queue=self.input_queue,
+            target_queue=transport_queue,
+        )
+        self._set_data(key=_IntKeys.BRIDGE, value=bridge)
+        bridge.start()
 
     def stop(self) -> None:
         """Stop the screenshot processor thread."""
@@ -148,6 +184,13 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMi
             self.logger.message_info = "Stopping Screenshot Processor"
             if self._stop_event:
                 self._stop_event.set()
+            bridge: Optional[DiscoMessageQueueBridge] = self._get_data(
+                key=_IntKeys.BRIDGE
+            )
+            if bridge is not None:
+                bridge.request_stop()
+                bridge.join()
+            self._thread.request_stop()
             self._thread.join()
             time.sleep(0.2)  # Allow thread to stop
 
@@ -248,7 +291,7 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
     """
 
     # #[CONSTRUCTOR]#######################################################################
-    def __init__(self, app: "App", dialog_queue: Queue) -> None:
+    def __init__(self, app: "App", dialog_queue: Queue | DiscoMessageQueue) -> None:
         """Initialize the PicConverter.
 
         ### Arguments:
@@ -263,13 +306,15 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
         try:
             self.attach_status_queue(queue=app.dispatcher.output_dispatcher.input_queue)
         except RuntimeError:
-            self.attach_status_queue(queue=Queue())
+            self.attach_status_queue(queue=DiscoMessageQueue())
 
         # Store dialog queue for communication (loose coupling - no direct ScreenshotProcessor dependency)
         self._set_data(
             key=_IntKeys.DIALOG_QUEUE,
             value=dialog_queue,
-            set_default_type=Queue,
+            set_default_type=(
+                Queue if isinstance(dialog_queue, Queue) else DiscoMessageQueue
+            ),
         )
 
         # Initialize configuration with defaults (will be loaded via load_config)
