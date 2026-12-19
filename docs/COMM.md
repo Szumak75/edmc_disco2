@@ -25,6 +25,9 @@ Raw CAPI data has two explicit paths. `CapiDataMessage` is consumed by
 `CapiDiagnosticProcessor` for JSONL persistence. After the write succeeds, the
 processor emits `CommanderDataMessage` or `FleetCarrierDataMessage` to the
 dedicated GUI queue. The GUI modules never consume the raw CAPI message.
+Both GUI modules use the same two-level presentation contract as `VesselFrame`:
+an `Overview` panel for the operational summary and a scrollable `Details`
+panel with collapsible sections for the remaining snapshot data.
 
 ## Message model
 

@@ -6,6 +6,7 @@ Created: 2026-12-19
 Purpose: Fleet-carrier CAPI snapshot GUI module.
 """
 
+from inspect import currentframe
 from queue import Empty
 import threading
 import tkinter as tk
@@ -19,6 +20,8 @@ from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.queuetool import MessageQueue
 from disco2.jsktoolbox.tktool import TkBase
+from disco2.jsktoolbox.raisetool import Raise
+from disco2.jsktoolbox.tktool.widgets import VerticalScrolledTkFrame
 from disco2.modules.frame_mixin import ModuleFrameMixin
 from disco2.widgets import LabeledEntry, TabbedForm
 
@@ -194,7 +197,25 @@ class FleetCarrierFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
         super().__init__(master=parent)
         self._set_data(key="__gui__", value=gui, set_default_type=FleetCarrierGui)
         self._set_data(
-            key="__fields__", value={}, set_default_type=Dict[str, LabeledEntry]
+            key="__overview_vars__", value={}, set_default_type=Dict[str, LabeledEntry]
+        )
+        self._set_data(
+            key="__details_panel__",
+            value=None,
+            set_default_type=Optional[VerticalScrolledTkFrame],
+        )
+        self._set_data(
+            key="__section_states__",
+            value={
+                "Identity": False,
+                "Capacity": False,
+                "Itinerary": False,
+                "Finances": False,
+                "Services": False,
+                "Market": False,
+                "Cargo": False,
+            },
+            set_default_type=Dict[str, bool],
         )
         self.configure(padding=2)
         self.__setup_ui()
@@ -204,11 +225,8 @@ class FleetCarrierFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
         data = self.__gui.fleet_carrier_data
         name = data.get("name", {})
         capacity = data.get("capacity", {})
-        finances = data.get("finance", {})
-        itinerary = data.get("itinerary", {})
         values = {
             "Callsign": name.get("callsign", "") if isinstance(name, dict) else "",
-            "Name": name.get("vanityName", "") if isinstance(name, dict) else "",
             "System": data.get("currentStarSystem", ""),
             "State": data.get("state", ""),
             "Theme": data.get("theme", ""),
@@ -219,70 +237,93 @@ class FleetCarrierFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
                 if isinstance(capacity, dict)
                 else ""
             ),
-            "Cargo for Sale": (
-                self.__format_value(capacity.get("cargoForSale"))
-                if isinstance(capacity, dict)
-                else ""
-            ),
-            "Services": (
-                self.__format_value(finances.get("numServices"))
-                if isinstance(finances, dict)
-                else ""
-            ),
-            "Optional Services": (
-                self.__format_value(finances.get("numOptionalServices"))
-                if isinstance(finances, dict)
-                else ""
-            ),
-            "Jumps": (
-                self.__format_value(itinerary.get("totalDistanceJumpedLY"))
-                if isinstance(itinerary, dict)
-                else ""
-            ),
         }
         for key, value in values.items():
-            field = self.__fields.get(key)
+            field = self.__overview_vars.get(key)
             if field is not None:
                 field.set(str(value))
+        self.__render_details()
 
     @property
     def __gui(self) -> FleetCarrierGui:
         """Get the backing GUI manager."""
         gui: Optional[FleetCarrierGui] = self._get_data(key="__gui__")
         if gui is None:
-            raise RuntimeError("FleetCarrierGui reference not initialized")
+            raise Raise.error(
+                "FleetCarrierGui reference not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
         return gui
 
     @property
-    def __fields(self) -> Dict[str, LabeledEntry]:
-        """Get summary field widgets."""
-        fields: Optional[Dict[str, LabeledEntry]] = self._get_data(key="__fields__")
+    def __details_panel(self) -> VerticalScrolledTkFrame:
+        """Get the fleet-carrier details panel."""
+        panel: Optional[VerticalScrolledTkFrame] = self._get_data(
+            key="__details_panel__", default_value=None
+        )
+        if panel is None:
+            raise Raise.error(
+                "Fleet-carrier details panel not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return panel
+
+    @property
+    def __overview_vars(self) -> Dict[str, LabeledEntry]:
+        """Get overview field widgets."""
+        fields: Optional[Dict[str, LabeledEntry]] = self._get_data(
+            key="__overview_vars__", default_value=None
+        )
         if fields is None:
-            raise RuntimeError("Fleet-carrier fields not initialized")
+            raise Raise.error(
+                "Fleet-carrier overview fields not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
         return fields
+
+    @property
+    def __section_states(self) -> Dict[str, bool]:
+        """Get collapsible section states."""
+        states: Optional[Dict[str, bool]] = self._get_data(
+            key="__section_states__", default_value=None
+        )
+        if states is None:
+            raise Raise.error(
+                "Fleet-carrier section states not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return states
 
     def __setup_ui(self) -> None:
         """Build the fleet-carrier summary layout."""
         inner = self._create_inner_frame()
         inner.columnconfigure(0, weight=1)
+        inner.rowconfigure(1, weight=1)
+        overview_frame = tk.LabelFrame(inner, padx=5, pady=5)
+        overview_frame.grid(row=0, column=0, sticky=tk.EW, padx=5, pady=5)
+        overview_frame.configure(text=" Overview ", font=("TkDefaultFont", 10, "bold"))
+        overview_frame.columnconfigure(0, weight=1)
         for row, key in enumerate(
             (
                 "Callsign",
-                "Name",
                 "System",
                 "State",
                 "Theme",
                 "Balance",
                 "Fuel",
                 "Free Space",
-                "Cargo for Sale",
-                "Services",
-                "Optional Services",
-                "Jumps",
             )
         ):
             field = LabeledEntry(
-                inner,
+                overview_frame,
                 label_text=f"{key}:",
                 entry_width=40,
                 read_only=True,
@@ -291,7 +332,114 @@ class FleetCarrierFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
             )
             field.grid(row=row, column=0, sticky=tk.EW, padx=5, pady=2)
             field.set("-")
-            self.__fields[key] = field
+            self.__overview_vars[key] = field
+
+        details_frame = tk.LabelFrame(inner, padx=5, pady=5)
+        details_frame.grid(row=1, column=0, sticky=tk.NSEW, padx=5, pady=(0, 5))
+        details_frame.configure(text=" Details ", font=("TkDefaultFont", 10, "bold"))
+        panel = VerticalScrolledTkFrame(details_frame)
+        panel.pack(expand=True, fill=tk.BOTH)
+        self._set_data(key="__details_panel__", value=panel)
+
+    def __detail_row(self, parent: tk.Widget, label: str, value: Any) -> None:
+        """Render a single detail row."""
+        row = LabeledEntry(
+            parent,
+            label_text=f"{label}:",
+            entry_width=100,
+            read_only=True,
+            label_width=24,
+            entry_fill=True,
+        )
+        row.pack(fill=tk.X, pady=1)
+        row.set(self.__format_value(value))
+
+    def __detail_section(
+        self, parent: tk.Widget, title: str, expanded: bool = False
+    ) -> None:
+        """Render one collapsible detail section."""
+        header = tk.Label(
+            parent,
+            text=f"{'⊟' if expanded else '⊞'} {title}",
+            font=("TkDefaultFont", 10, "bold"),
+            anchor=tk.W,
+        )
+        header.pack(fill=tk.X, pady=(8, 2))
+
+        def on_click(_event: tk.Event, name: str = title) -> None:
+            self.__toggle_section(name)
+
+        header.bind("<Button-1>", on_click)
+        ttk.Separator(parent, orient=tk.HORIZONTAL).pack(fill=tk.X, pady=(0, 4))
+        if expanded:
+            content = tk.Frame(parent)
+            content.pack(fill=tk.X, padx=4, pady=(0, 4))
+            self.__render_section_content(content, title)
+
+    def __render_section_content(self, parent: tk.Widget, title: str) -> None:
+        """Render the selected fleet-carrier detail section."""
+        data = self.__gui.fleet_carrier_data
+        sections = {
+            "Identity": data.get("name", {}),
+            "Capacity": data.get("capacity", {}),
+            "Itinerary": data.get("itinerary", {}),
+            "Finances": {
+                "finance": data.get("finance", {}),
+                "market finances": data.get("marketFinances", {}),
+                "blackmarket finances": data.get("blackmarketFinances", {}),
+            },
+            "Services": (
+                data.get("market", {}).get("services", {})
+                if isinstance(data.get("market"), dict)
+                else {}
+            ),
+            "Market": data.get("commodities", {}),
+            "Cargo": {
+                "cargo": data.get("cargo", []),
+                "carrier locker": data.get("carrierLocker", {}),
+            },
+        }
+        values = sections.get(title, {})
+        if isinstance(values, dict):
+            self.__render_mapping(parent, values)
+        elif isinstance(values, list):
+            self.__detail_row(parent, title, f"{len(values)} entries")
+
+    def __render_mapping(
+        self, parent: tk.Widget, values: Dict[str, Any], prefix: str = ""
+    ) -> None:
+        """Render a mapping as labelled detail rows."""
+        for key, value in values.items():
+            label = f"{prefix}.{key}" if prefix else key
+            if isinstance(value, dict):
+                self.__render_mapping(parent, value, label)
+            elif isinstance(value, list):
+                self.__detail_row(parent, label, f"{len(value)} entries")
+            else:
+                self.__detail_row(parent, label, value)
+
+    def __render_details(self) -> None:
+        """Rebuild the fleet-carrier details panel."""
+        panel = self.__details_panel
+        for widget in panel.interior.winfo_children():
+            widget.destroy()
+        for title in (
+            "Identity",
+            "Capacity",
+            "Itinerary",
+            "Finances",
+            "Services",
+            "Market",
+            "Cargo",
+        ):
+            self.__detail_section(
+                panel.interior, title, self.__section_states.get(title, False)
+            )
+
+    def __toggle_section(self, title: str) -> None:
+        """Toggle a detail section and refresh the panel."""
+        self.__section_states[title] = not self.__section_states.get(title, False)
+        self.__render_details()
 
     @staticmethod
     def __format_value(value: Any) -> str:
