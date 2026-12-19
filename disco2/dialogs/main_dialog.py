@@ -12,7 +12,7 @@ and displays them in the status bar and rotating label.
 
 import time
 from inspect import currentframe
-from queue import Empty, Queue
+from queue import Empty
 from typing import Optional, TYPE_CHECKING
 import threading
 import tkinter as tk
@@ -79,8 +79,8 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         master: Optional[tk.Widget],
         app: "App",
         screenshot_processor: "ScreenshotProcessor",
-        starsystem_queue: Queue,
-        system_search_queue: Queue | MessageQueue,
+        starsystem_queue: MessageQueue,
+        system_search_queue: MessageQueue,
         vessel_processor: Optional["VesselProcessor"],
         configuration: "Configuration",
     ) -> None:
@@ -92,8 +92,8 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         * master: Optional[tk.Widget] - Parent widget.
         * app: App - Application instance for logging.
         * screenshot_processor: ScreenshotProcessor - Screenshot processor (for accessing dialog_queue).
-        * starsystem_queue: Queue - Queue registered with Dispatcher for star system events.
-        * system_search_queue: Queue - Queue receiving current-location updates.
+        * starsystem_queue: MessageQueue - Queue registered with Dispatcher for star system events.
+        * system_search_queue: MessageQueue - Queue receiving current-location updates.
         * vessel_processor: Optional[VesselProcessor] - Vessel processor providing dialog queue.
         * configuration: Configuration - Configuration instance for storing window geometry.
         """
@@ -216,16 +216,16 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         return app
 
     @property
-    def __info_msg_queue(self) -> Queue:
+    def __info_msg_queue(self) -> MessageQueue:
         """Get info message queue.
 
         ### Returns:
-        Queue - The info message queue.
+        MessageQueue - The info message queue.
 
         ### Raises:
         * RuntimeError: If info message queue is not initialized.
         """
-        queue: Optional[Queue] = self._get_data(key=self.__Keys.INFO_MSG_QUEUE)
+        queue: Optional[MessageQueue] = self._get_data(key=self.__Keys.INFO_MSG_QUEUE)
         if queue is None:
             raise Raise.error(
                 "Info message queue not initialized",
@@ -322,16 +322,16 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
         return data
 
     @property
-    def __status_msg_queue(self) -> Queue:
+    def __status_msg_queue(self) -> MessageQueue:
         """Get status message queue.
 
         ### Returns:
-        Queue - The internal status message queue.
+        MessageQueue - The internal status message queue.
 
         ### Raises:
         * RuntimeError: If status message queue is not initialized.
         """
-        queue_obj: Optional[Queue] = self._get_data(
+        queue_obj: Optional[MessageQueue] = self._get_data(
             key=self.__Keys.STATUS_MSG_QUEUE, default_value=None
         )
         if queue_obj is None:
@@ -543,7 +543,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
     def __info_msg_worker(self) -> None:
         """Worker thread for processing info messages."""
         stop_event: threading.Event = self.__info_msg_stop_event
-        queue_obj: Queue = self.__info_msg_queue
+        queue_obj: MessageQueue = self.__info_msg_queue
 
         self.logger.message_info = "Info message worker started"
 
@@ -737,7 +737,7 @@ class Disco2MainDialog(tk.Toplevel, TkBase, LoggingComponentMixin):
     def __status_listener(self) -> None:
         """Worker thread for status messages."""
         stop_event: threading.Event = self.__status_stop_event
-        queue_obj: Queue = self.__status_msg_queue
+        queue_obj: MessageQueue = self.__status_msg_queue
 
         current_msg: Optional[StatusMessage] = None
         current_start: float = 0.0

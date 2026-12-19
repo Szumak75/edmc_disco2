@@ -1,6 +1,6 @@
 [project]
 name = "edmc-disco2"
-version = "0.9.89"
+version = "0.9.91"
 description = "EDMC discoveries plugin"
 authors = [
     { name = "Jacek 'Szumak' Kotlarski", email = "szumak@virthost.pl" },

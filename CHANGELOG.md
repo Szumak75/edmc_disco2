@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.91] - 2026-12-19
+
+### Changed
+
+- Forwarded route-optimization log records from the external `Euclid`
+  `SimpleQueue` into the Disco2 logging system with preserved severity.
+
+## [0.9.90] - 2026-12-19
+
+### Changed
+
+- Removed standard-library `queue.Queue` compatibility from Disco2 communication
+  APIs and standardized project boundaries on QueueTool `MessageQueue`.
+
 ## [0.9.89] - 2026-12-19
 
 ### Fixed

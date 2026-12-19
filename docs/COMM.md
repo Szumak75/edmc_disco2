@@ -161,10 +161,10 @@ initialized before constructing workers. QueueTool polling uses its
 `get(timeout=...)` API rather than standard-library-only `get_nowait()` or
 `block` arguments.
 
-Standard-library `Queue` instances remain accepted only at explicit
-compatibility boundaries for external callers and legacy message contracts.
-Dispatcher registration methods preserve this union contract for both
-standard-library and QueueTool queues.
-The route-optimization logging queue in `SystemSearchGui` intentionally uses
-standard-library `SimpleQueue` because the external `Euclid` API requires that
-interface; it is not a Disco2 message channel.
+All Disco2 communication APIs now require QueueTool `MessageQueue`; the
+standard-library `queue.Queue` is no longer accepted at project boundaries.
+The route-optimization logging queue in `SystemSearchGui` uses a standard-library
+`SimpleQueue` only because the external `Euclid` API requires that interface.
+After optimization, its `Log` records are forwarded with their original
+severity to the Disco2 logging system; the queue is not a Disco2 message
+channel.

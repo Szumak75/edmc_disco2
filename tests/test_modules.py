@@ -11,7 +11,6 @@ import unittest
 import tempfile
 import shutil
 import time
-import queue
 import os
 import tkinter as tk
 from tkinter import ttk

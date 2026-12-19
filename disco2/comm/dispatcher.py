@@ -20,10 +20,10 @@ Implements dual-thread routing logic with smart message routing:
 from inspect import currentframe
 from math import e
 import threading
-import queue
+from queue import Empty
 import time
 
-from queue import Queue
+
 from typing import Dict, Any, Optional, List
 
 from disco2.comm.info_status import InfoMessageParser, StatusMessageParser
@@ -95,12 +95,12 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         self._set_data(
             key=self.__Keys.DB_QUEUE,
             value=None,
-            set_default_type=Optional[Queue | MessageQueue],
+            set_default_type=Optional[MessageQueue],
         )
         self._set_data(
             key=self.__Keys.SCREENSHOT_QUEUE,
             value=None,
-            set_default_type=Optional[Queue | MessageQueue],
+            set_default_type=Optional[MessageQueue],
         )
         self._set_data(
             key=self.__Keys.BRIDGE,
@@ -133,19 +133,19 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         else:
             self.logger.message_warning = f"Unknown message type received: {type(msg)}"
 
-    def register_db_queue(self, q: Queue | MessageQueue) -> None:
+    def register_db_queue(self, q: MessageQueue) -> None:
         """Register database processor queue.
 
         ### Arguments:
-        * q: Queue | MessageQueue - The queue to register.
+        * q: MessageQueue - The queue to register.
         """
         self._set_data(key=self.__Keys.DB_QUEUE, value=q)
 
-    def register_screenshot_queue(self, q: Queue | MessageQueue) -> None:
+    def register_screenshot_queue(self, q: MessageQueue) -> None:
         """Register screenshot processor queue.
 
         ### Arguments:
-        * q: Queue | MessageQueue - The queue to register.
+        * q: MessageQueue - The queue to register.
         """
         self._set_data(key=self.__Keys.SCREENSHOT_QUEUE, value=q)
 
@@ -156,9 +156,7 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         ### Arguments:
         * msg: DbQueryMessage - The query message.
         """
-        db_queue: Optional[Queue | MessageQueue] = self._get_data(
-            key=self.__Keys.DB_QUEUE
-        )
+        db_queue: Optional[MessageQueue] = self._get_data(key=self.__Keys.DB_QUEUE)
         if db_queue:
             db_queue.put(msg)
         else:
@@ -171,9 +169,7 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         ### Arguments:
         * msg: SystemSearchMessage - The system search request.
         """
-        db_queue: Optional[Queue | MessageQueue] = self._get_data(
-            key=self.__Keys.DB_QUEUE
-        )
+        db_queue: Optional[MessageQueue] = self._get_data(key=self.__Keys.DB_QUEUE)
         if db_queue:
             db_queue.put(msg)
             return
@@ -197,9 +193,7 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         ### Arguments:
         * msg: NotesUpdateMessage - The notes update message.
         """
-        db_queue: Optional[Queue | MessageQueue] = self._get_data(
-            key=self.__Keys.DB_QUEUE
-        )
+        db_queue: Optional[MessageQueue] = self._get_data(key=self.__Keys.DB_QUEUE)
         if db_queue:
             db_queue.put(msg)
         else:
@@ -216,9 +210,7 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
         ### Arguments:
         * msg: ProbesMessage - The probes message to persist.
         """
-        db_queue: Optional[Queue | MessageQueue] = self._get_data(
-            key=self.__Keys.DB_QUEUE
-        )
+        db_queue: Optional[MessageQueue] = self._get_data(key=self.__Keys.DB_QUEUE)
         if db_queue:
             db_queue.put(msg)
         else:
@@ -251,9 +243,7 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
 
         if is_db_event:
             db_msg = DbArchivalMessage(data=raw_data)
-            db_queue: Optional[Queue | MessageQueue] = self._get_data(
-                key=self.__Keys.DB_QUEUE
-            )
+            db_queue: Optional[MessageQueue] = self._get_data(key=self.__Keys.DB_QUEUE)
             if db_queue:
                 db_queue.put(db_msg)
 
@@ -273,7 +263,7 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
                 timestamp=ts_str,
             )
 
-            ss_queue: Optional[Queue | MessageQueue] = self._get_data(
+            ss_queue: Optional[MessageQueue] = self._get_data(
                 key=self.__Keys.SCREENSHOT_QUEUE
             )
             if ss_queue:
@@ -373,7 +363,7 @@ class InputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin)
             try:
                 msg = self.input_queue.get(timeout=0.2)
                 self.process_message(msg)
-            except queue.Empty:
+            except Empty:
                 continue
             except Exception as e:
                 self.logger.message_error = f"Error in InputDispatcher: {e}"
@@ -424,7 +414,7 @@ class OutputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin
         self._set_data(
             key=self.__Keys.GUI_QUEUES,
             value=[],
-            set_default_type=List[Queue | MessageQueue],
+            set_default_type=List[MessageQueue],
         )
         self._set_data(
             key=self.__Keys.BRIDGE,
@@ -447,7 +437,7 @@ class OutputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin
         # Simple broadcast for now.
         # Future: Route to specific widget based on msg content (e.g. GuiUpdateMessage.widget_id)
 
-        queues: Optional[List[Queue | MessageQueue]] = self._get_data(
+        queues: Optional[List[MessageQueue]] = self._get_data(
             key=self.__Keys.GUI_QUEUES
         )
         if queues is None:
@@ -461,13 +451,13 @@ class OutputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin
             except Exception as e:
                 self.logger.message_error = f"Failed to put message to GUI queue: {e}"
 
-    def register_gui_queue(self, q: Queue | MessageQueue) -> None:
+    def register_gui_queue(self, q: MessageQueue) -> None:
         """Register a GUI component queue.
 
         ### Arguments:
-        * q: Queue | MessageQueue - The queue to register.
+        * q: MessageQueue - The queue to register.
         """
-        queues: Optional[List[Queue | MessageQueue]] = self._get_data(
+        queues: Optional[List[MessageQueue]] = self._get_data(
             key=self.__Keys.GUI_QUEUES
         )
         if queues is None:
@@ -485,7 +475,7 @@ class OutputDispatcher(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin
             try:
                 msg = self.input_queue.get(timeout=0.2)
                 self.process_message(msg)
-            except queue.Empty:
+            except Empty:
                 continue
             except Exception as e:
                 self.logger.message_error = f"Error in OutputDispatcher: {e}"
@@ -540,27 +530,27 @@ class Dispatcher(ThBaseObject, LoggingComponentMixin):
         )  # TODO: is_beta handling
         self.input_dispatcher.input_queue.put(msg)
 
-    def register_db_queue(self, q: Queue | MessageQueue) -> None:
+    def register_db_queue(self, q: MessageQueue) -> None:
         """Register DB Processor queue with Input Dispatcher.
 
         ### Arguments:
-        * q: Queue - The queue to register.
+        * q: MessageQueue - The queue to register.
         """
         self.input_dispatcher.register_db_queue(q)
 
-    def register_gui_queue(self, q: Queue | MessageQueue) -> None:
+    def register_gui_queue(self, q: MessageQueue) -> None:
         """Register a GUI component queue with Output Dispatcher.
 
         ### Arguments:
-        * q: Queue - The queue to register.
+        * q: MessageQueue - The queue to register.
         """
         self.output_dispatcher.register_gui_queue(q)
 
-    def register_screenshot_queue(self, q: Queue | MessageQueue) -> None:
+    def register_screenshot_queue(self, q: MessageQueue) -> None:
         """Register Screenshot Processor queue with Input Dispatcher.
 
         ### Arguments:
-        * q: Queue - The queue to register.
+        * q: MessageQueue - The queue to register.
         """
         self.input_dispatcher.register_screenshot_queue(q)
 

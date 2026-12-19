@@ -8,7 +8,7 @@ transport without coupling JskToolBox to the Disco2 domain.
 """
 
 from inspect import currentframe
-from queue import Empty, Queue
+from queue import Empty
 from threading import Event, Thread
 from typing import Optional
 
@@ -50,13 +50,13 @@ class DiscoMessageQueueBridge(Thread):
     # #[CONSTRUCTOR]############################################################
     def __init__(
         self,
-        source_queue: Queue[DiscoMessage] | MessageQueue[DiscoMessage],
+        source_queue: MessageQueue[DiscoMessage],
         target_queue: MessageQueue[Envelope[DiscoMessage, object]],
     ) -> None:
         """Initialize a legacy-to-QueueTool bridge.
 
         ### Arguments:
-        * source_queue: Queue[DiscoMessage] - Legacy producer-facing queue.
+        * source_queue: MessageQueue[DiscoMessage] - Producer-facing queue.
         * target_queue: MessageQueue[Envelope[DiscoMessage, object]] -
           QueueTool queue consumed by the migrated worker.
         """

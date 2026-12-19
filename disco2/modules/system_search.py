@@ -7,9 +7,10 @@ Purpose: Database-backed search for star systems with incomplete scan data.
 """
 
 import math
+import logging
 import threading
 import tkinter as tk
-from queue import Empty, Queue, SimpleQueue
+from queue import Empty, SimpleQueue
 from tkinter import ttk
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
@@ -48,7 +49,7 @@ class SystemSearchGui(LoggingComponentMixin, MessageConsumerMixin):
     def __init__(
         self,
         app: App,
-        input_queue: Queue | MessageQueue,
+        input_queue: MessageQueue,
         on_system_selected: Callable[[str, int], None],
         max_jump_range_provider: Optional[Callable[[], Optional[float]]] = None,
     ) -> None:
@@ -56,8 +57,7 @@ class SystemSearchGui(LoggingComponentMixin, MessageConsumerMixin):
 
         ### Arguments:
         * app: App - Application instance providing Dispatcher access.
-        * input_queue: Queue | MessageQueue - Dedicated queue receiving location
-          messages.
+        * input_queue: MessageQueue - Dedicated queue receiving location messages.
         * on_system_selected: Callable[[str, int], None] - Opens a result in
           the Star System panel.
         * max_jump_range_provider: Optional[Callable[[], Optional[float]]] -
@@ -642,7 +642,10 @@ class SystemSearchFrame(ModuleFrameMixin, ttk.Frame):
                 euclid_alg=euclid,
                 plugin_name="EDMC-Disco2",
             )
-            optimizer.run()
+            try:
+                optimizer.run()
+            finally:
+                self.__forward_route_logs(log_queue)
 
             items_by_address = {item["system_address"]: item for item in routable_items}
             route_items: List[Dict[str, Any]] = []
@@ -668,6 +671,38 @@ class SystemSearchFrame(ModuleFrameMixin, ttk.Frame):
                 self.__gui.logger.message_debug = (
                     "System search tab closed during route optimization"
                 )
+
+    def __forward_route_logs(self, log_queue: SimpleQueue) -> None:
+        """Forward Euclid log records to the Disco2 logging system.
+
+        ### Arguments:
+        * log_queue: SimpleQueue - External queue populated by Euclid.
+        """
+        from disco2.jsktoolbox.edmctool.logs import Log
+
+        while True:
+            try:
+                log_record = log_queue.get_nowait()
+            except Empty:
+                return
+
+            if not isinstance(log_record, Log):
+                self.__gui.logger.message_warning = (
+                    f"Unexpected Euclid log record type: {type(log_record)}"
+                )
+                continue
+
+            for message in log_record.log:
+                if log_record.loglevel >= logging.CRITICAL:
+                    self.__gui.logger.message_critical = message
+                elif log_record.loglevel >= logging.ERROR:
+                    self.__gui.logger.message_error = message
+                elif log_record.loglevel >= logging.WARNING:
+                    self.__gui.logger.message_warning = message
+                elif log_record.loglevel >= logging.INFO:
+                    self.__gui.logger.message_info = message
+                else:
+                    self.__gui.logger.message_debug = message
 
     def __render_results(self) -> None:
         """Render the current result rows in their stored order."""

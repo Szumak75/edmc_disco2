@@ -16,7 +16,7 @@ Provides a dedicated processing pipeline for vessel-related journal records:
 
 # #[MODULES]###########################################################################
 from inspect import currentframe
-from queue import Empty, Queue
+from queue import Empty
 import threading
 import tkinter as tk
 import re
@@ -79,12 +79,12 @@ class VesselProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMixin)
     """Processor translating raw journal events into VesselMessage payloads."""
 
     # #[CONSTRUCTOR]#######################################################################
-    def __init__(self, app: "App", queue: Optional[Queue] = None) -> None:
+    def __init__(self, app: "App", queue: Optional[MessageQueue] = None) -> None:
         """Initialize VesselProcessor.
 
         ### Arguments:
         * app: App - Application instance providing logger and debug flag.
-        * queue: Optional[Queue] - Optional input queue for raw messages.
+        * queue: Optional[MessageQueue] - Optional input queue for raw messages.
         """
         self.attach_logger(server=app.logging_server, name=self._c_name)
         self._debug: bool = bool(app.debug)
@@ -109,16 +109,16 @@ class VesselProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMixin)
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
-    def dialog_queue(self) -> Queue:
+    def dialog_queue(self) -> MessageQueue:
         """Get the queue consumed by VesselGui.
 
         ### Returns:
-        Queue - Queue with VesselMessage objects.
+        MessageQueue - Queue with VesselMessage objects.
 
         ### Raises:
         * RuntimeError: If dialog queue is not initialized.
         """
-        queue_obj: Optional[Queue] = self._get_data(
+        queue_obj: Optional[MessageQueue] = self._get_data(
             key=_ProcKeys.DIALOG_QUEUE, default_value=None
         )
         if queue_obj is None:
@@ -213,12 +213,12 @@ class VesselGui(LoggingComponentMixin, MessageConsumerMixin):
     """GUI-side vessel state manager used by the main dialog."""
 
     # #[CONSTRUCTOR]#######################################################################
-    def __init__(self, app: "App", dialog_queue: Queue) -> None:
+    def __init__(self, app: "App", dialog_queue: MessageQueue) -> None:
         """Initialize VesselGui.
 
         ### Arguments:
         * app: App - Application instance used for logging.
-        * dialog_queue: Queue - Queue consumed from VesselProcessor.
+        * dialog_queue: MessageQueue - Queue consumed from VesselProcessor.
         """
         self.attach_logger(server=app.logging_server, name=self._c_name)
         self._init_consumer(dialog_queue)

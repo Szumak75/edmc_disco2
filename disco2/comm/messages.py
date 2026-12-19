@@ -16,8 +16,9 @@ Message types:
 - DbArchivalMessage: Carries structured data for database persistence.
 - ScreenshotProcessingMessage: Carries screenshot metadata for conversion.
 - GuiUpdateMessage: Triggers a widget update with key/value payload.
-- DbQueryMessage: Sends a query DTO to DbProcessor with a reply Queue.
-- SystemSearchMessage: Carries typed scan-search criteria and a one-shot reply Queue.
+- DbQueryMessage: Sends a query DTO to DbProcessor with a MessageQueue reply.
+- SystemSearchMessage: Carries typed scan-search criteria and a one-shot
+  MessageQueue reply.
 - DbResponseMessage: Returns query results or error from DbProcessor.
 - ScanMessage: Carries parsed scan event data (star system, body, coordinates).
 - InfoMessage: Display message with optional color/font for the info panel.
@@ -32,7 +33,6 @@ from inspect import currentframe
 from logging import INFO
 from math import isfinite
 from typing import Any, Dict, List, Optional, Tuple, Union
-from queue import Queue
 
 import tkinter as tk
 from tkinter import font as tkFont
@@ -560,12 +560,12 @@ class DbQueryMessage(DiscoMessage):
         REPLY_QUEUE: str = "__dqm_reply_queue__"
 
     # #[CONSTRUCTOR]#######################################################################
-    def __init__(self, query_object: Any, reply_queue: Queue | MessageQueue) -> None:
+    def __init__(self, query_object: Any, reply_queue: MessageQueue) -> None:
         """Initialize DbQueryMessage.
 
         ### Arguments:
         * query_object: Any - The query parameters/object.
-        * reply_queue: Queue | MessageQueue - Queue for the response.
+        * reply_queue: MessageQueue - Queue for the response.
         """
         super().__init__()
         # query_object can be any DTO class
@@ -587,15 +587,13 @@ class DbQueryMessage(DiscoMessage):
         return self._get_data(key=self.__Keys.QUERY_OBJECT)
 
     @property
-    def reply_queue(self) -> Queue | MessageQueue:
+    def reply_queue(self) -> MessageQueue:
         """Get reply queue.
 
         ### Returns:
-        Queue | MessageQueue - The reply queue.
+        MessageQueue - The reply queue.
         """
-        out: Optional[Queue | MessageQueue] = self._get_data(
-            key=self.__Keys.REPLY_QUEUE
-        )
+        out: Optional[MessageQueue] = self._get_data(key=self.__Keys.REPLY_QUEUE)
         if out is None:
             raise Raise.error(
                 "Reply queue is None",
@@ -632,7 +630,7 @@ class SystemSearchMessage(DiscoMessage):
         search_all: bool,
         page: int,
         page_size: int,
-        reply_queue: Queue | MessageQueue,
+        reply_queue: MessageQueue,
     ) -> None:
         """Initialize a typed system search request.
 
@@ -642,7 +640,7 @@ class SystemSearchMessage(DiscoMessage):
         * search_all: bool - Search the entire database when True.
         * page: int - One-based result page.
         * page_size: int - Maximum results per page.
-        * reply_queue: Queue | MessageQueue - One-shot queue for the database response.
+        * reply_queue: MessageQueue - One-shot queue for the database response.
 
         ### Raises:
         * ValueError: If search criteria or pagination values are invalid.
@@ -674,8 +672,8 @@ class SystemSearchMessage(DiscoMessage):
             or not 1 <= page_size <= 500
         ):
             raise ValueError("page_size must be between 1 and 500")
-        if not isinstance(reply_queue, (Queue, MessageQueue)):
-            raise ValueError("reply_queue must be a Queue or MessageQueue")
+        if not isinstance(reply_queue, MessageQueue):
+            raise ValueError("reply_queue must be a MessageQueue")
 
         self._set_data(
             key=self.__Keys.CENTER_POSITION,
@@ -772,11 +770,11 @@ class SystemSearchMessage(DiscoMessage):
         return out
 
     @property
-    def reply_queue(self) -> Queue:
+    def reply_queue(self) -> MessageQueue:
         """Get the one-shot response queue.
 
         ### Returns:
-        Queue - Queue receiving a DbResponseMessage.
+        MessageQueue - Queue receiving a DbResponseMessage.
         """
         out = self._get_data(key=self.__Keys.REPLY_QUEUE)
         if out is None:

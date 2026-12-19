@@ -13,10 +13,9 @@ of the application architecture: App (lifecycle) → Disco2 (controller)
 
 import copy
 import os
-import queue
+from queue import Empty
 import threading
 import time
-from queue import Queue
 from disco2.comm.messages import CapiDataMessage, LocationMessage
 from disco2.comm.queuetool_adapter import DiscoMessageQueue
 from disco2.core.app import App
@@ -24,6 +23,7 @@ from disco2.data import Configuration, StarSystemData
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
 from disco2.jsktoolbox.raisetool import Raise
+from disco2.jsktoolbox.queuetool import MessageQueue
 
 from inspect import currentframe
 from typing import Any, Dict, List, Optional, Union, TYPE_CHECKING
@@ -295,7 +295,7 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
             master = self._get_data(key=self.__Keys.MASTER, default_value=None)
             app: Optional[App] = self._get_data(key=self.__Keys.APP, default_value=None)
             screenshot_processor: "ScreenshotProcessor" = self._screenshot_processor
-            starsystem_queue: Queue = self._starsystem_queue
+            starsystem_queue: MessageQueue = self._starsystem_queue
             vessel_processor: "VesselProcessor" = self._vessel_processor
             configuration: Optional[Configuration] = self._get_data(
                 key=self.__Keys.CONFIGURATION, default_value=None
@@ -364,16 +364,16 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         return ssp
 
     @property
-    def _starsystem_queue(self) -> Queue:
+    def _starsystem_queue(self) -> MessageQueue:
         """Get star system queue for Dispatcher → StarSystemGui communication.
 
         ### Returns:
-        Queue - The star system broadcast queue instance.
+        MessageQueue - The star system broadcast queue instance.
 
         ### Raises:
         * RuntimeError: Star system queue not properly initialized.
         """
-        s_sys_q: Optional[Queue] = self._get_data(self.__Keys.SSysQ)
+        s_sys_q: Optional[MessageQueue] = self._get_data(self.__Keys.SSysQ)
         if s_sys_q is None:
             raise Raise.error(
                 "Star system queue not properly initialized",
@@ -384,16 +384,16 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         return s_sys_q
 
     @property
-    def _system_search_queue(self) -> Queue:
+    def _system_search_queue(self) -> MessageQueue:
         """Get the queue carrying location updates to SystemSearchGui.
 
         ### Returns:
-        Queue - The system-search location queue.
+        MessageQueue - The system-search location queue.
 
         ### Raises:
-        * RuntimeError: Queue was not initialized.
+        * RuntimeError: MessageQueue was not initialized.
         """
-        search_queue: Optional[Queue] = self._get_data(
+        search_queue: Optional[MessageQueue] = self._get_data(
             key=self.__Keys.SYSTEM_SEARCH_Q, default_value=None
         )
         if search_queue is None:
@@ -511,16 +511,16 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         return label
 
     @property
-    def __output_queue(self) -> Queue:
+    def __output_queue(self) -> MessageQueue:
         """Get OutputDispatcher queue for Disco2.
 
         ### Returns:
-        Queue - Queue registered with OutputDispatcher.
+        MessageQueue - Queue registered with OutputDispatcher.
 
         ### Raises:
         * RuntimeError: If output queue is not initialized.
         """
-        queue_obj: Optional[Queue] = self._get_data(
+        queue_obj: Optional[MessageQueue] = self._get_data(
             key=self.__Keys.DISP_OUTPUT_QUEUE, default_value=None
         )
         if queue_obj is None:
@@ -811,8 +811,6 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         * star_system: StarSystemData - The star system object to enrich.
         """
         from disco2.comm.messages import DbQueryMessage, DbResponseMessage
-        from queue import Queue, Empty
-        from disco2.jsktoolbox.queuetool import MessageQueue
 
         # Skip if no system_address
         if star_system.system_address is None:
@@ -890,13 +888,13 @@ class Disco2(LoggingComponentMixin, CurrentStarSystemMixin, JumpToStarSystemMixi
         from disco2.comm.messages import DiscoMessage, GuiUpdateMessage, ScanMessage
 
         stop_event: threading.Event = self.__output_stop_event
-        queue_obj: Queue = self.__output_queue
+        queue_obj: MessageQueue = self.__output_queue
 
         self.logger.message_info = "Output listener started"
         while not stop_event.is_set():
             try:
                 msg: DiscoMessage = queue_obj.get(timeout=0.2)
-            except queue.Empty:
+            except Empty:
                 continue
 
             if isinstance(msg, LocationMessage):

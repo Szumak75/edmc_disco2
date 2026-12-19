@@ -14,8 +14,7 @@ Provides components for handling status messages in a decoupled architecture:
 
 # #[MODULES]###########################################################################
 from inspect import currentframe
-from queue import Queue
-import queue
+from queue import Empty
 import threading
 import time
 
@@ -189,7 +188,7 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
         while not self.stopped:
             try:
                 message = self.input_queue.get(timeout=0.2)
-            except queue.Empty:
+            except Empty:
                 continue
             if isinstance(message, StatusMessage):
                 self._process_entry(message)
@@ -197,18 +196,18 @@ class StatusProcessor(ThBaseObject, LoggingComponentMixin):
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
-    def input_queue(self) -> Queue | MessageQueue:
+    def input_queue(self) -> MessageQueue:
         """Get processor input queue.
 
         This queue should be registered in Dispatcher as one of GUI broadcast consumers.
 
         ### Returns:
-        Queue - The input queue.
+        MessageQueue - The input queue.
 
         ### Raises:
         * RuntimeError: If queue is not initialized.
         """
-        queue: Optional[Queue] = self._get_data(
+        queue: Optional[MessageQueue] = self._get_data(
             key=self.__Keys.STATUS_INPUT_QUEUE, default_value=None
         )
         if queue is None:
@@ -236,18 +235,18 @@ class StatusClientMixin(BData):
         STATUS_OUTPUT_QUEUE: str = "__status_output_queue__"
 
     # #[PUBLIC METHODS]####################################################################
-    def attach_status_queue(self, queue: Queue | MessageQueue) -> None:
+    def attach_status_queue(self, queue: MessageQueue) -> None:
         """Attach a status message queue to the component.
 
         This queue is used for sending messages from the client to the StatusProcessor (loose coupling).
 
         ### Arguments:
-        * queue: Queue - The queue to which status messages will be sent.
+        * queue: MessageQueue - The queue to which status messages will be sent.
         """
         self._set_data(
             key=self.__Keys.STATUS_OUTPUT_QUEUE,
             value=queue,
-            set_default_type=Queue if isinstance(queue, Queue) else MessageQueue,
+            set_default_type=MessageQueue,
         )
 
     def send_status_message(self, message: str, timeout: float = 10.0) -> None:
@@ -262,19 +261,19 @@ class StatusClientMixin(BData):
 
     # #[PRIVATE PROPERTIES]################################################################
     @property
-    def __status_output_queue(self) -> Queue:
+    def __status_output_queue(self) -> MessageQueue:
         """Get the output queue.
 
         This queue is used by status-capable components to push StatusMessage
         into Dispatcher broadcast.
 
         ### Returns:
-        Queue - The output queue.
+        MessageQueue - The output queue.
 
         ### Raises:
         * RuntimeError: If queue is not initialized.
         """
-        queue: Optional[Queue] = self._get_data(
+        queue: Optional[MessageQueue] = self._get_data(
             key=self.__Keys.STATUS_OUTPUT_QUEUE, default_value=None
         )
         if queue is None:

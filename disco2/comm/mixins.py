@@ -21,9 +21,7 @@ queue-based communication architecture:
 
 from inspect import currentframe
 from typing import Optional, Any
-from queue import Queue
-
-import queue
+from queue import Empty
 
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
@@ -48,7 +46,7 @@ class MessageProducerMixin(BData):
     # #[PUBLIC PROPERTIES]#################################################################
 
     @property
-    def dispatcher_queue(self) -> Queue | MessageQueue:
+    def dispatcher_queue(self) -> MessageQueue:
         """Get dispatcher queue."""
         queue_var = self._get_data(key=self.__Keys.DISPATCHER_QUEUE)
         if queue_var is None:
@@ -80,16 +78,16 @@ class MessageProducerMixin(BData):
 
     # #[PRIVATE METHODS]###################################################################
 
-    def _init_producer(self, dispatcher_queue: Queue | MessageQueue) -> None:
+    def _init_producer(self, dispatcher_queue: MessageQueue) -> None:
         """Initialize producer with dispatcher's input queue.
 
         ### Arguments:
-        * dispatcher_queue: Queue - The main input queue of the Dispatcher.
+        * dispatcher_queue: MessageQueue - The main input queue of the Dispatcher.
         """
         self._set_data(
             key=self.__Keys.DISPATCHER_QUEUE,
             value=dispatcher_queue,
-            set_default_type=Queue,
+            set_default_type=MessageQueue,
         )
 
 
@@ -108,7 +106,7 @@ class MessageConsumerMixin(BData):
     # #[PUBLIC PROPERTIES]#################################################################
 
     @property
-    def input_queue(self) -> Queue | MessageQueue:
+    def input_queue(self) -> MessageQueue:
         """Get consumer's input queue."""
         queue_var = self._get_data(key=self.__Keys.INPUT_QUEUE)
         if queue_var is None:
@@ -133,24 +131,18 @@ class MessageConsumerMixin(BData):
 
     # #[PRIVATE METHODS]###################################################################
 
-    def _init_consumer(
-        self, input_queue: Optional[Queue | MessageQueue] = None
-    ) -> None:
+    def _init_consumer(self, input_queue: Optional[MessageQueue] = None) -> None:
         """Initialize consumer with an input queue.
 
         If no queue is provided, a new one is created.
         """
-        queue_type = Queue
         if input_queue is None:
             input_queue = DiscoMessageQueue()
-            queue_type = DiscoMessageQueue
-        elif isinstance(input_queue, MessageQueue):
-            queue_type = MessageQueue
 
         self._set_data(
             key=self.__Keys.INPUT_QUEUE,
             value=input_queue,
-            set_default_type=queue_type,
+            set_default_type=MessageQueue,
         )
 
 
@@ -196,7 +188,7 @@ class QueryableMixin(MessageProducerMixin):
             else:
                 # Should not happen if protocol is followed
                 return None
-        except queue.Empty:
+        except Empty:
             return None
 
 

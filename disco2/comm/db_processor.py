@@ -25,7 +25,7 @@ from math import sqrt
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, TYPE_CHECKING
-import queue
+from queue import Empty
 import threading
 
 # Setup Pony ORM (Project specific)
@@ -2923,7 +2923,7 @@ class DbProcessor(ThBaseObject, MessageConsumerMixin, LoggingComponentMixin):
             try:
                 msg = self.input_queue.get(timeout=0.2)
                 self.process_message(msg)
-            except queue.Empty:
+            except Empty:
                 if self.stopped:
                     break
                 continue

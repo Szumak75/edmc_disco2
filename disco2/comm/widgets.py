@@ -10,10 +10,8 @@ Provides Tkinter-integrated asynchronous communication mixins.
 
 from inspect import currentframe
 from typing import Optional, Any, Callable, Union
-from queue import Queue
-
 import tkinter as tk
-import queue
+from queue import Empty
 import time
 import uuid
 
@@ -99,7 +97,7 @@ class TkQueryableMixin(QueryableMixin):
             else:
                 callback(None)  # Should not happen
             return
-        except queue.Empty:
+        except Empty:
             pass
 
         # Check timeout
@@ -158,7 +156,7 @@ class TkConsumerMixin(MessageConsumerMixin):
             for _ in range(10):
                 msg = self.input_queue.get(timeout=0)
                 self.process_message(msg)
-        except queue.Empty:
+        except Empty:
             pass
         except Exception:
             # Log error but don't crash UI

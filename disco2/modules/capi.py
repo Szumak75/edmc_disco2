@@ -17,11 +17,10 @@ JSON lines to separate log files in /tmp for diagnostic analysis:
 from inspect import currentframe
 import json
 import os
-import queue
+from queue import Empty
 import threading
 import time
 
-from queue import Queue
 from typing import TYPE_CHECKING, Optional
 
 from disco2.comm.messages import CapiDataMessage
@@ -89,16 +88,16 @@ class CapiDiagnosticProcessor(ThBaseObject, LoggingComponentMixin):
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
-    def input_queue(self) -> Queue | MessageQueue:
+    def input_queue(self) -> MessageQueue:
         """Get processor input queue.
 
         ### Returns:
-        Queue - Input queue for CapiDataMessage objects.
+        MessageQueue - Input queue for CapiDataMessage objects.
 
         ### Raises:
         * RuntimeError: If queue is not initialized.
         """
-        value: Optional[Queue] = self._get_data(key=self.__Keys.INPUT_QUEUE)
+        value: Optional[MessageQueue] = self._get_data(key=self.__Keys.INPUT_QUEUE)
         if value is None:
             raise Raise.error(
                 "Input queue not initialized",
@@ -182,7 +181,7 @@ class CapiDiagnosticProcessor(ThBaseObject, LoggingComponentMixin):
         while not self.stopped:
             try:
                 message = self.input_queue.get(timeout=0.2)
-            except queue.Empty:
+            except Empty:
                 continue
             if isinstance(message, CapiDataMessage):
                 self._process_entry(message)

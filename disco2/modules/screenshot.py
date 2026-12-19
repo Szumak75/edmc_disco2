@@ -21,8 +21,7 @@ from inspect import currentframe
 import os
 from pathlib import Path
 from PIL import Image
-from queue import Queue
-import queue
+from queue import Empty
 import shutil
 import subprocess
 import sys
@@ -93,13 +92,13 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMi
     """Processor for handling Screenshot journal events."""
 
     # #[CONSTRUCTOR]#######################################################################
-    def __init__(self, app: "App", queue: Optional[Queue] = None) -> None:
+    def __init__(self, app: "App", queue: Optional[MessageQueue] = None) -> None:
         """Initialize the ScreenshotProcessor.
 
         ### Arguments:
         * app: App - Reference to the main App object for accessing
           configuration, logging, and other components.
-        * queue: Queue - Queue for handling screenshot events.
+        * queue: MessageQueue - Queue for handling screenshot events.
         """
         # Attach logger
         self.attach_logger(server=app.logging_server, name=self._c_name)
@@ -204,7 +203,7 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMi
         while not self.stopped:
             try:
                 msg = self.input_queue.get(timeout=0.2)
-            except queue.Empty:
+            except Empty:
                 continue
 
             if isinstance(msg, DiscoMessage):
@@ -253,19 +252,19 @@ class ScreenshotProcessor(ThBaseObject, LoggingComponentMixin, MessageConsumerMi
 
     # #[PUBLIC PROPERTIES]#################################################################
     @property
-    def dialog_queue(self) -> Queue:
+    def dialog_queue(self) -> MessageQueue:
         """Get the dialog communication queue.
 
         This queue is used for sending messages from ScreenshotProcessor
         to PicConverter (loose coupling).
 
         ### Returns:
-        Queue - The dialog communication queue.
+        MessageQueue - The dialog communication queue.
 
         ### Raises:
         * RuntimeError: If dialog queue is not initialized.
         """
-        queue: Optional[Queue] = self._get_data(
+        queue: Optional[MessageQueue] = self._get_data(
             key=_IntKeys.DIALOG_QUEUE, default_value=None
         )
         if queue is None:
@@ -287,16 +286,17 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
     Configuration is loaded from EDMC config API. The actual conversion
     processing will be done in a separate worker thread (Phase 4).
 
-    Communication with ScreenshotProcessor happens via Queue for loose coupling.
+    Communication with ScreenshotProcessor happens via MessageQueue for loose
+    coupling.
     """
 
     # #[CONSTRUCTOR]#######################################################################
-    def __init__(self, app: "App", dialog_queue: Queue | DiscoMessageQueue) -> None:
+    def __init__(self, app: "App", dialog_queue: MessageQueue) -> None:
         """Initialize the PicConverter.
 
         ### Arguments:
         * app: App - Reference to the main App object for logging.
-        * dialog_queue: Queue - Communication queue from ScreenshotProcessor.
+        * dialog_queue: MessageQueue - Communication queue from ScreenshotProcessor.
         """
         # Attach logger
         self.attach_logger(server=app.logging_server, name=self._c_name)
@@ -312,9 +312,7 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
         self._set_data(
             key=_IntKeys.DIALOG_QUEUE,
             value=dialog_queue,
-            set_default_type=(
-                Queue if isinstance(dialog_queue, Queue) else DiscoMessageQueue
-            ),
+            set_default_type=MessageQueue,
         )
 
         # Initialize configuration with defaults (will be loaded via load_config)
@@ -604,7 +602,7 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
                 # Process screenshot conversion
                 self._process_screenshot(data)
 
-            except queue.Empty:
+            except Empty:
                 # Timeout - no data available, continue loop
                 continue
             except Exception as exc:
@@ -750,11 +748,11 @@ class PicConverter(LoggingComponentMixin, StatusClientMixin):
 
     # #[PRIVATE PROPERTIES]################################################################
     @property
-    def __dialog_queue(self) -> Queue:
+    def __dialog_queue(self) -> MessageQueue:
         """Get the dialog communication queue.
 
         ### Returns:
-        Queue - The dialog communication queue from ScreenshotProcessor.
+        MessageQueue - The dialog communication queue from ScreenshotProcessor.
 
         ### Raises:
         * RuntimeError: Dialog queue not properly initialized.

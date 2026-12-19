@@ -15,8 +15,7 @@ system information:
 
 # #[MODULES]###########################################################################
 from inspect import currentframe
-from queue import Queue, Empty
-import queue
+from queue import Empty
 import re
 import threading
 import time
@@ -90,19 +89,20 @@ class StarSystemGui(
     star system information. This class is intended to be used as a component
     of Disco2MainDialog, not standalone.
 
-    Communication with StarSystemProcessor happens via Queue for loose coupling.
+    Communication with StarSystemProcessor happens via MessageQueue for loose
+    coupling.
 
     Note: LoggingComponentMixin already inherits from BData, so we don't need
     to inherit from BData explicitly.
     """
 
     # #[CONSTRUCTOR]#######################################################################
-    def __init__(self, app: "App", dialog_queue: Queue) -> None:
+    def __init__(self, app: "App", dialog_queue: MessageQueue) -> None:
         """Initialize the StarSystemGui.
 
         ### Arguments:
         * app: App - Reference to the main App object for logging.
-        * dialog_queue: Queue - Communication queue from StarSystemProcessor.
+        * dialog_queue: MessageQueue - Communication queue from StarSystemProcessor.
         """
 
         # Attach logger
@@ -308,7 +308,7 @@ class StarSystemGui(
         ### Arguments:
         * prefix: str - The prefix to search for in system names.
         """
-        ac_queue: Optional[Queue] = self._get_data(
+        ac_queue: Optional[MessageQueue] = self._get_data(
             key=_SSGuiKeys.AUTOCOMPLETE_QUEUE, default_value=None
         )
         if ac_queue is None:
@@ -462,7 +462,7 @@ class StarSystemGui(
         """
         from disco2.comm.messages import DbQueryMessage, DbResponseMessage
         from disco2.data import CurrentStarSystem
-        from queue import Queue, Empty as QueueEmpty
+        from queue import Empty as QueueEmpty
         from typing import Any, Dict, List, Union
 
         # Skip if no system_address
@@ -803,7 +803,7 @@ class StarSystemGui(
 
         self.logger.message_info = "Autocomplete thread started"
 
-        ac_queue: Optional[Queue] = self._get_data(
+        ac_queue: Optional[MessageQueue] = self._get_data(
             key=_SSGuiKeys.AUTOCOMPLETE_QUEUE, default_value=None
         )
         if ac_queue is None:
@@ -815,9 +815,9 @@ class StarSystemGui(
                 prefix: str = ac_queue.get(timeout=0.5)
 
                 # Drain queue - process only the latest request
-                while not ac_queue.empty():
+                while True:
                     try:
-                        prefix = ac_queue.get_nowait()
+                        prefix = ac_queue.get(timeout=0)
                     except Empty:
                         break
 
