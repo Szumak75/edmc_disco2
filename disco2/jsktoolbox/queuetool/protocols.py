@@ -80,6 +80,34 @@ class MessageQueueProtocol(Protocol[T]):
 
 
 @runtime_checkable
+class CloseableResourceProtocol(Protocol):
+    """Define a close-and-drain contract for reusable resources."""
+
+    # #[PUBLIC PROPERTIES]######################################################
+    @property
+    def closed(self) -> bool:
+        """Return whether the resource accepts new work.
+
+        ### Returns:
+        bool - ``True`` after closure has been requested.
+        """
+
+    # #[PUBLIC METHODS]#########################################################
+    def close(self) -> None:
+        """Reject new work while preserving accepted work."""
+
+    def wait_closed(self, timeout: float | None = None) -> bool:
+        """Wait until closure and accepted-work completion.
+
+        ### Arguments:
+        * timeout: float | None - Maximum wait in seconds.
+
+        ### Returns:
+        bool - ``True`` when the resource is closed and drained.
+        """
+
+
+@runtime_checkable
 class Handler(Protocol[T]):
     """Define the callable contract for application message handlers.
 

@@ -8,6 +8,7 @@ Purpose: Provide typed replies and explicit timeout behavior.
 
 from queue import Empty, Full, Queue
 from inspect import currentframe
+from threading import Event
 from typing import Generic, Optional, Tuple, TypeVar
 from uuid import UUID
 
@@ -35,6 +36,7 @@ class ReplyChannel(BData, Generic[R]):
         """Immutable keys for reply channel state."""
 
         # #[CONSTANTS]##########################################################
+        CANCELLED: str = "__cancelled__"
         CORRELATION_ID: str = "__correlation_id__"
         QUEUE: str = "__queue__"
 
@@ -51,6 +53,11 @@ class ReplyChannel(BData, Generic[R]):
             set_default_type=Optional[UUID],
         )
         self._set_data(
+            key=self.__Keys.CANCELLED,
+            value=Event(),
+            set_default_type=Event,
+        )
+        self._set_data(
             key=self.__Keys.QUEUE,
             value=Queue(maxsize=1),
             set_default_type=Queue,
@@ -65,6 +72,26 @@ class ReplyChannel(BData, Generic[R]):
         UUID | None - Identifier associated with the request, if available.
         """
         return self._get_data(key=self.__Keys.CORRELATION_ID)
+
+    @property
+    def _cancelled(self) -> Event:
+        """Return the event set after request cancellation.
+
+        ### Returns:
+        Event - Cancellation event for this reply channel.
+
+        ### Raises:
+        * ValueError: If the cancellation event was not initialized.
+        """
+        cancelled: Optional[Event] = self._get_data(key=self.__Keys.CANCELLED)
+        if cancelled is None:
+            raise Raise.error(
+                "Reply cancellation event is not initialized",
+                ValueError,
+                self._c_name,
+                currentframe(),
+            )
+        return cancelled
 
     @property
     def _queue(self) -> Queue[ReplyValue]:
@@ -90,6 +117,15 @@ class ReplyChannel(BData, Generic[R]):
 
     # #[PUBLIC PROPERTIES]######################################################
     @property
+    def cancelled(self) -> bool:
+        """Return whether the requester has cancelled this channel.
+
+        ### Returns:
+        bool - ``True`` after a timeout or explicit cancellation.
+        """
+        return self._cancelled.is_set()
+
+    @property
     def correlation_id(self) -> UUID | None:
         """Return the request correlation identifier.
 
@@ -99,6 +135,14 @@ class ReplyChannel(BData, Generic[R]):
         return self._correlation_id
 
     # #[PUBLIC METHODS]#########################################################
+    def cancel(self) -> None:
+        """Cancel the channel and reject replies published afterwards.
+
+        ### Returns:
+        None - The cancellation state is set idempotently.
+        """
+        self._cancelled.set()
+
     def fail(self, error: BaseException) -> None:
         """Publish a handler failure to the waiting requester.
 
@@ -129,9 +173,17 @@ class ReplyChannel(BData, Generic[R]):
         * RequestTimeoutError: When no response arrives before timeout.
         * HandlerError: When the handler reports a failure.
         """
+        if self.cancelled:
+            raise Raise.error(
+                "Request timed out",
+                RequestTimeoutError,
+                self._c_name,
+                currentframe(),
+            )
         try:
             success, result = self._queue.get(timeout=timeout)
         except Empty as error:
+            self.cancel()
             raise Raise.error(
                 "Request timed out",
                 RequestTimeoutError,
@@ -139,12 +191,14 @@ class ReplyChannel(BData, Generic[R]):
                 currentframe(),
             ) from error
         if not success:
-            raise Raise.error(
+            failure = Raise.error(
                 "Request handler failed",
                 HandlerError,
                 self._c_name,
                 currentframe(),
-            ) from result
+            )
+            failure.original_error = result
+            raise failure from result
         if isinstance(result, BaseException):
             raise Raise.error(
                 "Request handler returned an invalid reply",
@@ -162,6 +216,8 @@ class ReplyChannel(BData, Generic[R]):
         * success: bool - Whether the value is a successful reply.
         * value: R | BaseException - Reply value or handler failure.
         """
+        if self.cancelled:
+            return
         try:
             self._queue.put_nowait((success, value))
         except Full:

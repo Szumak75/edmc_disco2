@@ -30,7 +30,7 @@ def _utc_now() -> datetime:
 
 
 @dataclass(frozen=True, slots=True)
-class Envelope(BClasses, Generic[M]):
+class Envelope(BClasses, Generic[M, R]):
     """Keep transport metadata separate from an application message.
 
     An envelope is immutable after creation and is intended to move through

@@ -13,6 +13,7 @@ class QueueToolError(NoDynamicAttributes, Exception):
     """Base class for all QueueTool transport and lifecycle failures."""
 
     # #[CONSTRUCTOR]############################################################
+    original_error: BaseException | None = None
 
 
 class QueueClosedError(QueueToolError):
@@ -33,10 +34,39 @@ class EndpointNotFoundError(QueueToolError):
     # #[CONSTRUCTOR]############################################################
 
 
+class EndpointAlreadyRegisteredError(QueueToolError):
+    """Report an attempt to register an existing dispatcher endpoint."""
+
+    # #[CONSTRUCTOR]############################################################
+
+
 class MessageRejectedError(QueueToolError):
     """Report validation or transport rejection of an application message."""
 
     # #[CONSTRUCTOR]############################################################
+
+
+class BroadcastDeliveryError(MessageRejectedError):
+    """Report partial failure while publishing to multiple subscribers.
+
+    The ``failures`` attribute contains the endpoint and original exception
+    for every subscription that could not accept the published envelope.
+    """
+
+    # #[CONSTRUCTOR]############################################################
+    failures: list[tuple[str, BaseException]] = []
+
+    def __init__(self, failures: list[tuple[str, BaseException]]) -> None:
+        """Initialise a broadcast delivery failure.
+
+        ### Arguments:
+        * failures: list[tuple[str, BaseException]] - Failed endpoint
+          deliveries.
+        """
+        self.failures = failures
+        super().__init__(
+            f"Broadcast delivery failed for {len(failures)} subscription(s)"
+        )
 
 
 class RequestTimeoutError(QueueToolError, TimeoutError):
@@ -49,6 +79,23 @@ class WorkerStateError(QueueToolError):
     """Report an invalid worker lifecycle operation or shutdown transition."""
 
     # #[CONSTRUCTOR]############################################################
+
+
+class LifecycleError(QueueToolError):
+    """Report one or more lifecycle component failures."""
+
+    # #[CONSTRUCTOR]############################################################
+    failures: list[tuple[object, BaseException]] = []
+
+    def __init__(self, failures: list[tuple[object, BaseException]]) -> None:
+        """Initialise an aggregated lifecycle failure.
+
+        ### Arguments:
+        * failures: list[tuple[object, BaseException]] - Components and
+          original failures collected during lifecycle coordination.
+        """
+        self.failures = failures
+        super().__init__(f"Lifecycle operation failed for {len(failures)} item(s)")
 
 
 class HandlerError(QueueToolError):

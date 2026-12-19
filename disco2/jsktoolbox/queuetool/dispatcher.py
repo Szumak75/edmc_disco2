@@ -9,7 +9,7 @@ Purpose: Route validated messages to direct endpoints and subscriptions.
 from dataclasses import dataclass, field
 from inspect import currentframe
 from threading import Lock
-from typing import Any, Dict, List, Optional, Type
+from typing import Dict, List, Optional, Type, TypeVar
 from uuid import UUID, uuid4
 
 from ..attribtool import ReadOnlyClass
@@ -17,6 +17,8 @@ from ..basetool import BData
 from ..raisetool import Raise
 from .envelopes import Envelope
 from .errors import (
+    BroadcastDeliveryError,
+    EndpointAlreadyRegisteredError,
     EndpointNotFoundError,
     MessageRejectedError,
     QueueClosedError,
@@ -26,7 +28,8 @@ from .observers import Observation, ObservationKind, Observer
 from .protocols import DiagnosticSink, MessageQueueProtocol
 from .request_reply import ReplyChannel
 
-EnvelopeQueue = MessageQueueProtocol[Envelope[Message]]
+EnvelopeQueue = MessageQueueProtocol[Envelope[Message, object]]
+R = TypeVar("R")
 
 
 @dataclass(frozen=True, slots=True)
@@ -218,28 +221,46 @@ class Dispatcher(BData):
             subscriptions: tuple[Subscription, ...] = tuple(  # noqa: E501
                 self._subscriptions
             )
-        try:
-            for subscription in subscriptions:
-                if isinstance(message, subscription.message_type):
+        failures: list[tuple[str, BaseException]] = []
+        for subscription in subscriptions:
+            if isinstance(message, subscription.message_type):
+                try:
                     self._queue_for(subscription.endpoint).put(envelope)
-        except Exception as error:
+                except Exception as error:
+                    failures.append((subscription.endpoint, error))
+        if failures:
+            error = BroadcastDeliveryError(failures)
             self._observe(Observation(ObservationKind.REJECTED, message, error))
-            raise
+            raise error
         self._observe(Observation(ObservationKind.PUBLISHED, message))
 
     def register(self, endpoint: str, queue: EnvelopeQueue) -> None:
-        """Register or replace a named queue endpoint.
+        """Register a borrowed queue under a unique endpoint name.
 
         ### Arguments:
         * endpoint: str - Endpoint name.
-        * queue: MessageQueueProtocol[Envelope[Message]] - Destination queue.
+        * queue: MessageQueueProtocol[Envelope[Message, object]] - Destination
+          queue.
+
+        ### Raises:
+        * EndpointAlreadyRegisteredError: If the endpoint is already registered.
+
+        The dispatcher does not take ownership of ``queue`` and never closes it.
+        Callers must close the queue explicitly after unregistering it.
         """
         with self._state_lock:
+            if endpoint in self._endpoints:
+                raise Raise.error(
+                    f"Endpoint '{endpoint}' is already registered",
+                    EndpointAlreadyRegisteredError,
+                    self._c_name,
+                    currentframe(),
+                )
             self._endpoints[endpoint] = queue
 
     def request(
         self, endpoint: str, message: Message, timeout: float | None = None
-    ) -> Any:
+    ) -> R:
         """Send a message and wait for the handler result.
 
         A fresh correlation identifier is generated for every request and is
@@ -252,10 +273,10 @@ class Dispatcher(BData):
         * timeout: float | None - Maximum wait in seconds.
 
         ### Returns:
-        Any - Value returned by the endpoint handler.
+        R - Value returned by the endpoint handler.
         """
         correlation_id = uuid4()
-        channel: ReplyChannel[Any] = ReplyChannel(correlation_id)
+        channel: ReplyChannel[R] = ReplyChannel(correlation_id)
         self._send_envelope(
             endpoint,
             Envelope(
@@ -297,7 +318,7 @@ class Dispatcher(BData):
         return subscription
 
     def unregister(self, endpoint: str) -> None:
-        """Remove an endpoint and all subscriptions targeting it.
+        """Remove an endpoint and its subscriptions without closing its queue.
 
         ### Arguments:
         * endpoint: str - Endpoint name.
@@ -364,7 +385,7 @@ class Dispatcher(BData):
                 ) from error
 
     def _send_envelope(  # noqa: E501
-        self, endpoint: str, envelope: Envelope[Message]
+        self, endpoint: str, envelope: Envelope[Message, R]
     ) -> None:
         """Validate and enqueue one envelope.
 
@@ -374,7 +395,7 @@ class Dispatcher(BData):
 
         ### Arguments:
         * endpoint: str - Destination endpoint name.
-        * envelope: Envelope[Message] - Transport envelope to enqueue.
+        * envelope: Envelope[Message, object] - Transport envelope to enqueue.
         """
         try:
             self._validate_message(envelope.message)
@@ -400,12 +421,14 @@ class Dispatcher(BData):
                     envelope.correlation_id,
                 )
             )
-            raise Raise.error(
+            rejection = Raise.error(
                 "Message was rejected",
                 MessageRejectedError,
                 self._c_name,
                 currentframe(),
-            ) from error
+            )
+            rejection.original_error = error
+            raise rejection from error
         self._observe(
             Observation(
                 ObservationKind.PUBLISHED,
@@ -427,12 +450,14 @@ class Dispatcher(BData):
             message.validate()
         except Exception as error:
             self._observe(Observation(ObservationKind.REJECTED, message, error))
-            raise Raise.error(
+            rejection = Raise.error(
                 "Message was rejected",
                 MessageRejectedError,
                 self._c_name,
                 currentframe(),
-            ) from error
+            )
+            rejection.original_error = error
+            raise rejection from error
 
 
 # #[EOF]########################################################################

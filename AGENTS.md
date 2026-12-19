@@ -20,6 +20,29 @@ The following directories contain **local copies** of external libraries and **M
 3. Explain the needed change and use case
 4. Suggest workarounds using existing API if possible
 
+## ⚠️ CRITICAL - Project Database Protection
+
+The `data/` directory contains the current SQL database and related database
+files used by the project. These files contain project data whose recovery
+would be costly.
+
+**`data/` is READ-ONLY for automated work:**
+
+- ❌ **DO NOT MODIFY** files inside `data/`
+- ❌ **DO NOT DELETE** or rename the directory or any file inside it
+- ❌ **DO NOT OVERWRITE**, truncate, migrate, repair or recreate database files
+- ❌ **DO NOT run destructive database operations** against files in `data/`
+- ❌ **DO NOT move, copy over or replace the active database**
+- ❌ **DO NOT include `data/` in cleanup, reset or bulk-format operations**
+- ✅ **READING and listing are allowed** when required for diagnosis
+- ✅ **Database changes must be performed only by the user or through an
+  explicitly approved, separately planned operation**
+
+Before any command or tool call that could affect filesystem contents, verify
+that its path does not resolve inside `data/`. If a requested task requires
+changing the database or its files, stop and ask for explicit confirmation
+before proceeding.
+
 ---
 
 ## Project Versioning
