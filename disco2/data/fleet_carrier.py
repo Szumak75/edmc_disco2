@@ -97,8 +97,7 @@ class FleetCarrierCargoItemData(BData):
     def __str__(self) -> str:
         """Format the cargo item for presentation."""
         return (
-            f"{self.loc_name} | stock: {self.stock:,} | "
-            f"buy price: {self.buy_price:,} | category: {self.category_name}"
+            f"stock: {self.stock:,} | buy price: {self.buy_price:}"
         )
 
 
