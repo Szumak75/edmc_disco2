@@ -12,13 +12,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Reorganized commander and fleet-carrier tabs into `Overview` and
   collapsible, scrollable `Details` panels matching the vessel presentation.
 
-## [0.9.91] - 2026-12-19
-
-### Changed
-
-- Forwarded route-optimization log records from the external `Euclid`
-  `SimpleQueue` into the Disco2 logging system with preserved severity.
-
 ## [0.9.92] - 2026-12-19
 
 ### Added
@@ -26,6 +19,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added typed commander and fleet-carrier CAPI messages and dedicated GUI tabs.
 - Added post-persistence CAPI fan-out to commander and fleet-carrier display
   queues.
+
+## [0.9.91] - 2026-12-19
+
+### Changed
+
+- Forwarded route-optimization log records from the external `Euclid`
+  `SimpleQueue` into the Disco2 logging system with preserved severity.
 
 ## [0.9.90] - 2026-12-19
 
