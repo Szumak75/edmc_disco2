@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.95] - 2026-12-20
+
+### Changed
+
+- Grouped fleet-carrier cargo entries by sorted `categoryname` headers and
+  sorted entries by `locName`.
+
+## [0.9.94] - 2026-12-20
+
+### Added
+
+- Added typed fleet-carrier cargo item and collection classes.
+- Displayed the complete fleet-carrier commodity list using `locName`,
+  `stock`, `buyPrice` and `categoryname`.
+- Updated the collection on every fleet-carrier CAPI snapshot.
+
 ## [0.9.93] - 2026-12-20
 
 ### Changed

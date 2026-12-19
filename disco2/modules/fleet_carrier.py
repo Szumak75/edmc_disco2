@@ -11,10 +11,11 @@ from queue import Empty
 import threading
 import tkinter as tk
 from tkinter import ttk
-from typing import TYPE_CHECKING, Any, Dict, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from disco2.comm import DiscoMessage, MessageConsumerMixin
 from disco2.comm.messages import FleetCarrierDataMessage
+from disco2.data import FleetCarrierCargoData, FleetCarrierCargoItemData
 from disco2.jsktoolbox.attribtool import ReadOnlyClass
 from disco2.jsktoolbox.basetool import BData
 from disco2.jsktoolbox.edmctool.logs2 import LoggingComponentMixin
@@ -38,6 +39,7 @@ class _FleetCarrierGuiKeys(object, metaclass=ReadOnlyClass):
     TAB_INDEX: str = "__fleet_carrier_tab_index__"
     RUNNING: str = "__fleet_carrier_running__"
     THREAD: str = "__fleet_carrier_thread__"
+    CARGO: str = "__fleet_carrier_cargo__"
 
 
 class FleetCarrierGui(LoggingComponentMixin, MessageConsumerMixin):
@@ -76,6 +78,11 @@ class FleetCarrierGui(LoggingComponentMixin, MessageConsumerMixin):
             value=None,
             set_default_type=Optional[threading.Thread],
         )
+        self._set_data(
+            key=_FleetCarrierGuiKeys.CARGO,
+            value=FleetCarrierCargoData(),
+            set_default_type=FleetCarrierCargoData,
+        )
 
     @property
     def fleet_carrier_data(self) -> Dict[str, Any]:
@@ -88,6 +95,25 @@ class FleetCarrierGui(LoggingComponentMixin, MessageConsumerMixin):
         if data is None:
             return {}
         return data
+
+    @property
+    def cargo(self) -> FleetCarrierCargoData:
+        """Get the current typed fleet-carrier cargo collection.
+
+        ### Returns:
+        FleetCarrierCargoData - Current cargo entries for other modules.
+        """
+        value: Optional[FleetCarrierCargoData] = self._get_data(
+            key=_FleetCarrierGuiKeys.CARGO
+        )
+        if value is None:
+            raise Raise.error(
+                "Fleet-carrier cargo collection is not initialized",
+                RuntimeError,
+                self._c_name,
+                currentframe(),
+            )
+        return value
 
     @property
     def tab_title(self) -> str:
@@ -123,6 +149,11 @@ class FleetCarrierGui(LoggingComponentMixin, MessageConsumerMixin):
         if not isinstance(msg, FleetCarrierDataMessage):
             return
         self._set_data(key=_FleetCarrierGuiKeys.DATA, value=msg.data)
+        commodities = msg.data.get("commodities", {})
+        entries = (
+            commodities.get("commodities", []) if isinstance(commodities, dict) else []
+        )
+        self.cargo.update_from_capi(entries)
         frame: Optional[FleetCarrierFrame] = self._get_data(
             key=_FleetCarrierGuiKeys.FRAME, default_value=None
         )
@@ -394,16 +425,48 @@ class FleetCarrierFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
                 else {}
             ),
             "Market": data.get("commodities", {}),
-            "Cargo": {
-                "cargo": data.get("cargo", []),
-                "carrier locker": data.get("carrierLocker", {}),
-            },
+            "Cargo": data.get("cargo", []),
         }
         values = sections.get(title, {})
-        if isinstance(values, dict):
+        if title == "Cargo":
+            self.__render_cargo(parent)
+        elif isinstance(values, dict):
             self.__render_mapping(parent, values)
         elif isinstance(values, list):
             self.__detail_row(parent, title, f"{len(values)} entries")
+
+    def __render_cargo(self, parent: tk.Widget) -> None:
+        """Render cargo grouped by sorted category and localized name."""
+        grouped: Dict[str, List[FleetCarrierCargoItemData]] = (
+            self.__gui.cargo.grouped_items
+        )
+        if not grouped:
+            self.__render_empty_row(parent, "No cargo data.")
+            return
+        for category, items in grouped.items():
+            self.__detail_panel_section_row(parent, category)
+            for item in items:
+                self.__detail_row(parent, item.loc_name, str(item))
+
+    def __detail_panel_section_row(self, parent: tk.Widget, title: str) -> None:
+        """Render a cargo category header."""
+        row_frame = tk.Frame(parent, relief=tk.RAISED, borderwidth=1)
+        row_frame.pack(fill=tk.X, pady=(4, 2), padx=1)
+        label = tk.Label(
+            row_frame,
+            text=title,
+            font=("TkDefaultFont", 9, "bold"),
+            anchor=tk.W,
+            justify=tk.LEFT,
+            padx=6,
+            pady=2,
+        )
+        label.pack(fill=tk.X, expand=True)
+
+    def __render_empty_row(self, parent: tk.Widget, text: str) -> None:
+        """Render a placeholder for an empty cargo list."""
+        value = tk.Label(parent, text=text, anchor=tk.W, justify=tk.LEFT)
+        value.pack(fill=tk.X, pady=1)
 
     def __render_mapping(
         self, parent: tk.Widget, values: Dict[str, Any], prefix: str = ""

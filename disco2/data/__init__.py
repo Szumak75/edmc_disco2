@@ -6,6 +6,7 @@ Re-exports all public classes for backward-compatible imports:
 """
 
 from disco2.data.config import Configuration
+from disco2.data.fleet_carrier import FleetCarrierCargoData, FleetCarrierCargoItemData
 from disco2.data.starsystem import (
     CurrentStarSystem,
     CurrentStarSystemMixin,
@@ -29,6 +30,8 @@ from disco2.data.vessel import (
 
 __all__ = [
     "Configuration",
+    "FleetCarrierCargoData",
+    "FleetCarrierCargoItemData",
     "CurrentStarSystem",
     "CurrentStarSystemMixin",
     "JumpToStarSystem",

@@ -486,3 +486,13 @@ logging models.
 No proposal in this section should add Disco2-specific lifecycle logic to
 JskToolBox. The consuming project remains responsible for composing generic
 primitives into its own application lifecycle.
+
+## Disco2 follow-up: fleet-carrier cargo distribution
+
+- [ ] Define a typed broadcast message for `FleetCarrierCargoData` when another
+  module needs the current cargo list.
+- [ ] Specify whether consumers receive an immutable snapshot or a shared
+  read-only view so one consumer cannot mutate another consumer's calculation
+  input.
+- [ ] Keep `FleetCarrierCargoData` replacement atomic when a new CAPI snapshot
+  arrives.

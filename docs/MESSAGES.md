@@ -38,7 +38,8 @@ DiscoMessage
 ├── ProbesMessage
 ├── CapiDataMessage
 ├── CommanderDataMessage
-└── FleetCarrierDataMessage
+├── FleetCarrierDataMessage
+└── FleetCarrierCargoData
 ```
 
 ## Input and processing messages
@@ -126,6 +127,12 @@ FleetCarrierDataMessage(data: Dict[str, Any], is_beta: bool = False)
 Carries a fleet-carrier CAPI snapshot from `CapiDiagnosticProcessor` to
 `FleetCarrierGui`. The raw snapshot is persisted first; this message is emitted
 only after successful JSONL persistence.
+
+`FleetCarrierGui.cargo` exposes a typed `FleetCarrierCargoData` collection.
+Each entry is a `FleetCarrierCargoItemData` object with `loc_name`,
+`category_name`, `stock` and `buy_price`. The collection is replaced on every
+new CAPI snapshot, while the original CAPI message remains available for
+other presentation sections.
 
 ### `NotesUpdateMessage`
 
