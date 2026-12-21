@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.96] - 2026-12-21
+
+### Fixed
+
+- Updated the fleet-carrier cargo string test to match the compact display format.
+
 ## [0.9.95] - 2026-12-20
 
 ### Changed

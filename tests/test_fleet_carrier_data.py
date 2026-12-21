@@ -14,8 +14,8 @@ from disco2.data import FleetCarrierCargoData, FleetCarrierCargoItemData
 class TestFleetCarrierCargoData(unittest.TestCase):
     """Test typed fleet-carrier cargo storage."""
 
-    def test_item_formats_display_text(self) -> None:
-        """Cargo item string contains presentation and calculation fields."""
+    def test_item_formats_compact_display_text(self) -> None:
+        """Cargo item string contains stock and buy price."""
         item = FleetCarrierCargoItemData(
             loc_name="Tritium",
             category_name="Chemicals",
@@ -23,10 +23,7 @@ class TestFleetCarrierCargoData(unittest.TestCase):
             buy_price=12345,
         )
 
-        self.assertIn("Tritium", str(item))
-        self.assertIn("stock: 777", str(item))
-        self.assertIn("buy price: 12,345", str(item))
-        self.assertIn("Chemicals", str(item))
+        self.assertEqual(str(item), "stock: 777 | buy price: 12345")
 
     def test_update_replaces_the_current_list(self) -> None:
         """Each CAPI update replaces stale cargo entries."""
