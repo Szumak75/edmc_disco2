@@ -330,6 +330,10 @@ class CommanderFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
                 entry_fill=True,
             )
             field.grid(row=row, column=0, sticky=tk.EW, padx=5, pady=2)
+            field.label.configure(
+                font=("TkDefaultFont", 9, "bold"), anchor=tk.W, justify=tk.LEFT
+            )
+            field.entry.configure(font=("TkDefaultFont", 9))
             field.set("-")
             self.__overview_vars[key] = field
 
@@ -351,6 +355,10 @@ class CommanderFrame(ModuleFrameMixin, ttk.Frame, TkBase, BData):
             entry_fill=True,
         )
         row.pack(fill=tk.X, pady=1)
+        row.label.configure(
+            font=("TkDefaultFont", 9, "bold"), anchor=tk.W, justify=tk.LEFT
+        )
+        row.entry.configure(font=("TkDefaultFont", 9))
         row.set(self.__format_value(value))
 
     def __detail_section(
