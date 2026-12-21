@@ -9,7 +9,7 @@ Purpose: Route validated messages to direct endpoints and subscriptions.
 from dataclasses import dataclass, field
 from inspect import currentframe
 from threading import Lock
-from typing import Dict, List, Optional, Type, TypeVar
+from typing import Dict, List, Optional, Type, cast
 from uuid import UUID, uuid4
 
 from ..attribtool import ReadOnlyClass
@@ -29,7 +29,6 @@ from .protocols import DiagnosticSink, MessageQueueProtocol
 from .request_reply import ReplyChannel
 
 EnvelopeQueue = MessageQueueProtocol[Envelope[Message, object]]
-R = TypeVar("R")
 
 
 @dataclass(frozen=True, slots=True)
@@ -260,7 +259,7 @@ class Dispatcher(BData):
 
     def request(
         self, endpoint: str, message: Message, timeout: float | None = None
-    ) -> R:
+    ) -> object:
         """Send a message and wait for the handler result.
 
         A fresh correlation identifier is generated for every request and is
@@ -273,10 +272,10 @@ class Dispatcher(BData):
         * timeout: float | None - Maximum wait in seconds.
 
         ### Returns:
-        R - Value returned by the endpoint handler.
+        object - Value returned by the endpoint handler.
         """
         correlation_id = uuid4()
-        channel: ReplyChannel[R] = ReplyChannel(correlation_id)
+        channel: ReplyChannel[object] = ReplyChannel(correlation_id)
         self._send_envelope(
             endpoint,
             Envelope(
@@ -385,7 +384,7 @@ class Dispatcher(BData):
                 ) from error
 
     def _send_envelope(  # noqa: E501
-        self, endpoint: str, envelope: Envelope[Message, R]
+        self, endpoint: str, envelope: Envelope[Message, object]
     ) -> None:
         """Validate and enqueue one envelope.
 
@@ -421,11 +420,14 @@ class Dispatcher(BData):
                     envelope.correlation_id,
                 )
             )
-            rejection = Raise.error(
-                "Message was rejected",
+            rejection = cast(
                 MessageRejectedError,
-                self._c_name,
-                currentframe(),
+                Raise.error(
+                    "Message was rejected",
+                    MessageRejectedError,
+                    self._c_name,
+                    currentframe(),
+                ),
             )
             rejection.original_error = error
             raise rejection from error
@@ -450,11 +452,14 @@ class Dispatcher(BData):
             message.validate()
         except Exception as error:
             self._observe(Observation(ObservationKind.REJECTED, message, error))
-            rejection = Raise.error(
-                "Message was rejected",
+            rejection = cast(
                 MessageRejectedError,
-                self._c_name,
-                currentframe(),
+                Raise.error(
+                    "Message was rejected",
+                    MessageRejectedError,
+                    self._c_name,
+                    currentframe(),
+                ),
             )
             rejection.original_error = error
             raise rejection from error

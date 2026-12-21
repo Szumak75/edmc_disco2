@@ -6,6 +6,7 @@ Created: 2026-12-19
 Purpose: Make shutdown behavior explicit and inspectable.
 """
 
+from abc import abstractmethod
 from enum import Enum
 from inspect import currentframe
 from threading import Lock
@@ -51,26 +52,34 @@ class LifecycleProtocol(Protocol):
 
     # #[PUBLIC PROPERTIES]######################################################
     @property
+    @abstractmethod
     def state(self) -> LifecycleState:
         """Return the current lifecycle state.
 
         ### Returns:
         LifecycleState - Current component state.
         """
+        ...
 
     # #[PUBLIC METHODS]#########################################################
+    @abstractmethod
     def join(self, timeout: float | None = None) -> None:
         """Wait for component termination.
 
         ### Arguments:
         * timeout: float | None - Maximum wait in seconds.
         """
+        ...
 
+    @abstractmethod
     def request_stop(self) -> None:
         """Request an idempotent component shutdown."""
+        ...
 
+    @abstractmethod
     def start(self) -> None:
         """Start the component."""
+        ...
 
 
 class LifecycleCoordinator(BData):

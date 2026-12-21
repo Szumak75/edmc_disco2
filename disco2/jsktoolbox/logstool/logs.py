@@ -87,7 +87,7 @@ class LoggerClient(BLoggerQueue, NoDynamicAttributes):
 
         ### Raises:
         * TypeError: When `log_level` is not a string.
-        * KeyError: When `log_level` is not recognised.
+        * KeyError: When `log_level` is not recognized.
         """
         if not isinstance(log_level, str):
             raise Raise.error(

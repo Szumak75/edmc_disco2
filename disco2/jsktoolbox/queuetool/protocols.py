@@ -6,9 +6,11 @@ Created: 2026-12-19
 Purpose: Describe small extension contracts without imposing inheritance.
 """
 
+from abc import abstractmethod
 from typing import Protocol, TypeVar, runtime_checkable
 
 T = TypeVar("T")
+T_contra = TypeVar("T_contra", contravariant=True)
 
 
 @runtime_checkable
@@ -21,12 +23,14 @@ class DiagnosticSink(Protocol):
     """
 
     # #[PUBLIC METHODS]#########################################################
+    @abstractmethod
     def __call__(self, message: str) -> None:
         """Publish one diagnostic message to an external sink.
 
         ### Arguments:
         * message: str - Diagnostic message supplied by QueueTool.
         """
+        ...
 
 
 @runtime_checkable
@@ -40,20 +44,25 @@ class MessageQueueProtocol(Protocol[T]):
 
     # #[PUBLIC PROPERTIES]######################################################
     @property
+    @abstractmethod
     def closed(self) -> bool:
         """Return whether the queue rejects new items.
 
         ### Returns:
         bool - ``True`` when the queue is closed.
         """
+        ...
 
     # #[PUBLIC METHODS]#########################################################
+    @abstractmethod
     def close(self) -> None:
         """Close the queue for new items.
 
         Accepted items remain available until drained.
         """
+        ...
 
+    @abstractmethod
     def get(self, timeout: float | None = None) -> T:
         """Remove and return one queued item.
 
@@ -63,10 +72,14 @@ class MessageQueueProtocol(Protocol[T]):
         ### Returns:
         T - Next item in FIFO order.
         """
+        ...
 
+    @abstractmethod
     def join(self) -> None:
         """Wait until all accepted items are marked done."""
+        ...
 
+    @abstractmethod
     def put(self, item: T, timeout: float | None = None) -> None:
         """Add one item to the queue.
 
@@ -74,9 +87,12 @@ class MessageQueueProtocol(Protocol[T]):
         * item: T - Item to enqueue.
         * timeout: float | None - Maximum wait time for capacity.
         """
+        ...
 
+    @abstractmethod
     def task_done(self) -> None:
         """Mark one item returned by ``get`` as processed."""
+        ...
 
 
 @runtime_checkable
@@ -85,17 +101,22 @@ class CloseableResourceProtocol(Protocol):
 
     # #[PUBLIC PROPERTIES]######################################################
     @property
+    @abstractmethod
     def closed(self) -> bool:
         """Return whether the resource accepts new work.
 
         ### Returns:
         bool - ``True`` after closure has been requested.
         """
+        ...
 
     # #[PUBLIC METHODS]#########################################################
+    @abstractmethod
     def close(self) -> None:
         """Reject new work while preserving accepted work."""
+        ...
 
+    @abstractmethod
     def wait_closed(self, timeout: float | None = None) -> bool:
         """Wait until closure and accepted-work completion.
 
@@ -105,10 +126,11 @@ class CloseableResourceProtocol(Protocol):
         ### Returns:
         bool - ``True`` when the resource is closed and drained.
         """
+        ...
 
 
 @runtime_checkable
-class Handler(Protocol[T]):
+class Handler(Protocol[T_contra]):
     """Define the callable contract for application message handlers.
 
     A handler receives one application message and may return a value for a
@@ -116,12 +138,14 @@ class Handler(Protocol[T]):
     """
 
     # #[PUBLIC METHODS]#########################################################
-    def __call__(self, message: T) -> object:
+    @abstractmethod
+    def __call__(self, message: T_contra) -> object:
         """Handle a message and optionally return a reply.
 
         ### Arguments:
-        * message: T - Message to handle.
+        * message: T_contra - Input message.
         """
+        ...
 
 
 # #[EOF]########################################################################

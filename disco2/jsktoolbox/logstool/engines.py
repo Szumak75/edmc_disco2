@@ -420,7 +420,7 @@ class LoggerEngineSyslog(ILoggerEngine, BLoggerEngine, BData, NoDynamicAttribute
         None - Resets the syslog handle to apply the new facility.
 
         ### Raises:
-        * ValueError: When integer facility is not recognised.
+        * ValueError: When integer facility is not recognized.
         * KeyError: When facility name is unknown.
         """
         if isinstance(value, int):
@@ -473,7 +473,7 @@ class LoggerEngineSyslog(ILoggerEngine, BLoggerEngine, BData, NoDynamicAttribute
         None - Resets the syslog handle to apply the new level.
 
         ### Raises:
-        * ValueError: When integer level is not recognised.
+        * ValueError: When integer level is not recognized.
         * KeyError: When level name is unknown.
         """
         if isinstance(value, int):

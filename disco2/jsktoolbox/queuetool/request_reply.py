@@ -9,7 +9,7 @@ Purpose: Provide typed replies and explicit timeout behavior.
 from queue import Empty, Full, Queue
 from inspect import currentframe
 from threading import Event
-from typing import Generic, Optional, Tuple, TypeVar
+from typing import Generic, Optional, Tuple, TypeVar, cast
 from uuid import UUID
 
 from ..attribtool import ReadOnlyClass
@@ -191,11 +191,14 @@ class ReplyChannel(BData, Generic[R]):
                 currentframe(),
             ) from error
         if not success:
-            failure = Raise.error(
-                "Request handler failed",
+            failure = cast(
                 HandlerError,
-                self._c_name,
-                currentframe(),
+                Raise.error(
+                    "Request handler failed",
+                    HandlerError,
+                    self._c_name,
+                    currentframe(),
+                ),
             )
             failure.original_error = result
             raise failure from result

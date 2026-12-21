@@ -17,10 +17,11 @@ from ..raisetool import Raise
 from .envelopes import Envelope
 from .errors import MessageRejectedError, QueueClosedError, WorkerStateError
 from .lifecycle import LifecycleState, ShutdownPolicy
+from .messages import Message
 from .observers import Observation, ObservationKind, Observer
 from .protocols import DiagnosticSink, MessageQueueProtocol
 
-M = TypeVar("M")
+M = TypeVar("M", bound=Message)
 
 
 class MessageWorker(ThBaseObject, Thread, Generic[M]):

@@ -21,7 +21,7 @@ from typing import (
     runtime_checkable,
 )
 from uuid import UUID
-from weakref import WeakMethod, ref
+from weakref import ReferenceType, WeakMethod, ref
 
 from ..attribtool import ReadOnlyClass
 from ..basetool import BClasses
@@ -31,6 +31,7 @@ from .messages import Message
 
 T = TypeVar("T")
 M_co = TypeVar("M_co", bound=Message, covariant=True)
+_CallbackReference = Callable[[T], None] | ReferenceType[Callable[[T], None]]
 
 
 class ObservationKind(str, Enum):
@@ -55,7 +56,8 @@ class Observation(BClasses, Generic[M_co]):
 
     ### Attributes:
     * kind: ObservationKind - Category of the observed event.
-    * message: M_co - Application message associated with the event.
+    * message: M_co | None - Application message, or ``None`` when the event
+      is not associated with a specific message.
     * error: BaseException | None - Original failure, when applicable.
     * correlation_id: UUID | None - Request flow identifier, when available.
     """
@@ -63,7 +65,7 @@ class Observation(BClasses, Generic[M_co]):
     # #[CONSTRUCTOR]############################################################
     # #[PUBLIC PROPERTIES]######################################################
     kind: ObservationKind
-    message: M_co
+    message: M_co | None
     error: BaseException | None = None
     correlation_id: UUID | None = None
 
@@ -156,9 +158,9 @@ class EventEmitter(BData, Generic[T]):
         return lock
 
     @property
-    def _subscribers(self) -> Dict[int, Tuple[bool, object]]:
+    def _subscribers(self) -> Dict[int, _CallbackReference[T]]:
         """Return the internal ordered subscriber map."""
-        subscribers: Optional[Dict[int, Tuple[bool, object]]] = self._get_data(
+        subscribers: Optional[Dict[int, _CallbackReference[T]]] = self._get_data(
             key=self.__Keys.SUBSCRIBERS
         )
         if subscribers is None:
@@ -210,8 +212,12 @@ class EventEmitter(BData, Generic[T]):
                 )
             subscribers = tuple(self._subscribers.values())
         failures: list[BaseException] = []
-        for weak, callback_ref in subscribers:
-            callback = callback_ref() if weak else callback_ref
+        for callback_ref in subscribers:
+            callback = (
+                callback_ref()
+                if isinstance(callback_ref, ReferenceType)
+                else callback_ref
+            )
             if callback is None:
                 continue
             try:
@@ -242,7 +248,7 @@ class EventEmitter(BData, Generic[T]):
                 self._c_name,
                 currentframe(),
             )
-        callback_ref: object = callback
+        callback_ref: _CallbackReference[T] = callback
         if weak:
             try:
                 callback_ref = (
@@ -274,7 +280,7 @@ class EventEmitter(BData, Generic[T]):
                     currentframe(),
                 )
             self._set_data(key=self.__Keys.NEXT_TOKEN, value=token + 1)
-            self._subscribers[token] = (weak, callback_ref)
+            self._subscribers[token] = callback_ref
             return token
 
     def unsubscribe(self, token: int) -> bool:
